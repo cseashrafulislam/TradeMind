@@ -23,5 +23,9 @@
   "devDependencies": {
     "vite": "^6.3.5",
     "wrangler": "^4.20.0"
+  },
+  "packageManager": "npm@10.9.2",
+  "overrides": {
+    "rollup": "4.60.4"
   }
 }
