@@ -1,0 +1,45 @@
+name = "trademind"
+main = "apps/worker/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "trademind"
+# Replace with ID from: npx wrangler d1 create trademind
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "COORDINATOR"
+class_name = "Coordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Coordinator"]
+
+[ai]
+binding = "AI"
+
+[vars]
+INITIAL_CAPITAL = "10"
+SCAN_LIMIT = "5"
+MONITOR_SECONDS = "15"
+FEE_BPS = "10"
+SLIPPAGE_BPS = "10"
+# Enable only after choosing a currently supported Workers AI model.
+AI_MODEL = ""
+AI_DAILY_LIMIT = "5"
+# Required in production: full https://<team>.cloudflareaccess.com origin, AUD and allowed email.
+ACCESS_ISSUER = ""
+ACCESS_AUD = ""
+ACCESS_EMAIL = ""

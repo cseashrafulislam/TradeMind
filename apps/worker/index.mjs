@@ -1,0 +1,186 @@
+import {DurableObject} from "cloudflare:workers";
+import {assess,defaults,isEntryWindow} from "../../packages/strategy/src/index.ts";
+import {paperEntry,paperExit,exitReason,scanWindow} from "../../packages/strategy/src/paper.mjs";
+import {fetchTickers,fetchSymbols,fetchCandles,shortlist,quote} from "./market.mjs";
+import {account,ledger,openTrade,closeTrade,saveScan,saveMark} from "./storage.mjs";
+import {deliver} from "./notify.mjs";
+import {allowed} from "./auth.mjs";
+const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
+const int=(value,min,max,fallback)=>{const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback;};
+const initial=env=>Number(env.INITIAL_CAPITAL||10);
+function options(env,state,market){
+ const capital=Math.min(200,state.available_micro/1e6);
+ const feeBps=Math.max(int(env.FEE_BPS,0,100,10),Math.ceil(Number(market.rules.takerFeeRate)*10000));
+ return {...defaults,capital,feeBps,slippageBps:int(env.SLIPPAGE_BPS,0,100,10)};
+}
+export class Coordinator extends DurableObject{
+ constructor(ctx,env){super(ctx,env);this.tail=Promise.resolve();this.symbols=null;this.symbolsAt=0;this.socket=null;this.socketSymbol=null;this.lastWs=0;this.lastScan=0;}
+ serial(fn){const task=this.tail.then(fn);this.tail=task.catch(()=>{});return task;}
+ async fetch(req){
+  if(req.method!=="POST"||new URL(req.url).pathname!=="/tick")return new Response("Not found",{status:404});
+  return this.serial(async()=>{await this.tick(true);return json({ok:true});});
+ }
+ async alarm(){await this.serial(()=>this.tick(false));}
+ async connect(symbol){
+  if(this.socket&&this.socketSymbol===symbol&&this.socket.readyState===1)return;
+  this.disconnect();
+  // Bitget classic public ticker connection, REST remains the recovery path.
+  const res=await fetch("https://ws.bitget.com/v2/ws/public",{headers:{Upgrade:"websocket"},signal:AbortSignal.timeout(5000)});
+  const ws=res.webSocket;
+  if(!ws)throw new Error("WebSocket upgrade failed");
+  ws.accept();this.socket=ws;this.socketSymbol=symbol;this.lastWs=0;
+  ws.addEventListener("message",ev=>{
+   if(this.socket!==ws||typeof ev.data!=="string"||ev.data==="pong")return;
+   try{
+    const msg=JSON.parse(ev.data),t=msg.data?.[0];
+    if(msg.arg?.instId!==symbol||!t)return;
+    const now=Date.now(),q=quote(t,now);
+    if(!q||now-this.lastWs<1000)return;
+    this.lastWs=now;
+    this.ctx.waitUntil(this.serial(async()=>{
+     const p=this.position;
+     if(this.socket!==ws||!p||p.symbol!==symbol||q.ts<p.opened_at||Date.now()-q.ts>15000)return;
+     const reason=exitReason(p,q.bid);
+     if(reason){await this.finish(p,q,reason);await deliver(this.env,Date.now());}
+    }).catch(()=>console.error("WS position check failed")));
+   }catch{}
+  });
+  const lost=()=>{if(this.socket===ws){this.socket=null;this.socketSymbol=null;this.lastWs=0;}};
+  ws.addEventListener("close",lost);ws.addEventListener("error",lost);
+  ws.send(JSON.stringify({op:"subscribe",args:[{instType:"SPOT",channel:"ticker",instId:symbol}]}));
+ }
+ disconnect(){const ws=this.socket;this.socket=null;this.socketSymbol=null;this.lastWs=0;if(ws)try{ws.close(1000,"Position closed");}catch{}}
+ async finish(p,q,reason){
+  const exit=paperExit(p,q.bid,Date.now(),reason);
+  if(await closeTrade(this.env.DB,p.id,exit)){this.position=null;this.disconnect();}
+ }
+ async monitor(p){
+  this.position=p;
+  try{await this.connect(p.symbol);this.socket?.send("ping");}catch{this.disconnect();}
+  // Reliable scheduled REST fallback; do not fabricate fills when quotes are stale.
+  const data=await fetchTickers(p.symbol),q=quote(data.find(t=>t.symbol===p.symbol)||{});
+  if(!q||q.ts<p.opened_at)throw new Error("Position quote unavailable or stale");
+  await saveMark(this.env.DB,p.id,q);
+  const reason=exitReason(p,q.bid);
+  if(reason)await this.finish(p,q,reason);
+ }
+ async scan(state,now){
+  const env=this.env;
+  if(!isEntryWindow(now)||state.consecutiveLosses||state.session_start_micro<=0||state.session_pnl<=-state.session_start_micro*0.02||state.available_micro<2000000){
+   await saveScan(env.DB,now,"WAIT",{reason:"Entry closed or risk limit reached",candidates:[]});return;
+  }
+  if(!this.symbols||now-this.symbolsAt>3600000){this.symbols=await fetchSymbols();this.symbolsAt=Date.now();}
+  const tickers=await fetchTickers();
+  const markets=shortlist(tickers,this.symbols,Date.now(),int(env.SCAN_LIMIT,3,5,5));
+  // At most five candle requests; independent failures do not stop the other candidates.
+  const results=await Promise.allSettled(markets.map(async market=>{
+   const bars=await fetchCandles(market.symbol,Date.now());
+   const ts=Date.now(),s=options(env,state,market);
+   if(s.feeBps>100)return {market,assessment:{symbol:market.symbol,action:"WAIT",score:0,reason:"Fee out of range"}};
+   const a=assess({symbol:market.symbol,candles:bars,quote:market.quote,minOrderUsdt:Number(market.rules.minTradeUSDT),quoteVolume24h:market.volume},ts,s,{openPosition:false,sessionRealizedPnl:state.session_pnl/1e6});
+   return {market,assessment:a};
+  }));
+  const candidates=results.flatMap(r=>r.status==="fulfilled"?[r.value]:[]);
+  candidates.sort((a,b)=>Number(b.assessment.action==="PAPER_BUY")-Number(a.assessment.action==="PAPER_BUY")||b.assessment.score-a.assessment.score||(b.assessment.estimatedNetReturn||0)-(a.assessment.estimatedNetReturn||0)||a.market.symbol.localeCompare(b.market.symbol));
+  let opened=false;
+  for(const c of candidates){
+   if(c.assessment.action!=="PAPER_BUY")continue;
+   const fresh=(await fetchTickers(c.market.symbol)).find(t=>t.symbol===c.market.symbol);
+   const entryNow=Date.now(),q=quote(fresh||{},entryNow);
+   if(!q||!isEntryWindow(entryNow)||q.ask>c.market.quote.ask*1.001||q.bid<c.market.quote.bid*0.999||((q.ask-q.bid)/((q.ask+q.bid)/2))>0.0025)continue;
+   const s=options(env,state,c.market);
+   // Reserve remaining daily risk; never rely on a stale estimate after a price move.
+   const a=c.assessment;
+   const originalMid=(c.market.quote.ask+c.market.quote.bid)/2,newMid=(q.ask+q.bid)/2;
+   if(Math.abs(newMid/originalMid-1)>0.001)continue;
+   const remaining=state.session_start_micro*0.02+Math.min(0,state.session_pnl);
+   const riskBudget=Math.min(state.available_micro*0.01,remaining)/1e6;
+   const riskFraction=Math.max(a.estimatedLoss||1,0)+0.002;
+   const t=paperEntry({...a,notional:Math.min(a.notional,riskBudget/riskFraction)},q,c.market.rules,s,state.available_micro,entryNow);
+   if(!t)continue;
+   const id=await openTrade(env.DB,t);
+   if(id){opened=true;this.position={id,...t};await saveMark(env.DB,id,q);break;}
+  }
+  await saveScan(env.DB,Date.now(),opened?"PAPER_BUY":"WAIT",{reason:opened?"Simulated entry recorded":candidates.length?"No executable qualifying setup":"No eligible market data",candidates:candidates.map(c=>({...c.assessment,price:c.market.quote.ask,volume:c.market.volume,change24h:c.market.momentum})),failed:results.length-candidates.length});
+ }
+ async tick(fromCron){
+  const now=Date.now(),env=this.env;
+  let state;
+  try{
+   await account(env.DB,initial(env),now);
+   state=await ledger(env.DB,now);
+   if(state.open){await this.monitor(state.open);}
+   else{
+    this.position=null;this.disconnect();
+    if(fromCron&&scanWindow(now)&&now-this.lastScan>=45000){
+     this.lastScan=now;await this.scan(state,now);
+    }else if(fromCron&&!scanWindow(now)){
+     // Avoid a write each minute during inactive hours.
+     const previous=await env.DB.prepare("SELECT status FROM scan_state WHERE id=1").first();
+     if(previous?.status!=="OFFLINE")await saveScan(env.DB,now,"OFFLINE",{reason:"Outside 10:00–02:00 Dhaka session",candidates:[]});
+    }
+   }
+   await deliver(env,Date.now());
+  }catch{
+   console.error("TradeMind tick failed");
+   try{await saveScan(env.DB,Date.now(),"DEGRADED",{reason:"Market or storage unavailable; no new entry",candidates:[]});}catch{}
+  }finally{
+   // Persist an alarm while a position exists; Cron recovers after process eviction or a failed alarm.
+   try{
+    const active=await env.DB.prepare("SELECT id FROM trades WHERE closed_at IS NULL").first();
+    if(active)await this.ctx.storage.setAlarm(Date.now()+int(env.MONITOR_SECONDS,10,60,15)*1000);
+    else await this.ctx.storage.deleteAlarm();
+   }catch{console.error("Monitor alarm unavailable");}
+  }
+ }
+}
+async function stateResponse(env){
+ const now=Date.now(),db=env.DB;
+ const [accountState,scan,mark,trades,signals,outbox]=await Promise.all([
+  ledger(db,now),db.prepare("SELECT * FROM scan_state WHERE id=1").first(),db.prepare("SELECT * FROM monitor_state WHERE id=1").first(),
+  db.prepare("SELECT * FROM trades ORDER BY opened_at DESC LIMIT 50").all(),db.prepare("SELECT * FROM signals ORDER BY created_at DESC LIMIT 30").all(),
+  db.prepare("SELECT status,COUNT(*) count FROM notification_outbox GROUP BY status").all()
+ ]);
+ return json({now,account:accountState,scan:scan?{...scan,payload:JSON.parse(scan.payload)}:null,
+ mark:accountState?.open&&mark?.trade_id===accountState.open.id?mark:null,trades:trades.results,signals:signals.results.map(s=>({...s,payload:JSON.parse(s.payload)})),outbox:outbox.results,aiEnabled:!!env.AI_MODEL,telegramConfigured:!!(env.TELEGRAM_TOKEN&&env.TELEGRAM_CHAT_ID)});
+}
+async function explain(env){
+ if(!env.AI_MODEL||!env.AI)return json({error:"AI explanation not configured"},503);
+ const scan=await env.DB.prepare("SELECT * FROM scan_state WHERE id=1").first();
+ if(!scan||Date.now()-scan.scanned_at>120000)return json({error:"No recent scan"},409);
+ const payload=JSON.parse(scan.payload),candidates=payload.candidates.slice(0,3);
+ if(!candidates.length)return json({error:"No recent candidates"},409);
+ const limit=int(env.AI_DAILY_LIMIT,0,10,5),day=new Date().toISOString().slice(0,10);
+ if(!limit)return json({error:"AI disabled"},429);
+ const r=await env.DB.prepare("INSERT INTO ai_daily VALUES(?,1) ON CONFLICT(utc_day) DO UPDATE SET used=used+1 WHERE used<?").bind(day,limit).run();
+ if(!r.meta.changes)return json({error:"Daily AI request budget exhausted"},429);
+ try{
+ const result=await env.AI.run(env.AI_MODEL,{messages:[{role:"system",content:"Explain the provided deterministic PAPER trading scores in Bengali or concise English. Never invent prices, probability, or signals. Explain risks, costs and uncertainty. No investment advice."},{role:"user",content:JSON.stringify(candidates)}],max_tokens:220});
+ return json({explanation:typeof result.response==="string"?result.response:"No text response",scannedAt:scan.scanned_at});
+ }catch{return json({error:"AI unavailable; scanner unaffected"},503);}
+}
+export default{
+ async scheduled(event,env,ctx){
+  const stub=env.COORDINATOR.get(env.COORDINATOR.idFromName("single-paper-account"));
+  ctx.waitUntil(stub.fetch("https://internal/tick",{method:"POST"}).then(res=>{if(!res.ok)throw new Error("Coordinator failed");}));
+ },
+ async fetch(req,env){
+  if(!await allowed(req,env))return new Response("Private TradeMind: authenticated owner required",{status:403,headers:{"cache-control":"no-store"}});
+  const url=new URL(req.url);
+  try{
+   if(url.pathname==="/api/state"&&req.method==="GET")return await stateResponse(env);
+   if(url.pathname==="/api/explain"&&req.method==="POST"){
+    if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
+    return await explain(env);
+   }
+   if(url.pathname.startsWith("/api/"))return json({error:"Not found"},404);
+   if(req.method!=="GET"&&req.method!=="HEAD")return new Response("Method not allowed",{status:405});
+   const asset=await env.ASSETS.fetch(req);
+   const headers=new Headers(asset.headers);
+   headers.set("cache-control","private, no-store");headers.set("x-content-type-options","nosniff");
+   headers.set("x-frame-options","DENY");headers.set("referrer-policy","no-referrer");
+   headers.set("content-security-policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+   return new Response(asset.body,{status:asset.status,headers});
+  }catch{return json({error:"Service unavailable"},503);}
+ }
+};

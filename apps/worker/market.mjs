@@ -1,0 +1,45 @@
+const origin="https://api.bitget.com";
+const positive=v=>Number.isFinite(v)&&v>0;
+export async function getMarket(path,params={},fetcher=fetch){
+ const url=new URL(path,origin);
+ for(const [k,v] of Object.entries(params))url.searchParams.set(k,String(v));
+ const res=await fetcher(url,{signal:AbortSignal.timeout(8000),headers:{Accept:"application/json"}});
+ if(!res.ok)throw new Error("Bitget HTTP "+res.status);
+ const json=await res.json();
+ if(json.code!=="00000"||!Array.isArray(json.data))throw new Error("Invalid Bitget response");
+ return json.data;
+}
+export function quote(t,now=Date.now()){
+ const q={ts:Number(t.ts),bid:Number(t.bidPr),ask:Number(t.askPr),bidSize:Number(t.bidSz),askSize:Number(t.askSz)};
+ if(![q.bid,q.ask,q.bidSize,q.askSize].every(positive)||q.ask<q.bid||!Number.isSafeInteger(q.ts)||q.ts>now+2000||now-q.ts>15000)return null;
+ // Reject future timestamps in strategy; allow only a small clock discrepancy at source.
+ if(q.ts>now)return null;
+ return q;
+}
+const excluded=new Set(["USDC","USDT","DAI","FDUSD","TUSD","USDP","USDD","USD1","USDG","USDGO","PYUSD","USDE","USDS","RLUSD","EURC","EURT","EURS"]);
+export function shortlist(tickers,symbols,now,limit=5){
+ const bySymbol=new Map(symbols.map(s=>[s.symbol,s]));
+ return tickers.flatMap(t=>{
+  const s=bySymbol.get(t.symbol),q=quote(t,now),vol=Number(t.quoteVolume),momentum=Number(t.change24h);
+  if(!s||!q||s.quoteCoin!=="USDT"||s.status!=="online"||s.areaSymbol==="yes"||
+    !/^[A-Z0-9]{2,30}USDT$/.test(s.symbol)||excluded.has(s.baseCoin)||/(2L|2S|3L|3S|5L|5S|BULL|BEAR)$/.test(s.baseCoin)||
+    !positive(vol)||vol<1000000||!Number.isFinite(momentum)||momentum<=0||momentum>0.25||
+    !positive(Number(s.minTradeUSDT))||!Number.isInteger(Number(s.quantityPrecision))||Number(s.quantityPrecision)<0||Number(s.quantityPrecision)>18||
+    !positive(Number(s.maxMarketOrderValue))||!Number.isFinite(Number(s.takerFeeRate))||Number(s.takerFeeRate)<0)return [];
+  const mid=(q.bid+q.ask)/2,spread=(q.ask-q.bid)/mid;
+  if(spread>0.0025)return [];
+  return [{symbol:s.symbol,rules:s,quote:q,volume:vol,momentum,coarse:Math.min(momentum,0.12)*100+Math.log10(vol)-spread*1000}];
+ }).sort((a,b)=>b.coarse-a.coarse||a.symbol.localeCompare(b.symbol)).slice(0,Math.max(3,Math.min(5,limit)));
+}
+export function closedCandles(rows,now){
+ const map=new Map();
+ for(const r of rows){
+  if(!Array.isArray(r)||r.length<6)continue;
+  const [ts,open,high,low,close,volume]=r.slice(0,6).map(Number);
+  if(Number.isSafeInteger(ts)&&ts%60000===0&&ts+60000<=now)map.set(ts,{ts,open,high,low,close,volume});
+ }
+ return [...map.values()].sort((a,b)=>a.ts-b.ts);
+}
+export const fetchTickers=(symbol,fetcher)=>getMarket("/api/v2/spot/market/tickers",symbol?{symbol}:{},fetcher);
+export const fetchSymbols=fetcher=>getMarket("/api/v2/spot/public/symbols",{},fetcher);
+export const fetchCandles=async(symbol,now,fetcher)=>closedCandles(await getMarket("/api/v2/spot/market/candles",{symbol,granularity:"1min",limit:100},fetcher),now);

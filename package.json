@@ -3,9 +3,25 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.6.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "build": "vite build",
+    "dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "db:local": "wrangler d1 migrations apply trademind --local",
+    "db:remote": "wrangler d1 migrations apply trademind --remote",
+    "backtest": "node --experimental-strip-types scripts/backtest.mjs"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "jose": "^6.0.0",
+    "decimal.js": "^10.5.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5",
+    "wrangler": "^4.20.0"
   }
 }
