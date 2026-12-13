@@ -53,7 +53,7 @@ test("six-digit PIN preserves leading zero, rejects other credentials, and caps 
  const at=Date.parse("2026-12-13T12:00:00Z");
  assert.equal((await authResponse(get("/login"),env,at)).status,200);
  assert.equal((await authResponse(get("/login"),{...env,OWNER_PASSWORD:"12345"},at)).status,503);
- assert.equal((await authResponse(get("/login"),{...env,OWNER_PASSWORD:"abcdef"},at)).status,503);
+ assert.equal((await authResponse(get("/login"),{...env,OWNER_PASSWORD:"abcdef"},at)).status,200);
  for(let i=0;i<5;i++)assert.equal((await authResponse(post("/login",{username:"admin",password:"000000"},null,origin,"192.0.2."+i),env,at)).status,401);
  const blocked=await authResponse(post("/login",{username:"admin",password:env.OWNER_PASSWORD},null,origin,"192.0.2.100"),env,at);
  assert.equal(blocked.status,429);assert.equal(blocked.headers.get("retry-after"),"1800");
@@ -63,5 +63,28 @@ test("six-digit PIN preserves leading zero, rejects other credentials, and caps 
  for(let i=0;i<2;i++)assert.equal((await authResponse(post("/login",{username:"admin",password:"000000"}),env,at+3600000)).status,401);
  assert.equal((await authResponse(post("/login",{username:"admin",password:env.OWNER_PASSWORD}),env,at+3600000)).status,429);
  assert.equal((await authResponse(post("/login",{username:"admin",password:env.OWNER_PASSWORD}),env,Date.parse("2026-12-14T00:00:00Z"))).status,303);
+ sqlite.close();
+});
+
+test("configuration diagnostics are actionable and never disclose secret values",async()=>{
+ const {sqlite,env}=setup();
+ for(const [config,code] of [[{...env,OWNER_USERNAME:undefined},"AUTH-01"],[{...env,OWNER_USERNAME:"   "},"AUTH-02"],[{...env,OWNER_PASSWORD:undefined},"AUTH-03"],[{...env,OWNER_PASSWORD:"43210"},"AUTH-04"]]){
+  const res=await authResponse(get("/login"),config,now),body=await res.text();
+  assert.equal(res.status,503);assert.ok(body.includes(code));assert.ok(body.includes("Auth v3"));assert.ok(!body.includes("43210"));
+ }
+ sqlite.close();
+});
+test("numeric PIN normalization accepts Bengali digits and pasted whitespace without changing long password semantics",async()=>{
+ const {sqlite,env}=setup();env.OWNER_USERNAME=" admin ";env.OWNER_PASSWORD=" ০৩৭২৯৪\n";
+ const res=await authResponse(post("/login",{username:"admin",password:"037294"}),env,now);
+ assert.equal(res.status,303);
+ assert.equal(await allowed(get("/",res.headers.get("set-cookie").split(";")[0]),{...env,OWNER_USERNAME:"admin",OWNER_PASSWORD:"037294"},now+1000),true);
+ sqlite.close();
+});
+test("six-character non-numeric password is supported with weak credential limits",async()=>{
+ const {sqlite,env}=setup();env.OWNER_PASSWORD="Ab9x!Q";
+ const res=await authResponse(post("/login",{username:"admin",password:"Ab9x!Q"}),env,now);
+ assert.equal(res.status,303);
+ assert.equal(sqlite.prepare("SELECT attempts FROM auth_attempts WHERE bucket='pin:global:30m'").get().attempts,1);
  sqlite.close();
 });
