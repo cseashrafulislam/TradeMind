@@ -16,8 +16,7 @@ crons = ["* * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "trademind"
-# Replace with ID from: npx wrangler d1 create trademind
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "e0228044-6c99-4427-b7bd-3ecbae654432"
 migrations_dir = "migrations"
 
 [[durable_objects.bindings]]
