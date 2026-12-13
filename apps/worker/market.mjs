@@ -1,12 +1,27 @@
 const origin="https://api.bitget.com";
 const positive=v=>Number.isFinite(v)&&v>0;
+export class MarketError extends Error {
+ constructor(code,endpoint){super(code+" ("+endpoint+")");this.name="MarketError";this.code=code;this.endpoint=endpoint;}
+}
+export function marketFailure(error){
+ return error instanceof MarketError?error.message:"Unexpected scanner or storage failure";
+}
 export async function getMarket(path,params={},fetcher=fetch){
  const url=new URL(path,origin);
  for(const [k,v] of Object.entries(params))url.searchParams.set(k,String(v));
- const res=await fetcher(url,{signal:AbortSignal.timeout(8000),headers:{Accept:"application/json"}});
- if(!res.ok)throw new Error("Bitget HTTP "+res.status);
- const json=await res.json();
- if(json.code!=="00000"||!Array.isArray(json.data))throw new Error("Invalid Bitget response");
+ let res;
+ try{res=await fetcher(url,{signal:AbortSignal.timeout(8000),headers:{Accept:"application/json"}});}
+ catch(e){throw new MarketError(e?.name==="TimeoutError"||e?.name==="AbortError"?"BITGET_TIMEOUT":"BITGET_NETWORK",path);}
+ if(!res.ok){
+  // Drain/cancel unused bodies to avoid occupying outbound connections.
+  try{await res.body?.cancel();}catch{}
+  throw new MarketError("BITGET_HTTP_"+res.status,path);
+ }
+ let json;
+ try{json=await res.json();}catch{throw new MarketError("BITGET_INVALID_JSON",path);}
+ if(json?.code!=="00000")throw new MarketError("BITGET_API_"+(/^[0-9]{4,8}$/.test(String(json?.code))?json.code:"UNKNOWN"),path);
+ if(!Array.isArray(json.data))throw new MarketError("BITGET_INVALID_DATA",path);
+ if(!json.data.length)throw new MarketError("BITGET_EMPTY_DATA",path);
  return json.data;
 }
 export function quote(t,now=Date.now()){

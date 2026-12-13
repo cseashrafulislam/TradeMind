@@ -1,9 +1,9 @@
 import {DurableObject} from "cloudflare:workers";
 import {assess,defaults,isEntryWindow} from "../../packages/strategy/src/index.ts";
 import {paperEntry,paperExit,exitReason,advanceTrail,scanWindow} from "../../packages/strategy/src/paper.mjs";
-import {fetchTickers,fetchSymbols,fetchCandles,shortlist,quote} from "./market.mjs";
+import {fetchTickers,fetchSymbols,fetchCandles,shortlist,quote,marketFailure} from "./market.mjs";
 import {account,ledger,openTrade,closeTrade,saveScan,saveMark,updatePeak} from "./storage.mjs";
-import {deliver} from "./notify.mjs";
+import {deliver,sendTelegram} from "./notify.mjs";
 import {authResponse} from "./auth.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
 const int=(value,min,max,fallback)=>{const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback;};
@@ -17,10 +17,47 @@ export class Coordinator extends DurableObject{
  constructor(ctx,env){super(ctx,env);this.tail=Promise.resolve();this.symbols=null;this.symbolsAt=0;this.socket=null;this.socketSymbol=null;this.lastWs=0;this.lastScan=0;}
  serial(fn){const task=this.tail.then(fn);this.tail=task.catch(()=>{});return task;}
  async fetch(req){
-  if(req.method!=="POST"||new URL(req.url).pathname!=="/tick")return new Response("Not found",{status:404});
-  return this.serial(async()=>{await this.tick(true);return json({ok:true});});
+  const path=new URL(req.url).pathname;
+  if(req.method!=="POST")return new Response("Not found",{status:404});
+  if(path==="/tick")return this.serial(async()=>{await this.tick(true);return json({ok:true});});
+  if(path==="/diagnostics")return this.serial(()=>this.diagnostics());
+  if(path==="/test-telegram")return this.serial(()=>this.testTelegram());
+  return new Response("Not found",{status:404});
  }
  async alarm(){await this.serial(()=>this.tick(false));}
+ async cooldown(key,seconds){
+  const now=Date.now(),last=Number(await this.ctx.storage.get(key)||0);
+  if(now-last<seconds*1000)return false;
+  await this.ctx.storage.put(key,now);return true;
+ }
+ async diagnostics(){
+  if(!await this.cooldown("diagnosticsAt",60))return json({error:"Connection test limited to once per minute"},429);
+  const checks=[];
+  const check=async(name,fn)=>{
+   try{const detail=await fn();checks.push({name,ok:true,detail});}
+   catch(e){checks.push({name,ok:false,detail:marketFailure(e)});}
+  };
+  await check("D1 ledger",async()=>{const state=await ledger(this.env.DB,Date.now());if(!state)throw Error("Account missing");return "Paper account available";});
+  let symbols,tickers;
+  await check("Bitget symbols",async()=>{symbols=await fetchSymbols();return symbols.length+" symbols";});
+  await check("Bitget tickers",async()=>{tickers=await fetchTickers();return tickers.length+" tickers";});
+  if(symbols&&tickers){
+   const list=shortlist(tickers,symbols,Date.now(),5);
+   checks.push({name:"Eligible shortlist",ok:list.length>0,detail:list.length+" candidates; no trade executed"});
+   await check("Bitget candles",async()=>{
+    const bars=await fetchCandles(list[0]?.symbol||"BTCUSDT",Date.now());
+    if(bars.length<330)throw Error("Insufficient history");
+    return bars.length+" closed 1-minute candles";
+   });
+  }
+  return json({checkedAt:Date.now(),checks});
+ }
+ async testTelegram(){
+  if(!this.env.TELEGRAM_TOKEN||!this.env.TELEGRAM_CHAT_ID)return json({error:"Telegram secrets are not configured"},409);
+  if(!await this.cooldown("telegramTestAt",60))return json({error:"Test limited to once per minute"},429);
+  try{await sendTelegram(this.env,"TradeMind | Connection test\nPaper trading notification service is connected. No trade was placed.");return json({ok:true});}
+  catch(e){return json({error:"Telegram test failed. Check token, chat ID and start the bot conversation."},502);}
+ }
  async connect(symbol){
   if(this.socket&&this.socketSymbol===symbol&&this.socket.readyState===1)return;
   this.disconnect();
@@ -75,10 +112,14 @@ export class Coordinator extends DurableObject{
   if(!isEntryWindow(now)||state.consecutiveLosses||state.session_start_micro<=0||state.session_pnl<=-state.session_start_micro*0.02||state.available_micro<2000000){
    await saveScan(env.DB,now,"WAIT",{reason:"Entry closed or risk limit reached",candidates:[]});return;
   }
+  this.stage="symbol metadata";
   if(!this.symbols||now-this.symbolsAt>3600000){this.symbols=await fetchSymbols();this.symbolsAt=Date.now();}
+  this.stage="market tickers";
   const tickers=await fetchTickers();
+  this.stage="shortlist";
   const markets=shortlist(tickers,this.symbols,Date.now(),int(env.SCAN_LIMIT,3,5,5));
   // At most five candle requests; independent failures do not stop the other candidates.
+  this.stage="candle analysis";
   const results=await Promise.allSettled(markets.map(async market=>{
    const bars=await fetchCandles(market.symbol,Date.now());
    const ts=Date.now(),s=options(env,state,market);
@@ -86,9 +127,14 @@ export class Coordinator extends DurableObject{
    const a=assess({symbol:market.symbol,candles:bars,quote:market.quote,minOrderUsdt:Number(market.rules.minTradeUSDT),quoteVolume24h:market.volume},ts,s,{openPosition:false,sessionRealizedPnl:state.session_pnl/1e6});
    return {market,assessment:a};
   }));
+  const failures=results.flatMap((r,i)=>r.status==="rejected"?[{symbol:markets[i].symbol,reason:marketFailure(r.reason)}]:[]);
   const candidates=results.flatMap(r=>r.status==="fulfilled"?[r.value]:[]);
+  if(failures.length&&!candidates.length){
+   await saveScan(env.DB,Date.now(),"DEGRADED",{reason:"All shortlisted candle requests failed",candidates:[],failures,stage:this.stage});return;
+  }
   candidates.sort((a,b)=>Number(b.assessment.action==="PAPER_BUY")-Number(a.assessment.action==="PAPER_BUY")||b.assessment.score-a.assessment.score||(b.assessment.estimatedNetReturn||0)-(a.assessment.estimatedNetReturn||0)||a.market.symbol.localeCompare(b.market.symbol));
   let opened=false;
+  this.stage="entry revalidation";
   for(const c of candidates){
    if(c.assessment.action!=="PAPER_BUY")continue;
    const fresh=(await fetchTickers(c.market.symbol)).find(t=>t.symbol===c.market.symbol);
@@ -107,15 +153,17 @@ export class Coordinator extends DurableObject{
    const id=await openTrade(env.DB,t);
    if(id){opened=true;this.position={id,...t};await saveMark(env.DB,id,q);try{await this.connect(t.symbol);}catch{this.disconnect();}break;}
   }
-  await saveScan(env.DB,Date.now(),opened?"PAPER_BUY":"WAIT",{reason:opened?"Simulated entry recorded":candidates.length?"No executable qualifying setup":"No eligible market data",candidates:candidates.map(c=>({...c.assessment,price:c.market.quote.ask,volume:c.market.volume,change24h:c.market.momentum})),failed:results.length-candidates.length});
+  await saveScan(env.DB,Date.now(),opened?"PAPER_BUY":"WAIT",{reason:opened?"Simulated entry recorded":candidates.length?"No executable qualifying setup":"No eligible market data",candidates:candidates.map(c=>({...c.assessment,price:c.market.quote.ask,volume:c.market.volume,change24h:c.market.momentum})),failed:failures.length,failures,stage:"complete",universeCount:tickers.length,shortlistCount:markets.length});
  }
  async tick(fromCron){
   const now=Date.now(),env=this.env;
   let state;
   try{
+   this.stage="account initialization";
    await account(env.DB,initial(env),now);
+   this.stage="ledger";
    state=await ledger(env.DB,now);
-   if(state.open){await this.monitor(state.open);}
+   if(state.open){this.stage="position monitor";await this.monitor(state.open);}
    else{
     this.position=null;this.disconnect();
     if(fromCron&&scanWindow(now)&&now-this.lastScan>=45000){
@@ -126,10 +174,12 @@ export class Coordinator extends DurableObject{
      if(previous?.status!=="OFFLINE")await saveScan(env.DB,now,"OFFLINE",{reason:"Outside 10:00–02:00 Dhaka session",candidates:[]});
     }
    }
+   this.stage="notification delivery";
    await deliver(env,Date.now());
-  }catch{
-   console.error("TradeMind tick failed");
-   try{await saveScan(env.DB,Date.now(),"DEGRADED",{reason:"Market or storage unavailable; no new entry",candidates:[]});}catch{}
+  }catch(e){
+   const detail=marketFailure(e);
+   console.error(JSON.stringify({event:"scanner_failure",stage:this.stage,detail,errorName:e?.name||"Error"}));
+   try{await saveScan(env.DB,Date.now(),"DEGRADED",{reason:this.stage+": "+detail+"; no new entry",candidates:[],stage:this.stage});}catch{console.error("Unable to persist scanner failure");}
   }finally{
    // Persist an alarm while a position exists; Cron recovers after process eviction or a failed alarm.
    try{
@@ -161,8 +211,10 @@ async function explain(env){
  const r=await env.DB.prepare("INSERT INTO ai_daily VALUES(?,1) ON CONFLICT(utc_day) DO UPDATE SET used=used+1 WHERE used<?").bind(day,limit).run();
  if(!r.meta.changes)return json({error:"Daily AI request budget exhausted"},429);
  try{
- const result=await env.AI.run(env.AI_MODEL,{messages:[{role:"system",content:"Explain the provided deterministic PAPER trading scores in Bengali or concise English. Never invent prices, probability, or signals. Explain risks, costs and uncertainty. No investment advice."},{role:"user",content:JSON.stringify(candidates)}],max_tokens:220});
- return json({explanation:typeof result.response==="string"?result.response:"No text response",scannedAt:scan.scanned_at});
+ const result=await env.AI.run(env.AI_MODEL,{messages:[{role:"system",content:"Explain the provided deterministic PAPER trading scores in Bengali or concise English. Never invent prices, probability, or signals. Explain risks, costs and uncertainty. No investment advice."},{role:"user",content:JSON.stringify(candidates)}],max_completion_tokens:400,temperature:0.2});
+ const explanation=result?.choices?.[0]?.message?.content??result?.response;
+ if(typeof explanation!=="string"||!explanation.trim())return json({error:"AI returned no explanation; scanner unaffected"},502);
+ return json({explanation:explanation.trim(),scannedAt:scan.scanned_at});
  }catch{return json({error:"AI unavailable; scanner unaffected"},503);}
 }
 export default{
@@ -176,6 +228,11 @@ export default{
    const auth=await authResponse(req,env);
    if(auth)return auth;
    if(url.pathname==="/api/state"&&req.method==="GET")return await stateResponse(env);
+   if((url.pathname==="/api/diagnostics"||url.pathname==="/api/test-telegram")&&req.method==="POST"){
+    if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
+    const stub=env.COORDINATOR.get(env.COORDINATOR.idFromName("single-paper-account"));
+    return await stub.fetch("https://internal"+url.pathname.slice(4),{method:"POST"});
+   }
    if(url.pathname==="/api/explain"&&req.method==="POST"){
     if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
     return await explain(env);

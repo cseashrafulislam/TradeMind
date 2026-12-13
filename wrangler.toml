@@ -5,6 +5,10 @@ workers_dev = true
 preview_urls = false
 keep_vars = true
 
+[observability]
+enabled = true
+head_sampling_rate = 1
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"
@@ -37,4 +41,5 @@ MONITOR_SECONDS = "15"
 FEE_BPS = "10"
 SLIPPAGE_BPS = "10"
 AI_DAILY_LIMIT = "5"
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 # Set OWNER_USERNAME (Text), OWNER_PASSWORD (Secret, 6–128 characters; strong random 24+ recommended) and optional AI_MODEL in the Cloudflare runtime dashboard.
