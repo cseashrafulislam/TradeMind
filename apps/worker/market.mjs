@@ -42,4 +42,4 @@ export function closedCandles(rows,now){
 }
 export const fetchTickers=(symbol,fetcher)=>getMarket("/api/v2/spot/market/tickers",symbol?{symbol}:{},fetcher);
 export const fetchSymbols=fetcher=>getMarket("/api/v2/spot/public/symbols",{},fetcher);
-export const fetchCandles=async(symbol,now,fetcher)=>closedCandles(await getMarket("/api/v2/spot/market/candles",{symbol,granularity:"1min",limit:100},fetcher),now);
+export const fetchCandles=async(symbol,now,fetcher)=>closedCandles(await getMarket("/api/v2/spot/market/candles",{symbol,granularity:"1min",limit:360},fetcher),now);

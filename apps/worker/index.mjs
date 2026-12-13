@@ -1,8 +1,8 @@
 import {DurableObject} from "cloudflare:workers";
 import {assess,defaults,isEntryWindow} from "../../packages/strategy/src/index.ts";
-import {paperEntry,paperExit,exitReason,scanWindow} from "../../packages/strategy/src/paper.mjs";
+import {paperEntry,paperExit,exitReason,advanceTrail,scanWindow} from "../../packages/strategy/src/paper.mjs";
 import {fetchTickers,fetchSymbols,fetchCandles,shortlist,quote} from "./market.mjs";
-import {account,ledger,openTrade,closeTrade,saveScan,saveMark} from "./storage.mjs";
+import {account,ledger,openTrade,closeTrade,saveScan,saveMark,updatePeak} from "./storage.mjs";
 import {deliver} from "./notify.mjs";
 import {allowed} from "./auth.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
@@ -40,8 +40,8 @@ export class Coordinator extends DurableObject{
     this.ctx.waitUntil(this.serial(async()=>{
      const p=this.position;
      if(this.socket!==ws||!p||p.symbol!==symbol||q.ts<p.opened_at||Date.now()-q.ts>15000)return;
-     const reason=exitReason(p,q.bid);
-     if(reason){await this.finish(p,q,reason);await deliver(this.env,Date.now());}
+     const reason=await this.evaluateExit(p,q);
+     if(reason)await deliver(this.env,Date.now());
     }).catch(()=>console.error("WS position check failed")));
    }catch{}
   });
@@ -54,6 +54,13 @@ export class Coordinator extends DurableObject{
   const exit=paperExit(p,q.bid,Date.now(),reason);
   if(await closeTrade(this.env.DB,p.id,exit)){this.position=null;this.disconnect();}
  }
+ async evaluateExit(p,q){
+  const reason=exitReason(p,q.bid);
+  if(reason){await this.finish(p,q,reason);return reason;}
+  const peak=advanceTrail(p,q.bid);
+  if(peak&&await updatePeak(this.env.DB,p.id,peak))p.peak_bid=peak;
+  return null;
+ }
  async monitor(p){
   this.position=p;
   try{await this.connect(p.symbol);this.socket?.send("ping");}catch{this.disconnect();}
@@ -61,8 +68,7 @@ export class Coordinator extends DurableObject{
   const data=await fetchTickers(p.symbol),q=quote(data.find(t=>t.symbol===p.symbol)||{});
   if(!q||q.ts<p.opened_at)throw new Error("Position quote unavailable or stale");
   await saveMark(this.env.DB,p.id,q);
-  const reason=exitReason(p,q.bid);
-  if(reason)await this.finish(p,q,reason);
+  await this.evaluateExit(p,q);
  }
  async scan(state,now){
   const env=this.env;
@@ -99,7 +105,7 @@ export class Coordinator extends DurableObject{
    const t=paperEntry({...a,notional:Math.min(a.notional,riskBudget/riskFraction)},q,c.market.rules,s,state.available_micro,entryNow);
    if(!t)continue;
    const id=await openTrade(env.DB,t);
-   if(id){opened=true;this.position={id,...t};await saveMark(env.DB,id,q);break;}
+   if(id){opened=true;this.position={id,...t};await saveMark(env.DB,id,q);try{await this.connect(t.symbol);}catch{this.disconnect();}break;}
   }
   await saveScan(env.DB,Date.now(),opened?"PAPER_BUY":"WAIT",{reason:opened?"Simulated entry recorded":candidates.length?"No executable qualifying setup":"No eligible market data",candidates:candidates.map(c=>({...c.assessment,price:c.market.quote.ask,volume:c.market.volume,change24h:c.market.momentum})),failed:results.length-candidates.length});
  }

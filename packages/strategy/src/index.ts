@@ -27,7 +27,7 @@ export const defaults: Settings = {
   minVolume24h: 1_000_000, maxSpreadBps: 25, minScore: 80,
   maxRiskPct: 1, dailyLossPct: 2, minRewardRisk: 2
 };
-export const strategyVersion = "experimental-v0.1";
+export const strategyVersion = "experimental-v0.2";
 const finitePositive = (v: number) => Number.isFinite(v) && v > 0;
 export function isEntryWindow(now: number): boolean {
   if (!Number.isFinite(now)) return false;
@@ -78,6 +78,34 @@ function validBars(bars: readonly Candle[], now: number): boolean {
       Number.isFinite(b.volume) && b.volume >= 0) &&
     now-(bars[bars.length-1].ts+60_000) <= 120_000;
 }
+/** Aggregate only complete UTC-aligned buckets; discard partial boundary buckets. */
+export function aggregateClosed(bars: readonly Candle[], minutes: number): Candle[] {
+  if (!Number.isInteger(minutes) || minutes<1) throw new RangeError("Invalid timeframe");
+  const span=minutes*60000, result: Candle[]=[];
+  for(let i=0;i+minutes<=bars.length;){
+    const start=bars[i];
+    if(start.ts%span!==0){i++;continue;}
+    const group=bars.slice(i,i+minutes);
+    if(group.every((b,j)=>b.ts===start.ts+j*60000)){
+      result.push({ts:start.ts,open:start.open,high:Math.max(...group.map(b=>b.high)),low:Math.min(...group.map(b=>b.low)),close:group[group.length-1].close,volume:group.reduce((sum,b)=>sum+b.volume,0)});
+      i+=minutes;
+    }else i++;
+  }
+  return result;
+}
+export function macdHistogram(closes: readonly number[]): number {
+  if(closes.length<35)throw new RangeError("Insufficient MACD history");
+  let fast=closes.slice(0,12).reduce((a,b)=>a+b,0)/12;
+  let slow=closes.slice(0,26).reduce((a,b)=>a+b,0)/26;
+  for(let i=12;i<26;i++)fast+=(closes[i]-fast)*2/13;
+  const series=[fast-slow];
+  for(let i=26;i<closes.length;i++){fast+=(closes[i]-fast)*2/13;slow+=(closes[i]-slow)*2/27;series.push(fast-slow);}
+  return series[series.length-1]-ema(series,9);
+}
+export function trendConfirmed(bars: readonly Candle[]): boolean {
+  const five=aggregateClosed(bars,5).map(b=>b.close),fifteen=aggregateClosed(bars,15).map(b=>b.close);
+  return five.length>=21&&fifteen.length>=21&&ema(five,9)>ema(five,21)&&ema(fifteen,9)>ema(fifteen,21)&&macdHistogram(bars.map(b=>b.close))>0;
+}
 export interface Assessment {
   symbol: string; action: "PAPER_BUY" | "WAIT"; score: number; reason: string;
   entryAsk?: number; targetMid?: number; stopMid?: number;
@@ -117,6 +145,7 @@ export function assess(c: Candidate, now: number, s: Settings, state: {openPosit
   if (averageVolume>0 && last.volume>=1.5*averageVolume) score+=20;
   if (breakout) score+=15;
   if (score<s.minScore || !finitePositive(volatility)) return wait("Strategy threshold not met",score);
+  if (!trendConfirmed(bars)) return wait("5m/15m trend or MACD not confirmed",score);
   const target=mid+3*volatility, stop=mid-volatility;
   if (!finitePositive(stop)) return wait("Invalid stop",score);
   const bidRatio=q.bid/mid;

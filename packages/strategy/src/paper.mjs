@@ -31,10 +31,21 @@ export function paperEntry(assessment,market,rules,settings,availableMicro,now){
  fee_bps:settings.feeBps,slip_bps:settings.slippageBps};
  }catch{return null;}
 }
+export function effectiveStop(trade){
+ const stop=D(trade.stop_bid),risk=D(trade.entry_price).minus(stop);
+ if(!trade.peak_bid||risk.lte(0))return stop;
+ return Decimal.max(stop,D(trade.peak_bid).minus(risk));
+}
+export function advanceTrail(trade,bid){
+ const price=D(bid),entry=D(trade.entry_price),risk=entry.minus(trade.stop_bid);
+ if(!price.isFinite()||risk.lte(0)||price.lt(entry.plus(risk)))return null;
+ if(trade.peak_bid&&price.lt(D(trade.peak_bid).plus(risk.div(4))))return null;
+ return price.toFixed();
+}
 export function exitReason(trade,bid){
  const p=D(bid);
  if(!p.isFinite()||p.lte(0))return null;
- if(p.lte(trade.stop_bid))return "STOP_LOSS";
+ if(p.lte(effectiveStop(trade)))return effectiveStop(trade).gt(trade.stop_bid)?"TRAILING_STOP":"STOP_LOSS";
  if(p.gte(trade.target_bid))return "TAKE_PROFIT";
  return null;
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {sessionKey,scanWindow,paperEntry,paperExit,exitReason} from "../packages/strategy/src/paper.mjs";
+import {sessionKey,scanWindow,paperEntry,paperExit,exitReason,advanceTrail,effectiveStop} from "../packages/strategy/src/paper.mjs";
 import {quote,shortlist,closedCandles} from "../apps/worker/market.mjs";
 const now=Date.parse("2026-12-13T06:00:00Z");
 const q={ts:now,bid:9.99,ask:10,bidSize:100,askSize:100};
@@ -28,4 +28,14 @@ test("coarse shortlist rejects halted symbols and caps size",()=>{
  const symbols=Array.from({length:8},(_,i)=>({symbol:"AA"+i+"USDT",baseCoin:"AA"+i,quoteCoin:"USDT",status:i===0?"halt":"online",minTradeUSDT:"1",quantityPrecision:"4",maxMarketOrderValue:"100",takerFeeRate:"0.001"}));
  const tickers=symbols.map(s=>({symbol:s.symbol,ts:now,bidPr:10,askPr:10.01,bidSz:100,askSz:100,quoteVolume:2000000,change24h:0.03}));
  const list=shortlist(tickers,symbols,now,5);assert.equal(list.length,5);assert.ok(list.every(x=>x.symbol!=="AA0USDT"));
+});
+
+test("trailing stop moves only after favorable movement, never backwards",()=>{
+ const p={entry_price:"10",stop_bid:"9",target_bid:"13"};
+ assert.equal(advanceTrail(p,10.9),null);
+ p.peak_bid=advanceTrail(p,11.5);assert.equal(p.peak_bid,"11.5");
+ assert.equal(effectiveStop(p).toString(),"10.5");
+ assert.equal(advanceTrail(p,11.6),null);
+ assert.equal(exitReason(p,10.4),"TRAILING_STOP");
+ assert.equal(exitReason(p,13),"TAKE_PROFIT");
 });

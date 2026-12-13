@@ -32,3 +32,8 @@ export async function saveScan(db,now,status,payload){
 export async function saveMark(db,tradeId,q){
  await db.prepare("INSERT INTO monitor_state VALUES(1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET trade_id=excluded.trade_id,quote_ts=excluded.quote_ts,bid=excluded.bid,ask=excluded.ask WHERE monitor_state.trade_id<>excluded.trade_id OR monitor_state.quote_ts<excluded.quote_ts").bind(tradeId,q.ts,String(q.bid),String(q.ask)).run();
 }
+
+export async function updatePeak(db,id,peak){
+ const r=await db.prepare("UPDATE trades SET peak_bid=? WHERE id=? AND closed_at IS NULL").bind(peak,id).run();
+ return r.meta.changes===1;
+}

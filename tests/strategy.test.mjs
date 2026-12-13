@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ema,rsi,atr,netReturn,isEntryWindow,assess,rank,defaults} from '../packages/strategy/src/index.ts';
+import {ema,rsi,atr,netReturn,isEntryWindow,assess,rank,defaults,aggregateClosed,macdHistogram} from '../packages/strategy/src/index.ts';
 test('EMA and RSI handle constant and monotonic input',()=>{
   assert.equal(ema([4,4,4,4],3),4);
   assert.equal(rsi(Array(20).fill(5)),50);
@@ -34,4 +34,10 @@ test('ranking returns at most five candidates and does not invent opportunities'
   const results=rank(Array.from({length:9},(_,i)=>({...base,symbol:'TEST'+i+'USDT'})),now,defaults,{openPosition:false,sessionRealizedPnl:0},9);
   assert.equal(results.length,5);
   assert.ok(results.every(x=>x.action==='WAIT'));
+});
+
+test('aggregates complete aligned buckets and ignores partial boundaries',()=>{
+ const bars=Array.from({length:12},(_,i)=>({ts:(i+1)*60000,open:10,high:12,low:9,close:11,volume:1}));
+ const a=aggregateClosed(bars,5);assert.equal(a.length,1);assert.equal(a[0].ts,300000);assert.equal(a[0].volume,5);
+ assert.equal(macdHistogram(Array(40).fill(10)),0);
 });
