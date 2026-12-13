@@ -1,0 +1,16 @@
+# Browser-only Cloudflare deployment
+
+Use the existing private GitHub repository and its main branch. Do not clone or install anything locally.
+
+1. In Cloudflare Dashboard, open Workers & Pages and D1 SQL Database. Create a database named trademind (or reuse the intended dedicated database). Copy its UUID. Open wrangler.toml in GitHub main and replace only the zero database_id. Never reuse another application's database.
+2. In Cloudflare Workers & Pages, create/import a Worker named trademind from the private cseashrafulislam/TradeMind repository. Authorize GitHub access to this repository. Use main, root directory /, build command npm test && npm run build, deploy command npm run deploy:cloud. Use Node 22 or newer (NODE_VERSION=22 in build variables if needed). Disable preview/non-production branch builds.
+3. Workers Builds must be allowed to deploy the Worker AND apply D1 migrations. Its build API token needs Workers deployment permissions and Account D1 Edit/Write, scoped to the correct Cloudflare account. Add D1 access to the build token or select a suitably scoped user token in Settings > Build. Never commit tokens. The deploy command checks for the placeholder database ID, applies pending D1 migrations, and deploys only if migrations succeed. GitHub CI is separate and does not deploy.
+4. After the initial build, use the generated workers.dev hostname. The application is fail-closed (403) until private authentication is configured; background paper scanning can run. In Worker settings, enable Cloudflare Access for production, or create a self-hosted Zero Trust Access application for the exact Worker hostname. Allow only the intended owner's verified email (not an entire public email domain). Obtain the application AUD and team issuer URL. In Worker Settings > Variables and Secrets, create runtime text variables ACCESS_ISSUER (https://YOUR-TEAM.cloudflareaccess.com), ACCESS_AUD, and ACCESS_EMAIL. Deploy the configuration; do not set them as build-only variables. The Worker independently validates the signed Access JWT and owner's email. Confirm authorized access succeeds and unauthenticated access fails. Wrangler keep_vars preserves dashboard-only variables on subsequent deployments.
+5. Optional: create a Telegram bot with BotFather, initiate a chat, and obtain the chat ID. Set TELEGRAM_TOKEN and TELEGRAM_CHAT_ID as encrypted runtime secrets in Worker settings. Do not send tokens in chat or store them on GitHub. Optional: set AI_MODEL as a runtime text variable to a supported Workers AI text model. AI_DAILY_LIMIT defaults to five requests, not a guaranteed neuron budget.
+6. Verify Cron events, D1 tables and paper account, ticker freshness, WebSocket/REST monitoring and Telegram delivery in Cloudflare. The first paper account uses INITIAL_CAPITAL=10 and is initialized only once. If you want another amount (2–200), change INITIAL_CAPITAL in wrangler.toml before the initial deployment. No real exchange orders exist. Automatic deployment of later main commits must not bypass review of migrations or tests.
+
+Official references:
+- https://developers.cloudflare.com/workers/ci-cd/builds/configuration/
+- https://developers.cloudflare.com/workers/configuration/cloudflare-access/
+- https://developers.cloudflare.com/d1/get-started/
+- https://developers.cloudflare.com/workers/configuration/secrets/

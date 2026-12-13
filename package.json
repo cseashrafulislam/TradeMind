@@ -12,7 +12,8 @@
     "deploy": "npm run build && wrangler deploy",
     "db:local": "wrangler d1 migrations apply trademind --local",
     "db:remote": "wrangler d1 migrations apply trademind --remote",
-    "backtest": "node --experimental-strip-types scripts/backtest.mjs"
+    "backtest": "node --experimental-strip-types scripts/backtest.mjs",
+    "deploy:cloud": "node scripts/check-cloud-config.mjs && wrangler d1 migrations apply DB --remote && wrangler deploy"
   },
   "dependencies": {
     "react": "^19.1.0",

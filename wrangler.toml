@@ -3,6 +3,7 @@ main = "apps/worker/index.mjs"
 compatibility_date = "2026-12-01"
 workers_dev = true
 preview_urls = false
+keep_vars = true
 
 [assets]
 directory = "./dist"
@@ -36,10 +37,5 @@ SCAN_LIMIT = "5"
 MONITOR_SECONDS = "15"
 FEE_BPS = "10"
 SLIPPAGE_BPS = "10"
-# Enable only after choosing a currently supported Workers AI model.
-AI_MODEL = ""
 AI_DAILY_LIMIT = "5"
-# Required in production: full https://<team>.cloudflareaccess.com origin, AUD and allowed email.
-ACCESS_ISSUER = ""
-ACCESS_AUD = ""
-ACCESS_EMAIL = ""
+# Set ACCESS_ISSUER, ACCESS_AUD, ACCESS_EMAIL and optional AI_MODEL in the Cloudflare runtime dashboard.
