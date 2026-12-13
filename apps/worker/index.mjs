@@ -4,7 +4,7 @@ import {paperEntry,paperExit,exitReason,advanceTrail,scanWindow} from "../../pac
 import {fetchTickers,fetchSymbols,fetchCandles,shortlist,quote} from "./market.mjs";
 import {account,ledger,openTrade,closeTrade,saveScan,saveMark,updatePeak} from "./storage.mjs";
 import {deliver} from "./notify.mjs";
-import {allowed} from "./auth.mjs";
+import {authResponse} from "./auth.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
 const int=(value,min,max,fallback)=>{const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback;};
 const initial=env=>Number(env.INITIAL_CAPITAL||10);
@@ -171,9 +171,10 @@ export default{
   ctx.waitUntil(stub.fetch("https://internal/tick",{method:"POST"}).then(res=>{if(!res.ok)throw new Error("Coordinator failed");}));
  },
  async fetch(req,env){
-  if(!await allowed(req,env))return new Response("Private TradeMind: authenticated owner required",{status:403,headers:{"cache-control":"no-store"}});
   const url=new URL(req.url);
   try{
+   const auth=await authResponse(req,env);
+   if(auth)return auth;
    if(url.pathname==="/api/state"&&req.method==="GET")return await stateResponse(env);
    if(url.pathname==="/api/explain"&&req.method==="POST"){
     if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
@@ -185,7 +186,7 @@ export default{
    const headers=new Headers(asset.headers);
    headers.set("cache-control","private, no-store");headers.set("x-content-type-options","nosniff");
    headers.set("x-frame-options","DENY");headers.set("referrer-policy","no-referrer");
-   headers.set("content-security-policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+   headers.set("content-security-policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
    return new Response(asset.body,{status:asset.status,headers});
   }catch{return json({error:"Service unavailable"},503);}
  }

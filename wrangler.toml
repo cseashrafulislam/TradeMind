@@ -37,4 +37,4 @@ MONITOR_SECONDS = "15"
 FEE_BPS = "10"
 SLIPPAGE_BPS = "10"
 AI_DAILY_LIMIT = "5"
-# Set ACCESS_ISSUER, ACCESS_AUD, ACCESS_EMAIL and optional AI_MODEL in the Cloudflare runtime dashboard.
+# Set OWNER_USERNAME (Text), OWNER_PASSWORD (Secret, strong random 24+ characters) and optional AI_MODEL in the Cloudflare runtime dashboard.

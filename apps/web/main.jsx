@@ -7,14 +7,14 @@ const pct=n=>n==null?"—":(n*100).toFixed(2)+"%";
 const time=t=>t?new Date(t).toLocaleString("en-GB",{timeZone:"Asia/Dhaka",hour12:true}):"—";
 function App(){
  const [data,setData]=useState(null),[error,setError]=useState(""),[tab,setTab]=useState("Overview"),[ai,setAi]=useState(""),[busy,setBusy]=useState(false);
- async function load(){try{const res=await fetch("/api/state",{cache:"no-store"});if(!res.ok)throw new Error("Dashboard unavailable ("+res.status+")");setData(await res.json());setError("");}catch(e){setError(e.message);}}
+ async function load(){try{const res=await fetch("/api/state",{cache:"no-store"});if(res.status===401){setData(null);window.location.replace("/login");return;}if(!res.ok)throw new Error("Dashboard unavailable ("+res.status+")");setData(await res.json());setError("");}catch(e){setError(e.message);}}
  useEffect(()=>{load();const i=setInterval(load,10000);return()=>clearInterval(i);},[]);
- async function explain(){setBusy(true);setAi("");try{const r=await fetch("/api/explain",{method:"POST"}),j=await r.json();setAi(j.explanation||j.error||"Unavailable");}catch{setAi("AI unavailable");}finally{setBusy(false);}}
+ async function explain(){setBusy(true);setAi("");try{const r=await fetch("/api/explain",{method:"POST"}),j=await r.json();if(r.status===401){setData(null);window.location.replace("/login");return;}setAi(j.explanation||j.error||"Unavailable");}catch{setAi("AI unavailable");}finally{setBusy(false);}}
  const a=data?.account,s=data?.scan,p=a?.open,m=data?.mark,items=s?.payload?.candidates||[];
  const stale=s&&s.status!=="OFFLINE"&&Date.now()-s.scanned_at>120000,markStale=m&&Date.now()-m.quote_ts>30000;
  const openPnl=p&&m?Math.floor(Number(p.quantity)*Number(m.bid)*(1-p.slip_bps/10000)*(1-p.fee_bps/10000)*1e6)-p.cost_micro:null;
  return <div className="shell"><aside><div className="brand"><b className="logo">T</b><div><strong>TradeMind</strong><small>Market intelligence</small></div></div><nav>{["Overview","Scanner","Trades","Alerts","Settings"].map(t=><button key={t} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</nav><div className="aside-foot">PRIVATE WORKSPACE<br/>Paper trading only</div></aside><main>
- <header><div><small>BITGET SPOT / ASIA-DHAKA</small><h1>{tab}</h1><p>Dynamic top 3–5 coins · 10 AM – 2 AM</p></div><div className="headright"><span className="pill">SIMULATION</span><button onClick={load}>Refresh</button></div></header>
+ <header><div><small>BITGET SPOT / ASIA-DHAKA</small><h1>{tab}</h1><p>Dynamic top 3–5 coins · 10 AM – 2 AM</p></div><div className="headright"><span className="pill">SIMULATION</span><button onClick={load}>Refresh</button><form action="/logout" method="post"><button type="submit">Sign out</button></form></div></header>
  {error&&<div className="notice bad">{error} — showing last loaded data, if available.</div>}
  {!data&&!error&&<div className="notice">Connecting to private dashboard…</div>}
  {data&&!a&&<div className="notice">Waiting for the first scheduled scan and database initialization.</div>}
