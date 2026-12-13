@@ -1,7 +1,8 @@
 const enc=new TextEncoder(), COOKIE="__Host-trademind_session", TTL=43200, WINDOW=600000;
 const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
 const validText=(x,min,max)=>typeof x==="string"&&x.length>=min&&x.length<=max&&!/[\x00-\x1f\x7f]/.test(x);
-const configured=env=>validText(env.OWNER_USERNAME,1,100)&&validText(env.OWNER_PASSWORD,24,128);
+const isPin=value=>typeof value==="string"&&/^[0-9]{6}$/.test(value);
+const configured=env=>validText(env.OWNER_USERNAME,1,100)&&(isPin(env.OWNER_PASSWORD)||validText(env.OWNER_PASSWORD,24,128));
 const keyFor=password=>crypto.subtle.importKey("raw",enc.encode(password),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
 async function hash(key,value){return hex(await crypto.subtle.sign("HMAC",key,enc.encode(value)));}
 async function passwordMatches(env,password){
@@ -30,8 +31,8 @@ function redirect(path,value){
  const h=headers();h.set("location",path);if(value)h.set("set-cookie",value);
  return new Response(null,{status:303,headers:h});
 }
-function page(message="",status=200,ready=true){
- const h=headers();h.set("content-type","text/html; charset=utf-8");if(status===429)h.set("retry-after","600");
+function page(message="",status=200,ready=true,retryAfter=600){
+ const h=headers();h.set("content-type","text/html; charset=utf-8");if(status===429)h.set("retry-after",String(retryAfter));
  const form=ready?'<form action="/login" method="post"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required maxlength="100" autofocus><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"><button type="submit">Sign in</button></form>':"";
  // Messages are exclusively server-defined constants; no request data is rendered.
  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1220"><title>Sign in | TradeMind</title><style>
@@ -42,13 +43,24 @@ async function takeAttempt(db,bucket,start,limit){
  const r=await db.prepare("INSERT INTO auth_attempts(bucket,window_start,attempts) VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET window_start=excluded.window_start,attempts=CASE WHEN auth_attempts.window_start=excluded.window_start THEN auth_attempts.attempts+1 ELSE 1 END WHERE auth_attempts.window_start<excluded.window_start OR (auth_attempts.window_start=excluded.window_start AND auth_attempts.attempts<?)").bind(bucket,start,limit).run();
  return r.meta.changes===1;
 }
-async function attemptAllowed(req,env,now){
- const start=Math.floor(now/WINDOW)*WINDOW;
- if(!await takeAttempt(env.DB,"global",start,60))return false;
- const bucket="ip:"+await hash(await keyFor(env.OWNER_PASSWORD),"TradeMind login bucket v1:"+(req.headers.get("CF-Connecting-IP")||"unknown"));
- if(!await takeAttempt(env.DB,bucket,start,8))return false;
- await env.DB.prepare("DELETE FROM auth_attempts WHERE window_start<?").bind(start-WINDOW).run();
- return true;
+async function attemptRetryAfter(req,env,now){
+ const remaining=period=>Math.max(1,Math.ceil((Math.floor(now/period)*period+period-now)/1000));
+ if(isPin(env.OWNER_PASSWORD)){
+  // A six-digit PIN has low entropy. Global limits apply across every IP.
+  // Attempts (including successful logins) are counted; do not reset on success.
+  const halfHour=1800000,day=86400000;
+  const start=Math.floor(now/halfHour)*halfHour,dayStart=Math.floor(now/day)*day;
+  if(!await takeAttempt(env.DB,"pin:global:30m",start,5))return remaining(halfHour);
+  if(!await takeAttempt(env.DB,"pin:global:day",dayStart,12))return remaining(day);
+ }else{
+  const start=Math.floor(now/WINDOW)*WINDOW;
+  if(!await takeAttempt(env.DB,"global",start,60))return remaining(WINDOW);
+  const bucket="ip:"+await hash(await keyFor(env.OWNER_PASSWORD),"TradeMind login bucket v1:"+(req.headers.get("CF-Connecting-IP")||"unknown"));
+  if(!await takeAttempt(env.DB,bucket,start,8))return remaining(WINDOW);
+ }
+ // Keep daily counters for their entire window, including across configuration changes.
+ await env.DB.prepare("DELETE FROM auth_attempts WHERE window_start<?").bind(now-172800000).run();
+ return 0;
 }
 async function credentials(req){
  if(!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(req.headers.get("content-type")||""))return null;
@@ -67,7 +79,8 @@ async function credentials(req){
 async function login(req,env,now){
  if(!configured(env))return page("Owner login is not configured. Set the required Worker variables in Cloudflare.",503,false);
  if(!sameOrigin(req))return page("Request rejected.",403);
- if(!await attemptAllowed(req,env,now))return page("Too many sign-in attempts. Try again in 10 minutes.",429);
+ const retry=await attemptRetryAfter(req,env,now);
+ if(retry)return page("Too many sign-in attempts. Try again after "+Math.ceil(retry/60)+" minute(s).",429,true,retry);
  const c=await credentials(req);
  if(!c)return page("Invalid sign-in request.",400);
  const matches=await passwordMatches(env,c.password);

@@ -47,3 +47,21 @@ test("wrong credentials and atomic rate cap",async()=>{
  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM auth_sessions").get().n,1);
  sqlite.close();
 });
+
+test("six-digit PIN preserves leading zero, rejects other credentials, and caps attempts across IPs",async()=>{
+ const {sqlite,env}=setup();env.OWNER_PASSWORD="037294";
+ const at=Date.parse("2026-12-13T12:00:00Z");
+ assert.equal((await authResponse(get("/login"),env,at)).status,200);
+ assert.equal((await authResponse(get("/login"),{...env,OWNER_PASSWORD:"12345"},at)).status,503);
+ assert.equal((await authResponse(get("/login"),{...env,OWNER_PASSWORD:"abcdef"},at)).status,503);
+ for(let i=0;i<5;i++)assert.equal((await authResponse(post("/login",{username:"admin",password:"000000"},null,origin,"192.0.2."+i),env,at)).status,401);
+ const blocked=await authResponse(post("/login",{username:"admin",password:env.OWNER_PASSWORD},null,origin,"192.0.2.100"),env,at);
+ assert.equal(blocked.status,429);assert.equal(blocked.headers.get("retry-after"),"1800");
+ const res=await authResponse(post("/login",{username:"admin",password:env.OWNER_PASSWORD}),env,at+1800000);
+ assert.equal(res.status,303);assert.equal(await allowed(get("/",res.headers.get("set-cookie").split(";")[0]),env,at+1801000),true);
+ for(let i=0;i<4;i++)assert.equal((await authResponse(post("/login",{username:"admin",password:"000000"}),env,at+1800000)).status,401);
+ for(let i=0;i<2;i++)assert.equal((await authResponse(post("/login",{username:"admin",password:"000000"}),env,at+3600000)).status,401);
+ assert.equal((await authResponse(post("/login",{username:"admin",password:env.OWNER_PASSWORD}),env,at+3600000)).status,429);
+ assert.equal((await authResponse(post("/login",{username:"admin",password:env.OWNER_PASSWORD}),env,Date.parse("2026-12-14T00:00:00Z"))).status,303);
+ sqlite.close();
+});
