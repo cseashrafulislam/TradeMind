@@ -1,7 +1,6 @@
 # TradeMind — private paper-trading market intelligence
 
 Single-owner, Bitget USDT Spot research dashboard. No private exchange API, no actual exchange order, no leverage. Signals and P&L are simulated. No promise of profit.
-
 ## Included
 - Dynamic coarse market scan of all public tickers; detailed closed 1-minute candle analysis for at most five coins. EMA, RSI, ATR, MACD, 5m/15m confirmation from complete aggregated candles, breakout and volume rules; liquidity, fee, spread, minimum-order and risk filters.
 - Asia/Dhaka schedule: 10:00–02:00; entries stop at 01:30. One simulated position; monitor continues outside session. WebSocket ticker triggers with 15-second REST fallback; alarms and Cron recover after eviction. No guarantee of a specific response time or continuous coverage on free quotas.
