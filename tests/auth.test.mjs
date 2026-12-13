@@ -70,7 +70,7 @@ test("configuration diagnostics are actionable and never disclose secret values"
  const {sqlite,env}=setup();
  for(const [config,code] of [[{...env,OWNER_USERNAME:undefined},"AUTH-01"],[{...env,OWNER_USERNAME:"   "},"AUTH-02"],[{...env,OWNER_PASSWORD:undefined},"AUTH-03"],[{...env,OWNER_PASSWORD:"43210"},"AUTH-04"]]){
   const res=await authResponse(get("/login"),config,now),body=await res.text();
-  assert.equal(res.status,503);assert.ok(body.includes(code));assert.ok(body.includes("Auth v3"));assert.ok(!body.includes("43210"));
+  assert.equal(res.status,503);assert.ok(body.includes(code));assert.ok(body.includes("Auth v4"));assert.ok(!body.includes("43210"));
  }
  sqlite.close();
 });
@@ -87,4 +87,29 @@ test("six-character non-numeric password is supported with weak credential limit
  assert.equal(res.status,303);
  assert.equal(sqlite.prepare("SELECT attempts FROM auth_attempts WHERE bucket='pin:global:30m'").get().attempts,1);
  sqlite.close();
+});
+
+test("native login form preserves same-origin POST Origin and still rejects missing or foreign origins",async()=>{
+ const {sqlite,env}=setup();
+ const page=await authResponse(get("/login"),env,now);
+ assert.equal(page.headers.get("referrer-policy"),"same-origin");
+ const credentials={username:"admin",password:env.OWNER_PASSWORD};
+ for(const originValue of ["null","https://other.example"]){
+  assert.equal((await authResponse(post("/login",credentials,null,originValue),env,now)).status,403);
+ }
+ const missing=new Request(origin+"/login",{method:"POST",body:new URLSearchParams(credentials)});
+ assert.equal((await authResponse(missing,env,now)).status,403);
+ assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM auth_attempts").get().n,0);
+ const success=await authResponse(post("/login",credentials),env,now);
+ assert.equal(success.status,303);
+ const session=success.headers.get("set-cookie").split(";")[0];
+ assert.equal((await authResponse(post("/logout",null,session,"null"),env,now)).status,403);
+ assert.equal(await allowed(get("/",session),env,now),true);
+ assert.equal((await authResponse(post("/logout",null,session),env,now)).status,303);
+ assert.equal(await allowed(get("/",session),env,now),false);
+ sqlite.close();
+});
+test("authenticated dashboard also preserves native same-origin logout form",()=>{
+ const source=readFileSync(new URL("../apps/worker/index.mjs",import.meta.url),"utf8");
+ assert.ok(source.includes('headers.set("referrer-policy","same-origin")'));
 });

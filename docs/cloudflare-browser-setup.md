@@ -15,7 +15,9 @@ Official references:
 - https://developers.cloudflare.com/workers/configuration/secrets/
 
 ## Login diagnostics
-The login footer shows Auth v3. If the old generic configuration error remains, inspect the active production deployment and latest build. AUTH-01/02 mean missing/invalid OWNER_USERNAME; AUTH-03/04 mean missing/invalid OWNER_PASSWORD. Set runtime variables in Settings > Variables and Secrets, not build variables, and deploy the version. No credential values appear in diagnostics.
+The login footer shows Auth v4. If the old generic configuration error remains, inspect the active production deployment and latest build. AUTH-01/02 mean missing/invalid OWNER_USERNAME; AUTH-03/04 mean missing/invalid OWNER_PASSWORD. Set runtime variables in Settings > Variables and Secrets, not build variables, and deploy the version. No credential values appear in diagnostics.
 
 ## Dependency installation recovery
 If the automatic installer receives a registry 404 for Rollup 4.71.0, use the explicit npm build command and skip automatic dependency installation as described above. The package overrides Rollup to published 4.60.4 to avoid the failing version. This is a targeted compatibility pin, not a complete dependency lockfile. Clear the build cache if needed and retry. Check CI and Cloudflare deployment logs before relying on the new version.
+
+If a previously loaded login page shows Request rejected, reload /login after deploying Auth v4. Both login and dashboard documents now use Referrer-Policy: same-origin so native HTML forms retain the same-origin POST Origin. Missing, null and foreign Origin values remain rejected.

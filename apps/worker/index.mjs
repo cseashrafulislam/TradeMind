@@ -185,7 +185,7 @@ export default{
    const asset=await env.ASSETS.fetch(req);
    const headers=new Headers(asset.headers);
    headers.set("cache-control","private, no-store");headers.set("x-content-type-options","nosniff");
-   headers.set("x-frame-options","DENY");headers.set("referrer-policy","no-referrer");
+   headers.set("x-frame-options","DENY");headers.set("referrer-policy","same-origin");
    headers.set("content-security-policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
    return new Response(asset.body,{status:asset.status,headers});
   }catch{return json({error:"Service unavailable"},503);}
