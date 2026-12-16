@@ -68,16 +68,44 @@ export function allocateSetups(rows,available,risk,slots){
  const chosen=new Map(accepted.map(a=>[a.symbol,a]));
  return [...accepted,...rows.filter(a=>!chosen.has(a.symbol)).map(a=>a.action==="BUY_SETUP"?{...a,action:"WAIT",reason:"Shared budget or risk already allocated",notional:null}:a)];
 }
+export const validMode=mode=>["BUY_ONLY","SELL_ONLY","AUTO"].includes(mode);
+export function workPlan(c,positions,now,day=null){
+ const sell=positions.length>0;
+ let reason=null;
+ if(c.analysis_mode==="SELL_ONLY")reason="SELL ONLY selected — new coin analysis disabled";
+ else if(c.paused)reason="New BUY suggestions paused";
+ else if(!manualWindow(now))reason="Outside entry hours 10:00–02:00 Dhaka";
+ else if(positions.length>=5)reason="Maximum open positions reached";
+ else if(capacity(c,positions,day?.net??0).lt(2))reason="Available budget below minimum planning amount";
+ else if(day&&(day.lossStreak||day.net.lte(D(c.capital).times("-.02"))||remainingRisk(c,positions,day.net).lte(0)))reason="Session loss or reserved risk guard reached";
+ const buy=reason===null;
+ return {buy,sell,mode:buy?(sell?"ALL":"BUY_ONLY"):(sell?"SELL_ONLY":"IDLE"),reason};
+}
+export async function selectedTickers(plan,positions,fetcher=fetchTickers){
+ if(plan.buy)return fetcher();
+ if(!plan.sell)return [];
+ // In sell-only mode query only held instruments, never the full market universe.
+ const result=await Promise.allSettled([...new Set(positions.map(p=>p.symbol))].map(symbol=>fetcher(symbol).then(rows=>rows.filter(t=>t.symbol===symbol))));
+ const rows=result.flatMap(x=>x.status==="fulfilled"?x.value:[]);
+ if(!rows.length)throw Error("Held market quotes unavailable");
+ return rows;
+}
 export async function state(env,params,now=Date.now()){
  const db=env.DB,offset=Number(params.get("offset")??0);
  if(!Number.isInteger(offset)||offset<0||offset>100000)return fail("Invalid page");
  const [c,positions,day,scan,hist,alerts]=await Promise.all([config(db),open(db),daily(db,now),db.prepare("SELECT * FROM assistant_scan WHERE id=1").first(),db.prepare("SELECT * FROM manual_positions WHERE sold_at IS NOT NULL ORDER BY sold_at DESC,id DESC LIMIT 51 OFFSET ?").bind(offset).all(),db.prepare("SELECT id,kind,symbol,created_at,status,message FROM assistant_outbox ORDER BY created_at DESC LIMIT 30").all()]);
- const usable=scan&&scan.status==="READY"&&now>=scan.scanned_at&&now-scan.scanned_at<=90000&&manualWindow(now)&&!c.paused&&day.net.gt(D(c.capital).times("-.02"))&&!day.lossStreak&&positions.length<5&&capacity(c,positions,day.net).gte(2);
+ const work=workPlan(c,positions,now,day);
+ const usable=work.buy&&scan&&scan.status==="READY"&&now>=scan.scanned_at&&now-scan.scanned_at<=90000;
  const payload=scan?JSON.parse(scan.payload):null;
  if(payload)payload.candidates=payload.candidates.filter(a=>!positions.some(p=>p.symbol===a.symbol)).map(a=>a.action==="BUY_SETUP"&&(!Number.isFinite(a.notional)||D(a.notional).gt(capacity(c,positions,day.net)))?{...a,action:"WAIT",reason:"Available budget changed"}:a);
- return {now,config:c,available:capacity(c,positions,day.net).toFixed(),dailyNet:day.net.toFixed(),dailyTrades:day.count,dailyEstimated:day.estimated,positions:positions.map(p=>describe(p,now)),scan:scan?{...scan,payload,usable:!!usable&&payload.candidates.some(a=>a.action==="BUY_SETUP")}:null,history:hist.results.slice(0,50).map(p=>describe(p,now)),next:hist.results.length>50?offset+50:null,alerts:alerts.results,telegram:!!(env.TELEGRAM_TOKEN&&env.TELEGRAM_CHAT_ID)};
+ return {now,config:c,work,available:capacity(c,positions,day.net).toFixed(),dailyNet:day.net.toFixed(),dailyTrades:day.count,dailyEstimated:day.estimated,positions:positions.map(p=>describe(p,now)),scan:scan?{...scan,payload,usable:!!usable&&payload.candidates.some(a=>a.action==="BUY_SETUP")}:null,history:hist.results.slice(0,50).map(p=>describe(p,now)),next:hist.results.length>50?offset+50:null,alerts:alerts.results,telegram:!!(env.TELEGRAM_TOKEN&&env.TELEGRAM_CHAT_ID)};
 }
 export async function change(db,b,now=Date.now()){
+ if(b.action==="mode"){
+  if(!validMode(b.mode)||!Number.isSafeInteger(b.revision)||b.revision<1)return fail("Invalid analysis mode");
+  const result=await db.prepare("UPDATE assistant_config SET analysis_mode=?,revision=revision+1 WHERE id=1 AND revision=?").bind(b.mode,b.revision).run();
+  return result.meta.changes?{ok:true}:fail("Settings changed; reload",409);
+ }
  if(b.action==="settings"){
   const cap=decimal(b.capital);
   if(!cap||cap.lt(2)||cap.gt(200)||!Number.isInteger(b.fee_bps)||b.fee_bps<0||b.fee_bps>100||typeof b.paused!=="boolean"||!Number.isSafeInteger(b.revision))return fail("Invalid settings");
@@ -93,7 +121,7 @@ export async function change(db,b,now=Date.now()){
   if(!validSymbol(b.symbol)||!qty||price.times(qty).gt(1000000)||price.times(qty).lt(".000001")||fee&&fee.gt(price.times(qty)))return fail("Invalid purchase");
   if(existing)return existing.symbol===b.symbol&&D(existing.entry_price).eq(price)&&D(existing.quantity).eq(qty)&&existing.entry_estimated===Number(!provided)&&(!provided||D(existing.entry_fee).eq(fee))?{ok:true}:fail("Reference already used",409);
   const c=await config(db),entryFee=fee??estimate(price,qty,c.fee_bps),scan=await db.prepare("SELECT * FROM assistant_scan WHERE id=1").first();
-  const setup=scan&&scan.status==="READY"&&now-scan.scanned_at<=90000&&manualWindow(now)&&!c.paused?JSON.parse(scan.payload).candidates.find(a=>a.symbol===b.symbol&&a.action==="BUY_SETUP"&&price.gte(a.entryLow)&&price.lte(a.entryHigh)):null;
+  const setup=scan&&scan.status==="READY"&&now-scan.scanned_at<=90000&&manualWindow(now)&&!c.paused&&c.analysis_mode!=="SELL_ONLY"?JSON.parse(scan.payload).candidates.find(a=>a.symbol===b.symbol&&a.action==="BUY_SETUP"&&price.gte(a.entryLow)&&price.lte(a.entryHigh)):null;
   const p=plan(price,qty,entryFee,c.fee_bps,setup);
   const r=await db.prepare("INSERT OR IGNORE INTO manual_positions(id,symbol,bought_at,entry_price,quantity,entry_fee,entry_estimated,fee_bps,stop_bid,target_bid,plan_source) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM manual_positions WHERE sold_at IS NULL)<5").bind(b.id,b.symbol,now,price.toFixed(),qty.toFixed(),entryFee.toFixed(),Number(!provided),c.fee_bps,p.stop_bid,p.target_bid,p.plan_source).run();
   return r.meta.changes?{ok:true}:fail("Coin already tracked or five open positions reached",409);
@@ -117,13 +145,18 @@ async function store(db,stamp,status,payload,best=[]){
  await db.batch(rows);
 }
 export async function tick(env,cache){
- const db=env.DB,c=await config(db),positions=await open(db),now=Date.now(),day=await daily(db,now),available=capacity(c,positions,day.net),risk=remainingRisk(c,positions,day.net);
+ const db=env.DB,c=await config(db),positions=await open(db),now=Date.now(),pre=workPlan(c,positions,now);
+ const day=pre.buy?await daily(db,now):null,work=workPlan(c,positions,now,day);
  try{
-  const enabled=!c.paused&&manualWindow(now)&&positions.length<5&&available.gte(2)&&risk.gt(0)&&day.net.gt(D(c.capital).times("-.02"))&&!day.lossStreak;
-  const tickers=positions.length||enabled?await fetchTickers():[];
+  const enabled=work.buy,available=enabled?capacity(c,positions,day.net):null,risk=enabled?remainingRisk(c,positions,day.net):null;
+  const tickers=await selectedTickers(work,positions);
   const stamp=Date.now(),by=new Map(tickers.map(t=>[t.symbol,quote(t,stamp)]));
   for(const p of positions){const m=mark(p,by.get(p.symbol));if(m)await db.prepare("UPDATE manual_positions SET peak_bid=?,last_bid=?,last_size=?,quote_ts=?,state=? WHERE id=? AND sold_at IS NULL AND (quote_ts IS NULL OR quote_ts<?)").bind(m.peak,m.bid,m.size,m.ts,m.state,p.id,m.ts).run();}
-  if(!enabled){await store(db,Date.now(),"WAIT",{reason:c.paused?"New BUY suggestions paused":!manualWindow(now)?"Outside entry hours 10:00–02:00 Dhaka":day.lossStreak||day.net.lte(D(c.capital).times("-.02"))?"Daily loss guard reached": "Available budget or position limit reached",candidates:[]});}
+  if(!enabled){
+   const reason=work.reason+(work.sell?"; monitoring held coins only":"; no open positions");
+   const prev=await db.prepare("SELECT status,payload FROM assistant_scan WHERE id=1").first();
+   if(prev?.status!=="WAIT"||JSON.parse(prev.payload).reason!==reason)await store(db,Date.now(),"WAIT",{reason,candidates:[]});
+  }
   else{
    if(!cache.manualSymbols||now-cache.manualSymbolsAt>3600000){cache.manualSymbols=await fetchSymbols();cache.manualSymbolsAt=Date.now();}
    const held=new Set(positions.map(p=>p.symbol)),markets=shortlist(tickers.filter(t=>!held.has(t.symbol)),cache.manualSymbols,Date.now(),5);
@@ -160,7 +193,7 @@ async function deliver(env){
   let message;
   if(n.kind==="BUY"){
    const scan=await db.prepare("SELECT * FROM assistant_scan WHERE id=1").first(),c=await config(db),held=await db.prepare("SELECT 1 FROM manual_positions WHERE symbol=? AND sold_at IS NULL").bind(n.symbol).first();
-   const a=scan?.status==="READY"&&now-scan.scanned_at<=90000&&!c.paused&&!held&&manualWindow(now)&&now<n.expires_at?JSON.parse(scan.payload).candidates.find(a=>a.symbol===n.symbol&&a.action==="BUY_SETUP"):null;
+   const a=scan?.status==="READY"&&now-scan.scanned_at<=90000&&!c.paused&&c.analysis_mode!=="SELL_ONLY"&&!held&&manualWindow(now)&&now<n.expires_at?JSON.parse(scan.payload).candidates.find(a=>a.symbol===n.symbol&&a.action==="BUY_SETUP"):null;
    if(a)message="TradeMind | BUY SETUP (manual)\n"+n.symbol+"\nEntry: "+a.entryLow.toPrecision(7)+" – "+a.entryHigh.toPrecision(7)+"\nTarget bid: "+a.targetBid.toPrecision(7)+"\nStop: "+a.stopBid.toPrecision(7)+"\nModeled net: "+(a.net*100).toFixed(2)+"%\nBudget: "+a.notional.toFixed(4)+" USDT\nCheck fresh price; no guaranteed return.";
   }else{
    const p=await db.prepare("SELECT * FROM manual_positions WHERE id=?").bind(n.position_id).first();
