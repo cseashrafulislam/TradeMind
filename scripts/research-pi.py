@@ -5,11 +5,15 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--days",type=int,default=None,help="Optional legacy bounded run; default auto history")
     p.add_argument("--out",required=True)
+    p.add_argument("--persistent",action="store_true")
+    p.add_argument("--sync-only",action="store_true")
     args=p.parse_args()
     if args.days is not None and not 2<=args.days<=90:p.error("legacy days 2–90")
+    if args.persistent and args.days is not None:p.error("persistent history has its own rolling retention policy")
+    if args.sync_only and not args.persistent:p.error("sync-only requires persistent history")
     out=pathlib.Path(args.out).resolve()
     out.mkdir(parents=True,exist_ok=False)
-    report={"symbol":"PIUSDT","trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","evaluation":"ALIGNED_BOUNDED_FOK_V2","historyMode":"AUTO_AVAILABLE" if args.days is None else "BOUNDED","requestedDays":args.days,"markets":{}}
+    report={"symbol":"PIUSDT","trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","evaluation":"ALIGNED_BOUNDED_FOK_V2","historyMode":"PERSISTENT_ROLLING" if args.persistent else "AUTO_AVAILABLE" if args.days is None else "BOUNDED","syncOnly":args.sync_only,"requestedDays":args.days,"markets":{}}
     def run(cmd,log=None):
         if log:
             with log.open("x",encoding="utf8") as fp:
@@ -19,7 +23,9 @@ def main():
         prefix=market.lower();data=out/(prefix+"-candles.json")
         entry={"state":"DATA_UNAVAILABLE"}
         report["markets"][market]=entry
-        result=run(["node","--experimental-strip-types","scripts/download-pi-history.mjs",market,"auto" if args.days is None else str(args.days),str(data)])
+        print("Syncing "+market+" history",flush=True)
+        cmd=["node","--experimental-strip-types","scripts/pi-history-archive.mjs",market,str(data)] if args.persistent else ["node","--experimental-strip-types","scripts/download-pi-history.mjs",market,"auto" if args.days is None else str(args.days),str(data)]
+        result=run(cmd)
         (out/(prefix+"-download.log")).write_text(result.stdout+"\n"+result.stderr,encoding="utf8")
         if result.returncode:
             entry["downloadError"]=result.stderr[-2500:].strip() or result.stdout[-1000:].strip() or "Download failed without detail"
@@ -28,6 +34,10 @@ def main():
         downloaded=json.loads(data.read_text(encoding="utf8"))
         entry["candles"]=len(downloaded["candles"])
         entry["history"]=downloaded.get("source",{})
+        if args.sync_only:
+            entry["state"]="HISTORY_SYNCED"
+            continue
+        print("Researching "+market,flush=True)
         instrument=downloaded["instrument"]
         entry["instrumentRules"]={k:instrument.get(k) for k in ("symbol","status","areaSymbol","baseCoin","quoteCoin","pricePrecision","priceMultiplier","minTradeUSDT","minOrderAmount","minOrderQty","quantityMultiplier","quantityPrecision","maxLimitOrderValue","maxMarketOrderValue","takerFeeRate") if k in instrument}
         entry["state"]="RESEARCH_FAILED"
@@ -56,5 +66,6 @@ def main():
     report["autoCandidate"]=all(m["state"]=="CANDIDATE_FOR_MANUAL_REVIEW" for m in report["markets"].values())
     (out/"summary.json").write_text(json.dumps(report,indent=2),encoding="utf8")
     print(json.dumps(report,indent=2))
+    if args.sync_only:return 0 if all(m["state"]=="HISTORY_SYNCED" for m in report["markets"].values()) else 2
     return 0 if report["autoCandidate"] else 2
 if __name__=="__main__":sys.exit(main())
