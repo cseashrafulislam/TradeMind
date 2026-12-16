@@ -7,6 +7,7 @@ import {deliver,sendTelegram} from "./notify.mjs";
 import {authResponse} from "./auth.mjs";
 import {controls,updateControls,riskOptions,riskBudget} from "./controls.mjs";
 import {portfolioValue,tradeHistory} from "./reports.mjs";
+import {explorer,coinDetails,changeWatchlist,analytics} from "./intelligence.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
 const int=(value,min,max,fallback)=>{const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback;};
 const initial=env=>Number(env.INITIAL_CAPITAL||10);
@@ -236,6 +237,14 @@ export default{
   try{
    const auth=await authResponse(req,env);
    if(auth)return auth;
+   if(url.pathname==="/api/market"&&req.method==="GET"){const result=await explorer(env.DB,url.searchParams);return json(result,result.error?400:200);}
+   if(url.pathname==="/api/coin"&&req.method==="GET"){const result=await coinDetails(url.searchParams.get("symbol"));return json(result,result.error?400:200);}
+   if(url.pathname==="/api/analytics"&&req.method==="GET"){const result=await analytics(env.DB,url.searchParams);return json(result,result.error?400:200);}
+   if(url.pathname==="/api/watchlist"&&req.method==="POST"){
+    if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
+    const result=await changeWatchlist(env.DB,url.searchParams.get("symbol"),url.searchParams.get("action"));
+    return json(result,result.error?400:200);
+   }
    if(url.pathname==="/api/state"&&req.method==="GET")return await stateResponse(env);
    if(url.pathname==="/api/trades"&&req.method==="GET"){const result=await tradeHistory(env.DB,url.searchParams);return json(result,result.error?400:200);}
    if(url.pathname==="/api/controls"&&req.method==="POST"){

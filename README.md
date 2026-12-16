@@ -36,3 +36,11 @@ Docs: https://www.bitget.com/docs/classic/catalog?tab=spot ; https://developers.
 
 ## V2 controls and reporting
 Apply migration 0004 before deploying the Worker. It preserves existing capital and trades. Owner pause blocks new entries, not exits; a scan already in progress may finish before the serialized pause request returns. Controls can tighten the original 1% per-trade and 2% session loss budgets and raise the score threshold. Revisions are audited and saved on new trades. Marked equity uses modeled liquidation proceeds after costs; stale quotes produce unavailable values. History supports cursor pagination and filters. No live exchange orders or new paid infrastructure. Back up D1 before rollout; require passing PR CI. Rollback: redeploy the prior Worker without dropping 0004; a paused database still rejects entry inserts. Multi-coin replay, depth-aware fills, full historical equity series and PWA remain follow-up work.
+
+## V3 research workspace
+- Markets: authenticated on-demand Bitget USDT snapshot (top 100 by volume or search), spread, server-persisted watchlist (20 symbols), closed 1m candles and EMA/RSI/ATR/MACD. This is separate from the trading engine. Snapshots are timestamped; refresh explicitly.
+- Performance: 7/30/90 Dhaka calendar days, closed-trade net P&L, wins, fees, daily/coin/exit-reason breakdowns. No accounting mutations.
+- Backtests: browser-local web worker, 1–5 independent USDT datasets, 361–10,080 contiguous candles per file. Same deterministic replay as CLI. CLI accepts a single dataset or a JSON array of distinct datasets. No live execution or shared-capital portfolio simulation; historical assumptions are shown in the UI.
+- Mobile: responsive navigation and web app manifest; supported browsers can add the site to their home screen. No offline private-data cache/service worker.
+- Existing AI explanation and Telegram diagnostics remain unchanged. AI is optional and never drives execution.
+- Apply additive migration `0005_watchlist.sql` before using Markets: `npm run db:remote` (after checking the target D1 binding), then deploy. No trading data reset. Verify owner login, markets, analytics, replay and cron/monitor after deployment.
