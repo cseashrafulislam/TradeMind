@@ -25,7 +25,9 @@ export function paperEntry(p,plan,t,fee,now,id){
 }
 export function paperMark(p,t,now){
  const o=p.position;if(!o||t?.symbol!==o.symbol)return p;
- const spot=o.market==="SPOT",long=o.side==="buy",bid=Number(spot?t.bidPr:t.bid1Price),ask=Number(spot?t.askPr:t.ask1Price),ts=Number(t.ts),depth=Number(spot?(long?t.bidSz:t.askSz):(long?t.bid1Size:t.ask1Size));
+ const spot=o.market==="SPOT",long=o.side==="buy";
+ if(!spot&&t.category!==cat)return {...p,status:"WAIT",reason:"Paper futures quote category mismatch",updatedAt:now};
+ const bid=Number(spot?t.bidPr:t.bid1Price),ask=Number(spot?t.askPr:t.ask1Price),ts=Number(t.ts),depth=Number(spot?(long?t.bidSz:t.askSz):(long?t.bid1Size:t.ask1Size));
  if(!Number.isSafeInteger(ts)||ts>now||now-ts>15000||!Number.isFinite(bid)||!Number.isFinite(ask)||bid<=0||ask<bid||!Number.isFinite(depth)||depth<Number(o.qty))return {...p,status:"WAIT",reason:"Paper position: fresh executable exit quote unavailable",updatedAt:now};
  const px=D(long?bid:ask).times(long?".999":"1.001"),q=D(o.qty),gross=px.minus(o.entryPrice).times(q).times(long?1:-1),exitFee=px.times(q).times(o.feeRate),funding=D(o.margin).times(o.fundingRate).neg(),net=gross.minus(o.entryFee).minus(exitFee).plus(funding),equity=D(p.cash).plus(o.margin).plus(gross).minus(exitFee).plus(funding);
  const due=closeDeadline(o.style,o.confirmedAt),trigger=long?px.lte(o.stopLoss)||px.gte(o.takeProfit):px.gte(o.stopLoss)||px.lte(o.takeProfit);
@@ -65,7 +67,7 @@ export async function paperTick(env,p,persist,clock=Date.now,market=publicMarket
   }
   candidates.sort(costRank);
   await update({seen:Object.fromEntries(Object.entries(seen).sort((a,b)=>b[1]-a[1]).slice(0,40)),scan,candidateCount:candidates.length,selectedSymbol:null,selectedStyle:null,economics:null,mlReview:null});
-  if(p.settings.marketType==="AUTO"&&paperModels("AUTO",clock()).state!=="CANDIDATE"){await update({status:"WAIT",reason:"Auto requires independently validated Spot and Futures models"});return;}
+  if(p.settings.marketType==="AUTO"){const models=paperModels("AUTO",clock());if(models.state!=="CANDIDATE"||models.spot.budget!==Number(p.settings.budget)||models.futures.budget!==Number(p.settings.budget)){await update({status:"WAIT",reason:"Auto requires independently validated Spot and Futures models at the same budget"});return;}}
   const selected=candidates.find(x=>x.ml.decision==="APPROVE");
   if(!selected){await update({status:"WAIT",mlReview:candidates[0]?.ml||null,reason:candidates.length?"Market-specific model not approved":"No affordable qualifying paper setup"});return;}
   const {plan,instrument,bars,ml}=selected,reviewAt=clock();
@@ -78,6 +80,7 @@ export async function paperTick(env,p,persist,clock=Date.now,market=publicMarket
   const fresh=await market(plan.market,"tickers",plan.symbol),checked=clock(),t=fresh.find(x=>x.symbol===plan.symbol),cap=Decimal.min(D(p.cash),D(p.settings.budget)).toFixed();
   const next=plan.market==="SPOT"?spotPlan(t,instrument,bars,p.settings.budget,cap,checked,plan.style):{...stylePlan(t,instrument,bars,p.settings.budget,cap,checked,plan.style),market:"FUTURES"};
   if(checked-reviewAt>60000||next.side!==plan.side||next.symbol!==plan.symbol||D(next.qty).gt(plan.qty)||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||review(next,checked,p.settings.budget).decision!=="APPROVE"){await update({status:"WAIT",reason:"Paper setup changed after AI"});return;}
+  if(new Date(checked).toISOString().slice(0,10)!==p.daily.day||p.daily.attempts>=3||profitLocked(p.daily,p.daily.budget)){await update({status:"WAIT",reason:"Paper daily risk changed during scan"});return;}
   const opened=paperEntry(p,next,t,instrument.takerFeeRate,checked,"p"+crypto.randomUUID());
   if(!opened){await update({status:"WAIT",reason:"Paper fill constraints not met"});return;}
   await persist(opened);
