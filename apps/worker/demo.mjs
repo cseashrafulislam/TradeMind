@@ -6,6 +6,7 @@ import {dailyRisk,riskBlocked} from "./demo-risk.mjs";
 import {marketRegime} from "./demo-regime.mjs";
 import {ensembleStatus,ensembleReview} from "./demo-ensemble.mjs";
 import {costRank,reconcileProfit,addProfit,dailyProfit,profitLocked} from "./demo-profit.mjs";
+import {paperModes,paperActive,paperModels,paperStart,paperStop,paperTick} from "./demo-paper.mjs";
 import {validFuture,coinSettings,safeConfig,scanPool,scanBatch,stylePlan,styleChoices,closeDeadline} from "./demo-scan.mjs";
 const D=x=>new Decimal(x),category="USDT-FUTURES",symbol="BTCUSDT",root="https://api.bitget.com",key="demo.auto.v1";
 const readPaths=new Set(["/api/v3/account/settings","/api/v3/account/assets","/api/v3/position/current-position","/api/v3/position/history-position","/api/v3/trade/unfilled-orders","/api/v3/trade/unfilled-strategy-orders","/api/v3/trade/order-info","/api/v3/market/tickers","/api/v3/market/instruments","/api/v3/market/candles"]);
@@ -145,8 +146,10 @@ export function demoOrder(plan,id){
 export async function demoStatus(env,storage){
  const s=await read(storage);
  // Neither account UID nor key fingerprint is exposed to browser.
- const {uid,identity,profitIds,...publicState}=s;
- return {...publicState,settings:s.settings||{coinMode:"AUTO",fixedSymbol:null,budget:s.budget||"1"},configured:configured(env),symbol:s.position?.symbol||s.pending?.symbol||s.selectedSymbol||(s.mode!=="EXECUTION_TEST"?s.runCoin?.fixedSymbol:null)||null,category,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env),ml:ensembleStatus()};
+ const {uid,identity,profitIds,paper,...publicState}=s;
+ const settings={marketType:"FUTURES",...(s.settings||{coinMode:"AUTO",fixedSymbol:null,budget:s.budget||"1"})};
+ if(paperModes.includes(s.runMarket)||(!s.enabled&&!s.pending&&!s.position&&paperModes.includes(settings.marketType))){const p=paper||{};return {settings,marketType:settings.marketType,execution:"PAPER",enabled:!!p.enabled,position:p.position||null,pending:null,status:p.status||"OFF",reason:p.reason||"Paper simulation ready",updatedAt:p.updatedAt||0,budget:p.settings?.budget||settings.budget,configured:true,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env),ml:paperModels(settings.marketType),mlReview:p.mlReview,lastAI:p.lastAI,economics:p.economics,selectedStyle:p.selectedStyle,selectedMarket:p.position?.market||p.selectedMarket,symbol:p.position?.symbol||p.selectedSymbol||settings.fixedSymbol,equity:p.equity??null,available:p.cash??null,unrealized:p.unrealized??null,profitSummary:p.summary,profitTrades:p.trades||[],dailyProfit:p.daily,dailyRisk:p.daily,scan:p.scan};}
+ return {...publicState,settings,marketType:"FUTURES",execution:"EXCHANGE_DEMO",configured:configured(env),symbol:s.position?.symbol||s.pending?.symbol||s.selectedSymbol||(s.mode!=="EXECUTION_TEST"?s.runCoin?.fixedSymbol:null)||null,category,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env),ml:ensembleStatus()};
 }
 export async function demoConnectionTest(env,api=(...args)=>demoRequest(env,...args)){
  const checks=[];
@@ -176,14 +179,18 @@ export async function demoConnectionTest(env,api=(...args)=>demoRequest(env,...a
 }
 export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,...args)){
  const s=await read(storage);
+ if(b?.action==="stop"&&paperActive(s.paper)){await save(storage,s,{paper:paperStop(s.paper,Date.now())});return demoStatus(env,storage);}
  if(b?.action==="stop"){await save(storage,s,{enabled:false,status:s.pending||s.position?"MONITOR_ONLY":"OFF",reason:"New entries disabled; existing exchange TP/SL remains active"});return demoStatus(env,storage);}
  if(!["start","start-test","save-settings"].includes(b?.action)||b.confirm!=="DEMO_ONLY"||typeof b.budget!=="string"||!/^\d{1,3}(\.\d{1,2})?$/.test(b.budget)||!D(b.budget).gte(1)||!D(b.budget).lte(100))return {error:"Invalid demo settings",statusCode:400};
- if(s.enabled||s.pending||s.position)return {error:"Stop or reconcile existing demo run first",statusCode:409};
+ if(s.enabled||s.pending||s.position||paperActive(s.paper))return {error:"Stop or reconcile existing demo run first",statusCode:409};
  const hasCoin=Object.hasOwn(b,"coinMode")||Object.hasOwn(b,"fixedSymbol");
  const selection=hasCoin?coinSettings(b.coinMode,b.fixedSymbol):coinSettings(s.settings?.coinMode||"AUTO",s.settings?.fixedSymbol??null);
  if(!selection)return {error:"Invalid coin selection",statusCode:400};
- const settings={...selection,budget:D(b.budget).toFixed()};
- if(b.action==="save-settings"){await save(storage,s,{settings});return demoStatus(env,storage);}
+ const marketType=b.marketType??s.settings?.marketType??"FUTURES";
+ if(!["SPOT","FUTURES","AUTO"].includes(marketType))return {error:"Invalid market type",statusCode:400};
+ const settings={...selection,budget:D(b.budget).toFixed(),...(marketType==="FUTURES"&&!Object.hasOwn(b,"marketType")&&!s.settings?.marketType?{}:{marketType})};
+ if(b.action==="save-settings"){await save(storage,s,{settings,runMarket:marketType});return demoStatus(env,storage);}
+ if(paperModes.includes(marketType)){if(b.action!=="start")return {error:"Exchange execution test requires Futures mode",statusCode:400};try{await save(storage,s,{settings,runMarket:marketType,paper:paperStart(s.paper,settings,Date.now())});return demoStatus(env,storage);}catch(e){return {error:safe(e),statusCode:409};}}
  if(b.action==="start-test"&&selection.coinMode==="FIXED")return {error:"BTCUSDT execution test requires Auto coin mode",statusCode:400};
  try{
   requireOk(configured(env),"DEMO_KEYS_NOT_CONFIGURED");
@@ -199,12 +206,14 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
    if(profitLocked(today,risk.budget)||riskBlocked(risk,snap.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true}});throw Error("DEMO_DAILY_RISK_LOCKED");}
    await save(storage,s,{dailyRisk:risk,dailyProfit:today});
   }
-  await save(storage,s,{settings,runCoin:selection,singlePhase:!testing,enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",autoContinue:!testing,multi:!testing,selectedSymbol:null,selectedStyle:null,mlReview:null,economics:null,profitSummary:null,ensembleRequired:!testing,scan:null,scanSeen:{},protectionSeen:false,regime:null,lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
+  await save(storage,s,{settings,runMarket:"FUTURES",runCoin:selection,singlePhase:!testing,enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",autoContinue:!testing,multi:!testing,selectedSymbol:null,selectedStyle:null,mlReview:null,economics:null,profitSummary:null,ensembleRequired:!testing,scan:null,scanSeen:{},protectionSeen:false,regime:null,lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
   return demoStatus(env,storage);
  }catch(e){await save(storage,s,{enabled:false,status:"BLOCKED",reason:safe(e)});return {error:safe(e),statusCode:409};}
 }
 export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...args),clock=Date.now){
- const s=await read(storage);if(!s.enabled&&!s.pending&&!s.position)return;
+ const s=await read(storage);
+ if(paperActive(s.paper)){if(s.enabled||s.pending||s.position){await save(storage,s,{paper:paperStop(s.paper,clock())});}else{await paperTick(env,s.paper,p=>save(storage,s,{paper:p}),clock);return;}}
+ if(!s.enabled&&!s.pending&&!s.position)return;
  try{
   requireOk(configured(env)&&s.identity===await fingerprint(env),"DEMO_KEY_CHANGED_OR_MISSING");
   const snap=await snapshot(api);

@@ -171,7 +171,7 @@ test("new strategy continues only after observed protected position and two flat
 test("fixed settings persist without credentials; invalid requests and active edits rejected",async()=>{
  const st=storage();
  const saved=await demoControl({},st,{action:"save-settings",budget:"1.25",coinMode:"FIXED",fixedSymbol:"PIUSDT",confirm:"DEMO_ONLY"});
- assert.deepEqual(saved.settings,{coinMode:"FIXED",fixedSymbol:"PIUSDT",budget:"1.25"});
+ assert.deepEqual(saved.settings,{marketType:"FUTURES",coinMode:"FIXED",fixedSymbol:"PIUSDT",budget:"1.25"});
  assert.equal((await demoControl({},st,{action:"save-settings",budget:"1",coinMode:"AUTO",fixedSymbol:"PIUSDT",confirm:"DEMO_ONLY"})).statusCode,400);
  assert.equal((await demoControl(env,st,{action:"start-test",budget:"1",confirm:"DEMO_ONLY"},snap)).statusCode,400);
  const piSnap=path=>path.endsWith("settings")?{...snap(path),symbolConfigList:[{category,symbol:"PIUSDT",marginMode:"isolated",leverage:"1"}]}:snap(path);
@@ -181,4 +181,13 @@ test("fixed settings persist without credentials; invalid requests and active ed
  const calls=[];
  await demoTick(env,st,async(path,params)=>{if(path.endsWith("instruments")||path.endsWith("tickers")){calls.push(params.symbol);return [];}return piSnap(path);},()=>now);
  assert.deepEqual(calls,["PIUSDT","PIUSDT"]);assert.match((await demoStatus(env,st)).reason,/Fixed coin PIUSDT/);
+});
+
+test("market settings are exclusive and paper mode never calls signed exchange API",async()=>{
+ const st=storage(),noApi=()=>{throw Error("unexpected signed API");};
+ const b={action:"start",marketType:"SPOT",coinMode:"FIXED",fixedSymbol:"PIUSDT",budget:"1.25",confirm:"DEMO_ONLY"};
+ const a=await demoControl({},st,b,noApi);assert.equal(a.execution,"PAPER");assert.equal(a.available,"1.25");assert.equal(a.enabled,true);
+ assert.equal((await demoControl(env,st,{...b,marketType:"FUTURES"},noApi)).statusCode,409);
+ await demoControl({},st,{action:"stop"},noApi);assert.equal((await demoStatus({},st)).enabled,false);
+ assert.equal((await demoControl({},st,{...b,marketType:"INVALID"},noApi)).statusCode,400);
 });

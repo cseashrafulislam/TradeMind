@@ -36,7 +36,7 @@ export function scanPool(instruments,tickers,configs,budget,available,now,fixedS
 export function scanBatch(pool,seen={}){
  return [...pool].sort((a,b)=>(seen[a.symbol]??0)-(seen[b.symbol]??0)||b.volume-a.volume||a.symbol.localeCompare(b.symbol)).slice(0,3);
 }
-export function stylePlan(t,i,bars,budget,available,now,style){
+export function stylePlan(t,i,bars,budget,available,now,style,longOnly=false){
  const wait=reason=>({reason}),step=style==="DAY"?5:1;
  if(!["DAY","SCALPING"].includes(style)||!eligible(i)||t?.symbol!==i.symbol)return wait("Instrument not eligible");
  const q=quote(t,now);if(!q)return wait("Quote unavailable");
@@ -55,7 +55,7 @@ export function stylePlan(t,i,bars,budget,available,now,style){
  if(!pos(vol)||recent>vol*2.5||recent/closes.at(-1)>.015)return wait("High volatility");
  const long=slopes.every(x=>x>.0002)&&ema(closes,21)>ema(closes,50)&&strength>=52&&strength<=70;
  const short=slopes.every(x=>x<-.0002)&&ema(closes,21)<ema(closes,50)&&strength>=30&&strength<=48;
- if(!long&&!short)return wait("No aligned trend");
+ if(!long&&(!short||longOnly))return wait("No aligned eligible trend");
  const cap=Decimal.min(D(budget),D(available)),fee=Decimal.max(D(i.takerFeeRate),D(".001")),price=round(long?q.ask:q.bid,i.priceMultiplier,long);
  const distance=Decimal.max(D(vol).times(style==="DAY"?2.5:1.5),price.times(style==="DAY"?".005":".003"));
  const stop=round(long?price.minus(distance):price.plus(distance),i.priceMultiplier,!long),target=round(long?price.plus(distance.times(3)):price.minus(distance.times(3)),i.priceMultiplier,long);

@@ -109,13 +109,15 @@ def fit(rows):
     return {"passed":ok,"count":n,"dataEnd":rows[-1]["labelEnd"],"policy":champion,"symbols":sorted(set(r["symbol"] for r in train)&set(r["symbol"] for r in holdout)),"comparison":comparison,"folds":folds,"holdout":result,**({"models":models if champion=="consensus" else {champion:models[champion]}} if ok else {})}
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("datasets",nargs="+");p.add_argument("--out",required=True,help="new candidate JS file");args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("datasets",nargs="+");p.add_argument("--out",required=True,help="new candidate JS file");p.add_argument("--market",choices=["futures","spot"],default="futures");args=p.parse_args()
+    schema="tm-spot-features-v1" if args.market=="spot" else SCHEMA
     groups={"SCALPING":[],"DAY":[]};hashes=[];budgets=set()
     for file in args.datasets:
         raw=pathlib.Path(file).read_bytes();data=json.loads(raw)
-        if data.get("version")!=SCHEMA or data.get("style") not in groups:raise ValueError("incompatible research dataset")
+        if data.get("version")!=schema or data.get("style") not in groups:raise ValueError("incompatible research dataset")
         hashes.append(hashlib.sha256(raw).hexdigest());budgets.add(float(data["budget"]))
         for row in data["rows"]:
+            if args.market=="spot" and (row["features"].get("market")!="SPOT" or row["features"].get("proposedSide")!="LONG"):raise ValueError("invalid spot row")
             if row["style"]!=data["style"] or row["symbol"]!=data["symbol"] or row["features"]["style"]!=row["style"] or row["features"]["symbol"]!=row["symbol"] or not isinstance(row["ts"],int) or not isinstance(row["labelEnd"],int) or row["labelEnd"]<=row["ts"]:raise ValueError("invalid row")
             for s in ("base","stress"):
                 v=row[s]
@@ -126,8 +128,8 @@ def main():
     report={k:{a:b for a,b in v.items() if a!="models"} for k,v in styles.items()}
     print(json.dumps(report,indent=2,allow_nan=False))
     if not any(v["passed"] for v in styles.values()):sys.exit("NO_VALIDATED_MODEL")
-    candidate={"schema":SCHEMA,"selection":"walk-forward-cost-v2","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"budget":budgets.pop(),"datasetHashes":hashes,"styles":styles}
+    candidate={"schema":schema,"selection":"walk-forward-cost-v2","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"budget":budgets.pop(),"datasetHashes":hashes,"styles":styles}
     out=pathlib.Path(args.out)
-    if out.resolve()==(pathlib.Path(__file__).resolve().parents[1]/"apps/worker/demo-models.mjs").resolve():sys.exit("Review candidate before manual deployment")
+    if out.resolve() in {(pathlib.Path(__file__).resolve().parents[1]/"apps/worker"/name).resolve() for name in ("demo-models.mjs","spot-models.mjs")}:sys.exit("Review candidate before manual deployment")
     with out.open("x",encoding="utf8") as fh:fh.write("export default "+json.dumps(candidate,allow_nan=False,separators=(",",":"))+";\n")
 if __name__=="__main__":main()
