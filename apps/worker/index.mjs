@@ -34,7 +34,14 @@ export class Coordinator extends DurableObject{
    const r=await assistant.change(this.env.DB,b);
    if(r.ok){
     const statements=[this.env.DB.prepare("UPDATE assistant_scan SET status='WAIT',payload=? WHERE id=1").bind(JSON.stringify({reason:"Position or settings changed; waiting for next analysis",candidates:[]}))];
-    if(b.action==="mode"&&b.mode==="SELL_ONLY")statements.push(this.env.DB.prepare("UPDATE assistant_outbox SET status='expired' WHERE kind='BUY' AND status='pending'"));
+    if(b.action==="mode"||b.action==="manual-mode"){
+     const selected=assistant.selection(await this.env.DB.prepare("SELECT * FROM assistant_config WHERE id=1").first());
+     if(!selected.buy)statements.push(this.env.DB.prepare("UPDATE assistant_outbox SET status='expired' WHERE kind='BUY' AND status='pending'"));
+     if(!selected.sell){
+      statements.push(this.env.DB.prepare("UPDATE assistant_outbox SET status='expired' WHERE kind='TARGET' AND status='pending'"));
+      statements.push(this.env.DB.prepare("UPDATE manual_positions SET state='HOLD' WHERE sold_at IS NULL AND state IN ('TARGET','LOW_DEPTH')"));
+     }
+    }
     await this.env.DB.batch(statements);
    }
    return json(r,r.status||200);

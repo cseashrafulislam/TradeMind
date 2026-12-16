@@ -19,13 +19,13 @@ export function plan(entry,qty,fee,bps,setup){
  const stop=ok?D(setup.stopBid):entry.times("0.99"),target=ok?D(setup.targetBid):be.plus(entry.minus(stop).times(2));
  return {stop_bid:stop.toFixed(),target_bid:target.toFixed(),plan_source:ok?"SETUP":"DEFAULT"};
 }
-export function mark(p,q){
+export function mark(p,q,sellAnalysis=true){
  if(!q||q.ts<p.bought_at||p.quote_ts!=null&&q.ts<=p.quote_ts)return null;
  const entry=D(p.entry_price),risk=entry.minus(p.stop_bid),bid=D(q.bid);
  let peak=p.peak_bid?D(p.peak_bid):null;
  if(bid.gte(entry.plus(risk))&&(!peak||bid.gt(peak)))peak=bid;
  const stop=peak?Decimal.max(D(p.stop_bid),peak.minus(risk)):D(p.stop_bid);
- let state=bid.lte(stop)?(stop.gt(p.stop_bid)?"TRAIL":"STOP"):bid.gte(p.target_bid)?"TARGET":"HOLD";
+ let state=bid.lte(stop)?(stop.gt(p.stop_bid)?"TRAIL":"STOP"):sellAnalysis&&bid.gte(p.target_bid)?"TARGET":"HOLD";
  if(state==="TARGET"&&D(q.bidSize).lt(p.quantity))state="LOW_DEPTH";
  return {state,peak:peak?.toFixed()??null,bid:bid.toFixed(),size:D(q.bidSize).toFixed(),ts:q.ts};
 }
@@ -69,17 +69,21 @@ export function allocateSetups(rows,available,risk,slots){
  return [...accepted,...rows.filter(a=>!chosen.has(a.symbol)).map(a=>a.action==="BUY_SETUP"?{...a,action:"WAIT",reason:"Shared budget or risk already allocated",notional:null}:a)];
 }
 export const validMode=mode=>["BUY_ONLY","SELL_ONLY","AUTO"].includes(mode);
+export function selection(c){
+ const flags=c.manual_flags===undefined?(c.analysis_mode==="BUY_ONLY"?1:c.analysis_mode==="SELL_ONLY"?2:null):c.manual_flags;
+ return {auto:flags===null,buy:flags===null||!!(flags&1),sell:flags===null||!!(flags&2)};
+}
 export function workPlan(c,positions,now,day=null){
- const sell=positions.length>0;
+ const requested=selection(c),sell=positions.length>0,sellAnalysis=sell&&requested.sell;
  let reason=null;
- if(c.analysis_mode==="SELL_ONLY")reason="SELL ONLY selected — new coin analysis disabled";
+ if(!requested.buy)reason="Manual BUY analysis is OFF";
  else if(c.paused)reason="New BUY suggestions paused";
  else if(!manualWindow(now))reason="Outside entry hours 10:00–02:00 Dhaka";
  else if(positions.length>=5)reason="Maximum open positions reached";
  else if(capacity(c,positions,day?.net??0).lt(2))reason="Available budget below minimum planning amount";
  else if(day&&(day.lossStreak||day.net.lte(D(c.capital).times("-.02"))||remainingRisk(c,positions,day.net).lte(0)))reason="Session loss or reserved risk guard reached";
  const buy=reason===null;
- return {buy,sell,mode:buy?(sell?"ALL":"BUY_ONLY"):(sell?"SELL_ONLY":"IDLE"),reason};
+ return {buy,sell,sellAnalysis,protectionOnly:sell&&!sellAnalysis,requested,mode:buy?(sellAnalysis?"ALL":"BUY_ONLY"):(sellAnalysis?"SELL_ONLY":sell?"PROTECTION_ONLY":"IDLE"),reason};
 }
 export async function selectedTickers(plan,positions,fetcher=fetchTickers){
  if(plan.buy)return fetcher();
@@ -101,9 +105,19 @@ export async function state(env,params,now=Date.now()){
  return {now,config:c,work,available:capacity(c,positions,day.net).toFixed(),dailyNet:day.net.toFixed(),dailyTrades:day.count,dailyEstimated:day.estimated,positions:positions.map(p=>describe(p,now)),scan:scan?{...scan,payload,usable:!!usable&&payload.candidates.some(a=>a.action==="BUY_SETUP")}:null,history:hist.results.slice(0,50).map(p=>describe(p,now)),next:hist.results.length>50?offset+50:null,alerts:alerts.results,telegram:!!(env.TELEGRAM_TOKEN&&env.TELEGRAM_CHAT_ID)};
 }
 export async function change(db,b,now=Date.now()){
- if(b.action==="mode"){
-  if(!validMode(b.mode)||!Number.isSafeInteger(b.revision)||b.revision<1)return fail("Invalid analysis mode");
-  const result=await db.prepare("UPDATE assistant_config SET analysis_mode=?,revision=revision+1 WHERE id=1 AND revision=?").bind(b.mode,b.revision).run();
+ if(b.action==="mode"||b.action==="manual-mode"){
+  if(!Number.isSafeInteger(b.revision)||b.revision<1)return fail("Invalid analysis revision");
+  let flags;
+  if(b.action==="mode"){
+   if(!validMode(b.mode))return fail("Invalid analysis mode");
+   flags=b.mode==="AUTO"?null:b.mode==="BUY_ONLY"?1:2;
+  }else{
+   if(typeof b.auto!=="boolean"||(!b.auto&&(typeof b.buy!=="boolean"||typeof b.sell!=="boolean")))return fail("Invalid manual switches");
+   flags=b.auto?null:Number(b.buy)+2*Number(b.sell);
+  }
+  // Legacy analysis_mode is only a compatibility mirror; manual_flags is authoritative.
+  const legacy=flags===null||flags===3?"AUTO":flags===1?"BUY_ONLY":"SELL_ONLY";
+  const result=await db.prepare("UPDATE assistant_config SET analysis_mode=?,manual_flags=?,revision=revision+1 WHERE id=1 AND revision=?").bind(legacy,flags,b.revision).run();
   return result.meta.changes?{ok:true}:fail("Settings changed; reload",409);
  }
  if(b.action==="settings"){
@@ -121,7 +135,7 @@ export async function change(db,b,now=Date.now()){
   if(!validSymbol(b.symbol)||!qty||price.times(qty).gt(1000000)||price.times(qty).lt(".000001")||fee&&fee.gt(price.times(qty)))return fail("Invalid purchase");
   if(existing)return existing.symbol===b.symbol&&D(existing.entry_price).eq(price)&&D(existing.quantity).eq(qty)&&existing.entry_estimated===Number(!provided)&&(!provided||D(existing.entry_fee).eq(fee))?{ok:true}:fail("Reference already used",409);
   const c=await config(db),entryFee=fee??estimate(price,qty,c.fee_bps),scan=await db.prepare("SELECT * FROM assistant_scan WHERE id=1").first();
-  const setup=scan&&scan.status==="READY"&&now-scan.scanned_at<=90000&&manualWindow(now)&&!c.paused&&c.analysis_mode!=="SELL_ONLY"?JSON.parse(scan.payload).candidates.find(a=>a.symbol===b.symbol&&a.action==="BUY_SETUP"&&price.gte(a.entryLow)&&price.lte(a.entryHigh)):null;
+  const setup=scan&&scan.status==="READY"&&now-scan.scanned_at<=90000&&manualWindow(now)&&!c.paused&&selection(c).buy?JSON.parse(scan.payload).candidates.find(a=>a.symbol===b.symbol&&a.action==="BUY_SETUP"&&price.gte(a.entryLow)&&price.lte(a.entryHigh)):null;
   const p=plan(price,qty,entryFee,c.fee_bps,setup);
   const r=await db.prepare("INSERT OR IGNORE INTO manual_positions(id,symbol,bought_at,entry_price,quantity,entry_fee,entry_estimated,fee_bps,stop_bid,target_bid,plan_source) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM manual_positions WHERE sold_at IS NULL)<5").bind(b.id,b.symbol,now,price.toFixed(),qty.toFixed(),entryFee.toFixed(),Number(!provided),c.fee_bps,p.stop_bid,p.target_bid,p.plan_source).run();
   return r.meta.changes?{ok:true}:fail("Coin already tracked or five open positions reached",409);
@@ -151,9 +165,9 @@ export async function tick(env,cache){
   const enabled=work.buy,available=enabled?capacity(c,positions,day.net):null,risk=enabled?remainingRisk(c,positions,day.net):null;
   const tickers=await selectedTickers(work,positions);
   const stamp=Date.now(),by=new Map(tickers.map(t=>[t.symbol,quote(t,stamp)]));
-  for(const p of positions){const m=mark(p,by.get(p.symbol));if(m)await db.prepare("UPDATE manual_positions SET peak_bid=?,last_bid=?,last_size=?,quote_ts=?,state=? WHERE id=? AND sold_at IS NULL AND (quote_ts IS NULL OR quote_ts<?)").bind(m.peak,m.bid,m.size,m.ts,m.state,p.id,m.ts).run();}
+  for(const p of positions){const m=mark(p,by.get(p.symbol),work.sellAnalysis);if(m)await db.prepare("UPDATE manual_positions SET peak_bid=?,last_bid=?,last_size=?,quote_ts=?,state=? WHERE id=? AND sold_at IS NULL AND (quote_ts IS NULL OR quote_ts<?)").bind(m.peak,m.bid,m.size,m.ts,m.state,p.id,m.ts).run();}
   if(!enabled){
-   const reason=work.reason+(work.sell?"; monitoring held coins only":"; no open positions");
+   const reason=work.reason+(work.protectionOnly?"; emergency exit protection only":work.sell?"; monitoring held coins only":"; no open positions");
    const prev=await db.prepare("SELECT status,payload FROM assistant_scan WHERE id=1").first();
    if(prev?.status!=="WAIT"||JSON.parse(prev.payload).reason!==reason)await store(db,Date.now(),"WAIT",{reason,candidates:[]});
   }
@@ -188,17 +202,18 @@ async function deliver(env){
  const db=env.DB,now=Date.now();
  await db.prepare("UPDATE assistant_outbox SET status='expired' WHERE status='pending' AND expires_at IS NOT NULL AND expires_at<=?").bind(now).run();
  if(!env.TELEGRAM_TOKEN||!env.TELEGRAM_CHAT_ID)return;
+ const requested=selection(await config(db));
  const rows=(await db.prepare("SELECT * FROM assistant_outbox WHERE status='pending' AND next_attempt<=? ORDER BY CASE WHEN kind='BUY' THEN 1 ELSE 0 END,created_at LIMIT 3").bind(now).all()).results;
  for(const n of rows){
   let message;
   if(n.kind==="BUY"){
    const scan=await db.prepare("SELECT * FROM assistant_scan WHERE id=1").first(),c=await config(db),held=await db.prepare("SELECT 1 FROM manual_positions WHERE symbol=? AND sold_at IS NULL").bind(n.symbol).first();
-   const a=scan?.status==="READY"&&now-scan.scanned_at<=90000&&!c.paused&&c.analysis_mode!=="SELL_ONLY"&&!held&&manualWindow(now)&&now<n.expires_at?JSON.parse(scan.payload).candidates.find(a=>a.symbol===n.symbol&&a.action==="BUY_SETUP"):null;
+   const a=scan?.status==="READY"&&now-scan.scanned_at<=90000&&!c.paused&&selection(c).buy&&!held&&manualWindow(now)&&now<n.expires_at?JSON.parse(scan.payload).candidates.find(a=>a.symbol===n.symbol&&a.action==="BUY_SETUP"):null;
    if(a)message="TradeMind | BUY SETUP (manual)\n"+n.symbol+"\nEntry: "+a.entryLow.toPrecision(7)+" – "+a.entryHigh.toPrecision(7)+"\nTarget bid: "+a.targetBid.toPrecision(7)+"\nStop: "+a.stopBid.toPrecision(7)+"\nModeled net: "+(a.net*100).toFixed(2)+"%\nBudget: "+a.notional.toFixed(4)+" USDT\nCheck fresh price; no guaranteed return.";
   }else{
    const p=await db.prepare("SELECT * FROM manual_positions WHERE id=?").bind(n.position_id).first();
-   if(p&&p.sold_at==null&&now-p.quote_ts>90000)continue;
-   if(p&&p.sold_at==null&&p.state===n.kind&&p.quote_ts!=null){
+   if(p&&p.sold_at==null&&now-p.quote_ts>90000&&(n.kind!=="TARGET"||requested.sell))continue;
+   if(p&&p.sold_at==null&&p.state===n.kind&&p.quote_ts!=null&&(n.kind!=="TARGET"||requested.sell)){
     const v=describe(p,now);message="TradeMind | "+n.kind+" exit alert (manual sell)\n"+p.symbol+"\nBought: "+p.entry_price+"\nBid: "+p.last_bid+"\nEstimated net P/L: "+v.net+" USDT\nConfirm actual sale in TradeMind.";
     if(D(p.last_size).lt(p.quantity))message+="\nLow displayed bid depth.";
    }

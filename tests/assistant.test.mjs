@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import Decimal from "decimal.js";
 import {DatabaseSync} from "node:sqlite";
 import fs from "node:fs";
-import {decimal,plan,mark,change,state,manualWindow,capacity,remainingRisk,allocateSetups,workPlan,selectedTickers} from "../apps/worker/assistant.mjs";
+import {decimal,plan,mark,change,state,manualWindow,capacity,remainingRisk,allocateSetups,workPlan,selectedTickers,selection} from "../apps/worker/assistant.mjs";
 test("manual decimal plan includes fees and validates input",()=>{
  assert.equal(decimal("1e2"),null);assert.equal(decimal("0"),null);assert.equal(decimal("0",true).toFixed(),"0");
  const p=plan(new Decimal(10),new Decimal(1),new Decimal(".01"),10,null);
@@ -18,7 +18,7 @@ test("manual position never auto-closes, detects target, trailing and stale quot
  assert.equal(mark({...p,peak_bid:"10.3"},{ts:120,bid:10.1,bidSize:2}).state,"TRAIL");
 });
 test("actual buy/sell retry safety and daily realized result",async()=>{
- const db=new DatabaseSync(":memory:");db.exec(fs.readFileSync(new URL("../migrations/0007_manual_assistant.sql",import.meta.url),"utf8"));db.exec(fs.readFileSync(new URL("../migrations/0008_analysis_mode.sql",import.meta.url),"utf8"));
+ const db=new DatabaseSync(":memory:");db.exec(fs.readFileSync(new URL("../migrations/0007_manual_assistant.sql",import.meta.url),"utf8"));db.exec(fs.readFileSync(new URL("../migrations/0008_analysis_mode.sql",import.meta.url),"utf8"));db.exec(fs.readFileSync(new URL("../migrations/0009_manual_controls.sql",import.meta.url),"utf8"));
  const adapter={prepare(sql){const st=db.prepare(sql);const make=args=>({async first(){return st.get(...args)||null;},async all(){return {results:st.all(...args)};},async run(){return {meta:{changes:Number(st.run(...args).changes)}};}});return {...make([]),bind(...args){return make(args);}};}};
  const now=Date.UTC(2026,0,2,12),id="11111111-1111-4111-8111-111111111111",b={action:"buy",id,symbol:"BTCUSDT",price:"10",quantity:"1",fee:".01"};
  b.fee="0.01";assert.ok((await change(adapter,b,now)).ok);assert.ok((await change(adapter,b,now)).ok);
@@ -28,7 +28,12 @@ test("actual buy/sell retry safety and daily realized result",async()=>{
  assert.equal((await change(adapter,{action:"mode",mode:"SELL_ONLY",revision:1})).ok,true);
  assert.equal((await change(adapter,{action:"mode",mode:"AUTO",revision:1})).status,409);
  assert.equal((await change(adapter,{action:"mode",mode:"bad",revision:2})).status,400);
- const v=await state({DB:adapter},new URLSearchParams(),now+3);assert.equal(v.config.analysis_mode,"SELL_ONLY");assert.equal(v.work.mode,"IDLE");assert.equal(v.dailyNet,"0.98");assert.equal(v.positions.length,0);assert.equal(v.history.length,1);db.close();
+ const v=await state({DB:adapter},new URLSearchParams(),now+3);assert.equal(v.config.analysis_mode,"SELL_ONLY");assert.equal(v.work.mode,"IDLE");assert.equal(v.dailyNet,"0.98");assert.equal(v.positions.length,0);assert.equal(v.history.length,1);
+ assert.equal((await change(adapter,{action:"manual-mode",auto:false,buy:false,sell:false,revision:2})).ok,true);
+ const off=await state({DB:adapter},new URLSearchParams(),now+4);assert.equal(off.config.manual_flags,0);assert.equal(off.work.mode,"IDLE");
+ assert.equal((await change(adapter,{action:"manual-mode",auto:false,buy:"true",sell:false,revision:3})).status,400);
+ assert.equal((await change(adapter,{action:"manual-mode",auto:true,revision:3})).ok,true);
+ assert.equal((await state({DB:adapter},new URLSearchParams(),now+5)).config.manual_flags,null);db.close();
 });
 
 test("manual session closes at 02:00 Dhaka without changing legacy hours",()=>{
@@ -66,4 +71,19 @@ test("sell-only fetches held coins only; idle fetches nothing; buy uses universe
  assert.deepEqual(calls,["BTCUSDT","ETHUSDT","BADUSDT"]);assert.deepEqual(result.map(t=>t.symbol),["BTCUSDT","ETHUSDT"]);
  calls.length=0;assert.deepEqual(await selectedTickers({buy:false,sell:false},[],fetcher),[]);assert.equal(calls.length,0);
  await selectedTickers({buy:true,sell:true},held,fetcher);assert.deepEqual(calls,[undefined]);
+});
+
+test("manual switches independently govern work and preserve protective exits",()=>{
+ const now=Date.UTC(2026,0,2,12),c={capital:"10",paused:0,analysis_mode:"AUTO"},p={symbol:"BTCUSDT",bought_at:100,entry_price:"3",quantity:"1",entry_fee:"0.003",stop_bid:"2.97",target_bid:"3.1",fee_bps:10};
+ assert.deepEqual(selection({...c,manual_flags:null}),{auto:true,buy:true,sell:true});
+ assert.equal(workPlan({...c,manual_flags:0},[],now).mode,"IDLE");
+ const guarded=workPlan({...c,manual_flags:0},[p],now);
+ assert.equal(guarded.mode,"PROTECTION_ONLY");assert.equal(guarded.buy,false);assert.equal(guarded.sell,true);assert.equal(guarded.sellAnalysis,false);
+ assert.equal(workPlan({...c,manual_flags:1},[p],now).mode,"BUY_ONLY");
+ assert.equal(workPlan({...c,manual_flags:2},[p],now).mode,"SELL_ONLY");
+ assert.equal(workPlan({...c,manual_flags:3},[p],now).mode,"ALL");
+ assert.equal(mark(p,{ts:120,bid:3.2,bidSize:2},false).state,"HOLD");
+ assert.equal(mark(p,{ts:120,bid:2.9,bidSize:2},false).state,"STOP");
+ assert.equal(mark({...p,peak_bid:"3.3"},{ts:120,bid:3.2,bidSize:2},false).state,"TRAIL");
+ assert.equal(mark(p,{ts:120,bid:3.2,bidSize:2},true).state,"TARGET");
 });
