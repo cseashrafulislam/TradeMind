@@ -1,7 +1,9 @@
 import Decimal from "decimal.js";
 import {assess,defaults,isEntryWindow} from "../../packages/strategy/src/index.ts";
 export const manualWindow=now=>isEntryWindow(now,120);
-import {fetchTickers,fetchSymbols,fetchCandles,assistantPool,rankMarkets,rotationBatch,quote,marketFailure,MarketError} from "./market.mjs";
+import {assistantPool,rankMarkets,rotationBatch,quote,marketFailure,MarketError} from "./market.mjs";
+import {fetchV3Tickers as fetchTickers,fetchV3Symbols as fetchSymbols,fetchV3Candles as fetchCandles,isDenied} from "./market-v3.mjs";
+import {secondaryResearch} from "./secondary-market.mjs";
 import {sendTelegram} from "./notify.mjs";
 import {validSymbol} from "./intelligence.mjs";
 const D=v=>new Decimal(v),rate=b=>D(b).div(10000),uuid=s=>typeof s==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -91,7 +93,7 @@ export async function selectedTickers(plan,positions,fetcher=fetchTickers){
  // In sell-only mode query only held instruments, never the full market universe.
  const result=await Promise.allSettled([...new Set(positions.map(p=>p.symbol))].map(symbol=>fetcher(symbol).then(rows=>rows.filter(t=>t.symbol===symbol))));
  const rows=result.flatMap(x=>x.status==="fulfilled"?x.value:[]);
- if(!rows.length)throw Error("Held market quotes unavailable");
+ if(!rows.length)throw result.find(x=>x.status==="rejected")?.reason??Error("Held market quotes unavailable");
  return rows;
 }
 export async function state(env,params,now=Date.now()){
@@ -102,7 +104,7 @@ export async function state(env,params,now=Date.now()){
  const usable=work.buy&&scan&&scan.status==="READY"&&now>=scan.scanned_at&&now-scan.scanned_at<=90000;
  const payload=scan?JSON.parse(scan.payload):null;
  if(payload)payload.candidates=payload.candidates.filter(a=>!positions.some(p=>p.symbol===a.symbol)).map(a=>a.action==="BUY_SETUP"&&(!Number.isFinite(a.notional)||D(a.notional).gt(capacity(c,positions,day.net)))?{...a,action:"WAIT",reason:"Available budget changed"}:a);
- return {now,config:c,work,available:capacity(c,positions,day.net).toFixed(),dailyNet:day.net.toFixed(),dailyTrades:day.count,dailyEstimated:day.estimated,positions:positions.map(p=>describe(p,now)),scan:scan?{...scan,payload,usable:!!usable&&payload.candidates.some(a=>a.action==="BUY_SETUP")}:null,history:hist.results.slice(0,50).map(p=>describe(p,now)),next:hist.results.length>50?offset+50:null,alerts:alerts.results,telegram:!!(env.TELEGRAM_TOKEN&&env.TELEGRAM_CHAT_ID)};
+ return {now,config:c,work,available:capacity(c,positions,day.net).toFixed(),dailyNet:day.net.toFixed(),dailyTrades:day.count,dailyEstimated:day.estimated,positions:positions.map(p=>describe(p,now)),scan:scan?{...scan,payload,usable:!!usable&&payload.source==="BITGET_V3"&&payload.candidates.some(a=>a.action==="BUY_SETUP"&&a.source==="BITGET_V3")}:null,history:hist.results.slice(0,50).map(p=>describe(p,now)),next:hist.results.length>50?offset+50:null,alerts:alerts.results,telegram:!!(env.TELEGRAM_TOKEN&&env.TELEGRAM_CHAT_ID)};
 }
 export async function change(db,b,now=Date.now()){
  if(b.action==="mode"||b.action==="manual-mode"){
@@ -134,10 +136,11 @@ export async function change(db,b,now=Date.now()){
   const qty=decimal(b.quantity);
   if(!validSymbol(b.symbol)||!qty||price.times(qty).gt(1000000)||price.times(qty).lt(".000001")||fee&&fee.gt(price.times(qty)))return fail("Invalid purchase");
   if(existing)return existing.symbol===b.symbol&&D(existing.entry_price).eq(price)&&D(existing.quantity).eq(qty)&&existing.entry_estimated===Number(!provided)&&(!provided||D(existing.entry_fee).eq(fee))?{ok:true}:fail("Reference already used",409);
-  const c=await config(db),entryFee=fee??estimate(price,qty,c.fee_bps),scan=await db.prepare("SELECT * FROM assistant_scan WHERE id=1").first();
-  const setup=scan&&scan.status==="READY"&&now-scan.scanned_at<=90000&&manualWindow(now)&&!c.paused&&selection(c).buy?JSON.parse(scan.payload).candidates.find(a=>a.symbol===b.symbol&&a.action==="BUY_SETUP"&&price.gte(a.entryLow)&&price.lte(a.entryHigh)):null;
-  const p=plan(price,qty,entryFee,c.fee_bps,setup);
-  const r=await db.prepare("INSERT OR IGNORE INTO manual_positions(id,symbol,bought_at,entry_price,quantity,entry_fee,entry_estimated,fee_bps,stop_bid,target_bid,plan_source) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM manual_positions WHERE sold_at IS NULL)<5").bind(b.id,b.symbol,now,price.toFixed(),qty.toFixed(),entryFee.toFixed(),Number(!provided),c.fee_bps,p.stop_bid,p.target_bid,p.plan_source).run();
+  const c=await config(db),scan=await db.prepare("SELECT * FROM assistant_scan WHERE id=1").first();
+  const setup=scan&&scan.status==="READY"&&now-scan.scanned_at<=90000&&manualWindow(now)&&!c.paused&&selection(c).buy?JSON.parse(scan.payload).candidates.find(a=>a.symbol===b.symbol&&a.action==="BUY_SETUP"&&a.source==="BITGET_V3"&&price.gte(a.entryLow)&&price.lte(a.entryHigh)):null;
+  const feeBps=Math.max(c.fee_bps,setup?.feeBps??20),entryFee=fee??estimate(price,qty,feeBps);
+  const p=plan(price,qty,entryFee,feeBps,setup);
+  const r=await db.prepare("INSERT OR IGNORE INTO manual_positions(id,symbol,bought_at,entry_price,quantity,entry_fee,entry_estimated,fee_bps,stop_bid,target_bid,plan_source) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM manual_positions WHERE sold_at IS NULL)<5").bind(b.id,b.symbol,now,price.toFixed(),qty.toFixed(),entryFee.toFixed(),Number(!provided),feeBps,p.stop_bid,p.target_bid,p.plan_source).run();
   return r.meta.changes?{ok:true}:fail("Coin already tracked or five open positions reached",409);
  }
  if(b.action==="sell"){
@@ -158,15 +161,24 @@ async function store(db,stamp,status,payload,best=[]){
  rows.push(db.prepare("INSERT OR IGNORE INTO assistant_outbox(id,kind,symbol,created_at,expires_at,message,next_attempt) SELECT ?,'BUY',?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM assistant_outbox WHERE kind='BUY' AND symbol=? AND created_at>?)").bind(id,candidate.symbol,stamp,stamp+90000,"Qualified setup; refresh live price",stamp,candidate.symbol,Math.max(stamp-1800000,last?.sold_at??0)));}
  await db.batch(rows);
 }
+async function getSecondary(cache,held){
+ const now=Date.now();
+ if(cache.secondaryAt&&now-cache.secondaryAt<60000)return cache.secondary??null;
+ cache.secondaryAt=now;
+ try{cache.secondary=await secondaryResearch(held);}
+ catch(err){cache.secondary={source:"BINANCE",status:"UNAVAILABLE",checkedAt:Date.now(),candidates:[],reason:/^BINANCE_[A-Z0-9_]+(?: \(\/api\/v3\/[a-zA-Z0-9/]+\))?$/.test(err?.message||"")?err.message:"Secondary market unavailable"};}
+ return cache.secondary;
+}
 export async function tick(env,cache){
- let stage="configuration";const stats={universeCount:0,poolCount:0,analyzedCount:0,successfulCount:0},failures=[];
+ let stage="configuration";const stats={source:"BITGET_V3",universeCount:0,poolCount:0,analyzedCount:0,successfulCount:0},failures=[];
  const failure=(err,symbol=null)=>({symbol,stage,detail:marketFailure(err)});
 
  const db=env.DB,c=await config(db),positions=await open(db),now=Date.now(),pre=workPlan(c,positions,now);
  const day=pre.buy?await daily(db,now):null,work=workPlan(c,positions,now,day);
  try{
   const enabled=work.buy,available=enabled?capacity(c,positions,day.net):null,risk=enabled?remainingRisk(c,positions,day.net):null;
-  stage="market tickers";const tickers=await selectedTickers(work,positions);stats.universeCount=work.buy?tickers.length:0;
+  stage="market tickers";if((work.buy||work.sell)&&cache.bitgetDeniedUntil>now)throw cache.bitgetDeniedError;
+  const tickers=await selectedTickers(work,positions);stats.universeCount=work.buy?tickers.length:0;
   const stamp=Date.now(),by=new Map(tickers.map(t=>[t.symbol,quote(t,stamp)]));
   stage="position monitoring";for(const p of positions){const m=mark(p,by.get(p.symbol),work.sellAnalysis);if(m)await db.prepare("UPDATE manual_positions SET peak_bid=?,last_bid=?,last_size=?,quote_ts=?,state=? WHERE id=? AND sold_at IS NULL AND (quote_ts IS NULL OR quote_ts<?)").bind(m.peak,m.bid,m.size,m.ts,m.state,p.id,m.ts).run();}
   if(!enabled){
@@ -176,7 +188,7 @@ export async function tick(env,cache){
    if(prev?.status!=="WAIT"||JSON.parse(prev.payload).reason!==reason)await store(db,Date.now(),"WAIT",{reason,candidates:[]});
   }
   else{
-   stage="market symbols";if(!cache.manualSymbols||now-cache.manualSymbolsAt>3600000){cache.manualSymbols=await fetchSymbols();cache.manualSymbolsAt=Date.now();}
+   stage="market symbols";if(!cache.manualSymbols||now-cache.manualSymbolsAt>3600000){cache.manualSymbols=await fetchSymbols(c.fee_bps);cache.manualSymbolsAt=Date.now();}
    stage="market filtering";const held=new Set(positions.map(p=>p.symbol)),pool=assistantPool(tickers,cache.manualSymbols,Date.now(),available.toNumber(),c.fee_bps,held);
    const markets=rotationBatch(pool,cache,now);stats.poolCount=pool.length;stats.analyzedCount=markets.length;stage="closed candles";
    const result=await Promise.allSettled(markets.map(async m=>({m,bars:await fetchCandles(m.symbol,Date.now())})));
@@ -197,7 +209,7 @@ export async function tick(env,cache){
     const budget=Math.min(a.notional||0,available.toNumber()*.01/Math.max(worstLoss,.000001),risk.toNumber()/Math.max(worstLoss,.000001),available.toNumber()/((1+fee)*(1+slip)),Number(m.rules.maxMarketOrderValue),q.askSize*q.ask/(1+slip),q.bidSize*q.bid);
     const step=D(10).pow(Number(m.rules.quantityPrecision)),qty=D(Math.max(0,budget)).div(D(entryHigh).times(1+slip)).times(step).floor().div(step);
     const ready=a.action==="PAPER_BUY"&&worstLoss>0&&net>=2*worstLoss&&qty.times(entryHigh).gte(m.rules.minTradeUSDT)&&qty.times(stopBid||0).gte(m.rules.minTradeUSDT)&&Math.abs(q.ask/m.quote.ask-1)<=.001;
-    return [{...a,action:ready?"BUY_SETUP":"WAIT",reason:ready?a.reason:a.action==="PAPER_BUY"?"Order size, cost or price recheck failed":a.reason,price:q.ask,entryLow,entryHigh,stopBid,targetBid,net,feeBps,notional:ready?qty.times(entryHigh).times(1+slip).times(1+fee).toNumber():null,quoteTs:q.ts,worstLoss,precision:Number(m.rules.quantityPrecision),minimum:Number(m.rules.minTradeUSDT)}];
+    return [{...a,action:ready?"BUY_SETUP":"WAIT",reason:ready?a.reason:a.action==="PAPER_BUY"?"Order size, cost or price recheck failed":a.reason,price:q.ask,source:"BITGET_V3",entryLow,entryHigh,stopBid,targetBid,net,feeBps,feeEstimated:!!m.rules.feeEstimated,notional:ready?qty.times(entryHigh).times(1+slip).times(1+fee).toNumber():null,quoteTs:q.ts,worstLoss,precision:Number(m.rules.quantityPrecision),minimum:Number(m.rules.minTradeUSDT)}];
     }catch(err){failures.push(failure(err,markets[i].symbol));return [{symbol:markets[i].symbol,action:"WAIT",score:null,reason:"Strategy evaluation failed"}];}
    }).sort((a,b)=>Number(b.action==="BUY_SETUP")-Number(a.action==="BUY_SETUP")||(b.net||0)-(a.net||0)||b.score-a.score);
    stage="shared budget allocation";const rows=allocateSetups(analyzed,available,risk,Math.min(3,5-positions.length));
@@ -207,11 +219,14 @@ export async function tick(env,cache){
    const valid=rows.filter(x=>x.score!==null).length;
    const status=best.length?"READY":!pool.length?"WAIT":!valid?"DEGRADED":"WAIT";
    const reason=best.length?"Qualified setups share the available budget; confirm live prices":!pool.length?"No affordable eligible market":valid?"No qualifying opportunity in this rotating batch":"No valid candle/quote analysis completed";
-   stage="persist scan";await store(db,checked,status,{reason,candidates:rows,...stats,failures:failures.slice(0,5),stage:status==="DEGRADED"?"market/strategy verification":"complete"},best);
+   stage="persist scan";const research=status==="DEGRADED"?await getSecondary(cache,held):null;
+   await store(db,checked,status,{reason,candidates:rows,...stats,research,failures:failures.slice(0,5),stage:status==="DEGRADED"?"market/strategy verification":"complete"},best);
   }
  }catch(err){
+  if(isDenied(err)&&!(cache.bitgetDeniedUntil>now)){cache.bitgetDeniedUntil=Date.now()+300000;cache.bitgetDeniedError=err;}
   const detail=marketFailure(err);console.error(JSON.stringify({event:"assistant_scan_failed",stage,detail,errorName:err?.name||"Error"}));
-  await store(db,Date.now(),"DEGRADED",{reason:stage+": "+detail,candidates:[],stage,...stats,failures:[failure(err)]});
+  const research=work.buy?await getSecondary(cache,new Set(positions.map(p=>p.symbol))):null;
+  await store(db,Date.now(),"DEGRADED",{reason:stage+": "+detail,candidates:[],stage,...stats,research,failures:[failure(err)],retryAfter:cache.bitgetDeniedUntil>Date.now()?cache.bitgetDeniedUntil:null});
  }
  try{await deliver(env);}catch(err){console.error(JSON.stringify({event:"assistant_notification_failed",detail:marketFailure(err)}));}
 
@@ -226,7 +241,7 @@ async function deliver(env){
   let message;
   if(n.kind==="BUY"){
    const scan=await db.prepare("SELECT * FROM assistant_scan WHERE id=1").first(),c=await config(db),held=await db.prepare("SELECT 1 FROM manual_positions WHERE symbol=? AND sold_at IS NULL").bind(n.symbol).first();
-   const a=scan?.status==="READY"&&now-scan.scanned_at<=90000&&!c.paused&&selection(c).buy&&!held&&manualWindow(now)&&now<n.expires_at?JSON.parse(scan.payload).candidates.find(a=>a.symbol===n.symbol&&a.action==="BUY_SETUP"):null;
+   const a=scan?.status==="READY"&&now-scan.scanned_at<=90000&&!c.paused&&selection(c).buy&&!held&&manualWindow(now)&&now<n.expires_at?JSON.parse(scan.payload).candidates.find(a=>a.symbol===n.symbol&&a.action==="BUY_SETUP"&&a.source==="BITGET_V3"):null;
    if(a)message="TradeMind | BUY SETUP (manual)\n"+n.symbol+"\nEntry: "+a.entryLow.toPrecision(7)+" – "+a.entryHigh.toPrecision(7)+"\nTarget bid: "+a.targetBid.toPrecision(7)+"\nStop: "+a.stopBid.toPrecision(7)+"\nModeled net: "+(a.net*100).toFixed(2)+"%\nBudget: "+a.notional.toFixed(4)+" USDT\nCheck fresh price; no guaranteed return.";
   }else{
    const p=await db.prepare("SELECT * FROM manual_positions WHERE id=?").bind(n.position_id).first();
