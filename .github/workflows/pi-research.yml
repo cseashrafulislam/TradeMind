@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-audit --no-fund
       - run: python -m pip install -r scripts/requirements-research.txt
       - name: Download, backtest and validate PIUSDT
         run: python scripts/research-pi.py --budget="$PI_BUDGET" --days="$PI_DAYS" --out pi-research-results
