@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import {ema,rsi,atr,aggregateClosed,isEntryWindow} from "../../packages/strategy/src/index.ts";
 import {closedCandles} from "./market.mjs";
 import {aiModel,reviewFeatures,reviewDemoSetup} from "./demo-ai.mjs";
+import {dailyRisk,riskBlocked} from "./demo-risk.mjs";
 const D=x=>new Decimal(x),category="USDT-FUTURES",symbol="BTCUSDT",root="https://api.bitget.com",key="demo.auto.v1";
 const readPaths=new Set(["/api/v3/account/settings","/api/v3/account/assets","/api/v3/position/current-position","/api/v3/trade/unfilled-orders","/api/v3/trade/unfilled-strategy-orders","/api/v3/trade/order-info","/api/v3/market/tickers","/api/v3/market/instruments","/api/v3/market/candles"]);
 export const configured=env=>[env.BITGET_DEMO_KEY,env.BITGET_DEMO_SECRET,env.BITGET_DEMO_PASSPHRASE].every(x=>typeof x==="string"&&x.trim().length>0);
@@ -181,6 +182,11 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
   requireOk(!snap.positions.length&&!snap.orders.length&&!snap.strategies.length,"DEMO_ACCOUNT_MUST_BE_FLAT");
   requireOk(snap.available.gte(b.budget)&&snap.equity.gte(b.budget),"DEMO_INSUFFICIENT_BALANCE");
   const testing=b.action==="start-test";
+  if(!testing){
+   const risk=dailyRisk(s.dailyRisk,Date.now(),snap.equity,b.budget);
+   if(riskBlocked(risk,snap.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true}});throw Error("DEMO_DAILY_RISK_LOCKED");}
+   await save(storage,s,{dailyRisk:risk});
+  }
   await save(storage,s,{enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
   return demoStatus(env,storage);
  }catch(e){await save(storage,s,{enabled:false,status:"BLOCKED",reason:safe(e)});return {error:safe(e),statusCode:409};}
@@ -242,6 +248,11 @@ export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...arg
   }
   if(!s.enabled)return;
   requireOk(!snap.positions.length&&!snap.orders.length&&!snap.strategies.length,"DEMO_UNEXPECTED_POSITION_OR_ORDER");
+  if(!testing){
+   const risk=dailyRisk(s.dailyRisk,clock(),snap.equity,s.budget);
+   if(riskBlocked(risk,snap.equity)){await save(storage,s,{...balance,dailyRisk:{...risk,locked:true},enabled:false,status:"STOPPED",reason:"UTC daily strategy loss or entry-attempt limit reached"});return;}
+   await save(storage,s,{dailyRisk:risk});
+  }
   if(snap.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||s.rounds>=(testing?4:3)||(testing&&clock()-s.testStartedAt>30*60000)){await save(storage,s,{...balance,enabled:false,status:"STOPPED",reason:"Demo session risk or order-attempt limit reached"});return;}
   const params={category,symbol};
   const [instruments,tickers,raw]=await Promise.all([api("/api/v3/market/instruments",params),api("/api/v3/market/tickers",params),testing?Promise.resolve([]):api("/api/v3/market/candles",{...params,interval:"1m",limit:360,type:"MARKET"})]);
@@ -265,11 +276,13 @@ export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...arg
    if(checked-now>60000||verified.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||next.side!==plan.side||!positive(next.price)||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||D(next.qty).gt(plan.qty)){
     await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),status:"WAIT",reason:"Market or account changed after AI review; no entry"});return;
    }
-   plan=next;balance.equity=verified.equity.toFixed();balance.available=verified.available.toFixed();
+   const risk=dailyRisk(s.dailyRisk,checked,verified.equity,s.budget);
+   if(riskBlocked(risk,verified.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true},enabled:false,status:"STOPPED",reason:"UTC daily strategy risk limit reached after AI review"});return;}
+   s.dailyRisk=risk;plan=next;balance.equity=verified.equity.toFixed();balance.available=verified.available.toFixed();
   }
   const body=demoOrder(plan,newId());
   // Persist intent before sending. Never resend even after an ambiguous response or Worker restart.
-  await save(storage,s,{...balance,pending:body,rounds:s.rounds+1,status:"SUBMITTING",reason:"Demo order intent persisted"});
+  await save(storage,s,{...balance,pending:body,rounds:s.rounds+1,...(!testing?{dailyRisk:{...s.dailyRisk,attempts:s.dailyRisk.attempts+1}}:{}),status:"SUBMITTING",reason:"Demo order intent persisted"});
   await api("/api/v3/trade/place-order",{},body);
   await save(storage,s,{status:"RECONCILING",reason:"Demo order submitted; awaiting exchange fill confirmation"});
  }catch(e){await save(storage,s,{enabled:false,status:s.pending||s.position?"RECONCILING":"BLOCKED",reason:safe(e)});}

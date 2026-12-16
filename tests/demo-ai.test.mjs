@@ -9,7 +9,13 @@ test("AI approval requires exactly the allowlisted token",()=>{
 });
 test("AI review shares atomic daily quota and never treats failure as approval",async()=>{
  let count=0,calls=0;
- const DB={prepare(sql){assert.match(sql,/WHERE used<\?/);return {bind(day,limit){assert.equal(day,"2026-01-02");return {async run(){return {meta:{changes:count<limit?(count++,1):0}}};}}};}};
+ const DB={prepare(sql){
+  assert.match(sql,/WHERE used<\?/);
+  return {bind(day,limit){
+   assert.equal(day,"2026-01-02");
+   return {async run(){return {meta:{changes:count<limit?(count++,1):0}};}};
+  }};
+ }};
  const env={DB,AI_DAILY_LIMIT:"1",AI:{async run(model,opts){calls++;assert.equal(model,"@cf/google/gemma-4-26b-a4b-it");assert.equal(opts.max_completion_tokens,64);return {response:"APPROVE"};}}};
  assert.equal((await reviewDemoSetup(env,{proposedSide:"LONG"},now)).decision,"APPROVE");
  assert.equal((await reviewDemoSetup(env,{},now)).decision,"QUOTA_EXHAUSTED");assert.equal(calls,1);
