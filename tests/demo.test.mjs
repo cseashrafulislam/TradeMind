@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {demoRequest,demoOrder,demoPlan,demoControl,demoTick,demoStatus} from "../apps/worker/demo.mjs";
+const env={BITGET_DEMO_KEY:"demo-key",BITGET_DEMO_SECRET:"demo-secret",BITGET_DEMO_PASSPHRASE:"demo-pass"};
+const now=Date.UTC(2026,0,2,12);
+const category="USDT-FUTURES",symbol="BTCUSDT";
+const ticker={category,symbol,bid1Price:"100",ask1Price:"100.01",ts:now};
+const instrument={category,symbol,status:"online",type:"perpetual",quoteCoin:"USDT",instrumentType:"crypto",minOrderQty:".01",minOrderAmount:"5",quantityMultiplier:".01",priceMultiplier:".01",maxOrderQty:"100",takerFeeRate:".0006"};
+const storage=()=>{const map=new Map();return {async get(k){return structuredClone(map.get(k));},async put(k,v){map.set(k,structuredClone(v));}};};
+const plan={side:"buy",qty:".05",price:"100",stopLoss:"98",takeProfit:"106"};
+test("demo signing is hardcoded to paptrading and restricts endpoint",async()=>{
+ const body=demoOrder(plan,"d123");
+ const res=await demoRequest(env,"/api/v3/trade/place-order",{},body,async(url,opt)=>{
+  assert.equal(url.hostname,"api.bitget.com");assert.equal(opt.headers.paptrading,"1");assert.equal(opt.method,"POST");
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.BITGET_DEMO_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const sig=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(String(now)+"POST"+url.pathname+opt.body));
+  assert.equal(opt.headers["ACCESS-SIGN"],btoa(String.fromCharCode(...new Uint8Array(sig))));return Response.json({code:"00000",data:{orderId:"123"}});
+ },()=>now);
+ assert.equal(res.orderId,"123");
+ await assert.rejects(demoRequest(env,"/api/v3/account/withdrawal",{},body),/DEMO_ENDPOINT_NOT_ALLOWED/);
+ await assert.rejects(demoRequest(env,"/api/v3/trade/place-order",{}, {...body,category:"SPOT"}),/DEMO_ORDER_NOT_ALLOWED/);
+});
+test("one USDT cannot bypass exchange minimum or use leverage",()=>{
+ assert.match(demoPlan(ticker,instrument,[],"1","100",now).reason,/minimum/);
+ assert.equal(demoOrder(plan,"d123").marginMode,"isolated");
+});
+const snap=path=>{
+ if(path.endsWith("settings"))return {uid:"1",holdMode:"one_way_mode",symbolConfigList:[{category,symbol,marginMode:"isolated",leverage:"1"}]};
+ if(path.endsWith("assets"))return {usdtEquity:"100",assets:[{coin:"USDT",available:"100",debt:"0"}]};
+ if(path.endsWith("current-position")||path.endsWith("unfilled-orders"))return {list:[]};
+ if(path.endsWith("unfilled-strategy-orders"))return [];
+ throw Error("unexpected");
+};
+test("demo does not arm before account check or send orders at one USDT",async()=>{
+ const st=storage();let placed=0;
+ assert.equal((await demoStatus(env,st)).enabled,false);
+ assert.equal((await demoControl({},st,{action:"start",budget:"1",confirm:"DEMO_ONLY"},snap)).statusCode,409);
+ assert.equal((await demoControl(env,st,{action:"start",budget:"1",confirm:"DEMO_ONLY"},snap)).enabled,true);
+ await demoTick(env,st,async(path)=>{if(path.endsWith("instruments"))return [instrument];if(path.endsWith("tickers"))return [ticker];if(path.endsWith("candles"))return [];if(path.endsWith("place-order"))placed++;return snap(path);},()=>now);
+ const state=await demoStatus(env,st);assert.equal(state.status,"WAIT");assert.equal(placed,0);assert.equal(state.uid,undefined);assert.equal(state.identity,undefined);
+ await demoControl(env,st,{action:"stop"});assert.equal((await demoStatus(env,st)).enabled,false);
+});
+test("unresolved persisted order is queried, never submitted again",async()=>{
+ const st=storage();await demoControl(env,st,{action:"start",budget:"10",confirm:"DEMO_ONLY"},snap);
+ const state=await st.get("demo.auto.v1");state.pending=demoOrder(plan,"d123");await st.put("demo.auto.v1",state);
+ let writes=0,queries=0;
+ const api=async(path)=>{if(path.endsWith("order-info")){queries++;throw Error("DEMO_NETWORK");}if(path.endsWith("place-order"))writes++;return snap(path);};
+ await demoTick(env,st,api);await demoTick(env,st,api);
+ assert.equal(queries,2);assert.equal(writes,0);assert.equal((await demoStatus(env,st)).enabled,false);assert.equal((await demoStatus(env,st)).pending.clientOid,"d123");
+});

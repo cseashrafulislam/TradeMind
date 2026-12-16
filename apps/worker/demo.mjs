@@ -1,0 +1,141 @@
+import Decimal from "decimal.js";
+import {ema,rsi,atr,aggregateClosed,isEntryWindow} from "../../packages/strategy/src/index.ts";
+import {closedCandles} from "./market.mjs";
+const D=x=>new Decimal(x),category="USDT-FUTURES",symbol="BTCUSDT",root="https://api.bitget.com",key="demo.auto.v1";
+const readPaths=new Set(["/api/v3/account/settings","/api/v3/account/assets","/api/v3/position/current-position","/api/v3/trade/unfilled-orders","/api/v3/trade/unfilled-strategy-orders","/api/v3/trade/order-info","/api/v3/market/tickers","/api/v3/market/instruments","/api/v3/market/candles"]);
+export const configured=env=>[env.BITGET_DEMO_KEY,env.BITGET_DEMO_SECRET,env.BITGET_DEMO_PASSPHRASE].every(x=>typeof x==="string"&&x.trim().length>0);
+const numeric=x=>x!==null&&x!==undefined&&x!==""&&Number.isFinite(Number(x)),positive=x=>numeric(x)&&Number(x)>0;
+const requireOk=(ok,reason)=>{if(!ok)throw Error(reason);};
+const safe=e=>typeof e?.message==="string"&&/^(DEMO_[A-Z0-9_]+(?: \(\/api\/v3\/[a-zA-Z0-9/-]+\))?|[A-Z][A-Z0-9_ ]{2,100})$/.test(e.message)?e.message:"DEMO_REQUEST_OR_VALIDATION_FAILED";
+const encoder=new TextEncoder();
+export async function demoRequest(env,path,params={},body=null,fetcher=fetch,clock=Date.now){
+ requireOk(configured(env),"DEMO_KEYS_NOT_CONFIGURED");
+ requireOk(body===null?readPaths.has(path):path==="/api/v3/trade/place-order","DEMO_ENDPOINT_NOT_ALLOWED");
+ // Only this tightly scoped futures demo order type is allowed. Never accept order JSON from the browser.
+ if(body!==null)requireOk(body.category===category&&body.symbol===symbol&&body.orderType==="limit"&&body.timeInForce==="fok"&&body.marginMode==="isolated"&&body.reduceOnly==="no"&&["buy","sell"].includes(body.side)&&positive(body.qty)&&positive(body.price)&&positive(body.stopLoss)&&positive(body.takeProfit)&&/^[a-z0-9]{1,32}$/.test(body.clientOid),"DEMO_ORDER_NOT_ALLOWED");
+ const url=new URL(path,root);for(const [k,v] of Object.entries(params))url.searchParams.set(k,String(v));
+ const timestamp=String(clock()),method=body===null?"GET":"POST",payload=body===null?"":JSON.stringify(body);
+ const signingKey=await crypto.subtle.importKey("raw",encoder.encode(env.BITGET_DEMO_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const sig=await crypto.subtle.sign("HMAC",signingKey,encoder.encode(timestamp+method+url.pathname+url.search+payload));
+ const headers={"ACCESS-KEY":env.BITGET_DEMO_KEY,"ACCESS-SIGN":btoa(String.fromCharCode(...new Uint8Array(sig))),"ACCESS-TIMESTAMP":timestamp,"ACCESS-PASSPHRASE":env.BITGET_DEMO_PASSPHRASE,"Content-Type":"application/json",locale:"en-US",paptrading:"1"};
+ let res;try{res=await fetcher(url,{method,headers,body:body===null?undefined:payload,redirect:"error",signal:AbortSignal.timeout(8000)});}catch{throw Error("DEMO_NETWORK ("+path+")");}
+ if(!res.ok){try{await res.body?.cancel();}catch{}throw Error("DEMO_HTTP_"+res.status+" ("+path+")");}
+ let j;try{j=await res.json();}catch{throw Error("DEMO_INVALID_JSON ("+path+")");}
+ if(j?.code!=="00000")throw Error("DEMO_API_"+(/^[0-9]{4,8}$/.test(String(j?.code))?j.code:"UNKNOWN")+" ("+path+")");
+ requireOk(j.data!==undefined&&j.data!==null,"DEMO_INVALID_RESPONSE");return j.data;
+}
+const initial=()=>({enabled:false,budget:"1",status:"OFF",reason:"Demo automation is off",updatedAt:0,rounds:0,baseline:null,pending:null,position:null,lastOrder:null});
+const read=async storage=>(await storage.get(key))??initial();
+const save=async(storage,s,patch)=>{Object.assign(s,patch,{updatedAt:Date.now()});await storage.put(key,s);return s;};
+const fingerprint=async env=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(env.BITGET_DEMO_KEY)))).map(x=>x.toString(16).padStart(2,"0")).join("");
+const list=(x,field)=>{requireOk(Array.isArray(x?.[field]),"DEMO_INVALID_LIST");return x[field];};
+async function snapshot(api){
+ const [settings,assets,positions,orders,strategies]=await Promise.all([
+  api("/api/v3/account/settings"),api("/api/v3/account/assets"),api("/api/v3/position/current-position",{category}),api("/api/v3/trade/unfilled-orders",{category}),api("/api/v3/trade/unfilled-strategy-orders",{category})]);
+ requireOk(typeof settings?.uid==="string"&&settings.uid.length>0&&Array.isArray(settings.symbolConfigList)&&Array.isArray(assets?.assets)&&numeric(assets.usdtEquity),"DEMO_ACCOUNT_INVALID");
+ const cfg=settings.symbolConfigList.find(x=>x.category===category&&x.symbol===symbol);
+ requireOk(settings.holdMode==="one_way_mode"&&cfg?.marginMode==="isolated"&&Number(cfg.leverage)===1,"DEMO_REQUIRE_ONE_WAY_ISOLATED_1X");
+ const asset=assets.assets.find(x=>x.coin==="USDT");
+ requireOk(numeric(asset?.available)&&numeric(asset?.debt)&&D(asset.debt).eq(0),"DEMO_USDT_BALANCE_OR_DEBT_INVALID");
+ const ps=list(positions,"list");
+ requireOk(ps.every(p=>numeric(p.total)&&D(p.total).gte(0)),"DEMO_POSITION_INVALID");
+ requireOk(Array.isArray(strategies),"DEMO_STRATEGY_LIST_INVALID");
+ return {uid:settings.uid,equity:D(assets.usdtEquity),available:D(asset.available),positions:ps.filter(p=>D(p.total).gt(0)),orders:list(orders,"list"),strategies};
+}
+function stepRound(value,step,up=false){const n=D(value).div(step);return (up?n.ceil():n.floor()).times(step);}
+export function demoPlan(ticker,instrument,bars,budget,available,now){
+ const wait=reason=>({reason});
+ const t=ticker,i=instrument;
+ if(t?.category!==category||t.symbol!==symbol||i?.category!==category||i.symbol!==symbol||i.status!=="online"||i.type!=="perpetual"||i.quoteCoin!=="USDT"||i.instrumentType!=="crypto")return wait("Instrument not eligible");
+ const bid=Number(t.bid1Price),ask=Number(t.ask1Price),ts=Number(t.ts);
+ if(![bid,ask].every(positive)||ask<bid||!Number.isSafeInteger(ts)||ts>now||now-ts>15000||(ask-bid)/bid>.0025)return wait("No fresh narrow-spread demo quote");
+ if(![i.minOrderQty,i.minOrderAmount,i.quantityMultiplier,i.priceMultiplier,i.maxOrderQty].every(positive)||!numeric(i.takerFeeRate)||Number(i.takerFeeRate)<0||Number(i.takerFeeRate)>.01)return wait("Unknown instrument limits or fee");
+ const cap=Decimal.min(D(budget),D(available));
+ const fee=Decimal.max(D(i.takerFeeRate),D(".001"));
+ const entryMax=D(ask).times("1.001"),step=D(i.quantityMultiplier),pxStep=D(i.priceMultiplier);
+ const maxQty=stepRound(cap.div(entryMax.times(D(1).plus(fee.times(2)).plus(".01"))),step);
+ if(maxQty.lt(i.minOrderQty)||maxQty.times(bid).lt(i.minOrderAmount))return wait("Budget below exchange minimum order after fee reserve");
+ if(!isEntryWindow(now,120))return wait("Outside entry window 10:00–02:00 Dhaka");
+ if(bars.length<330||bars.some((b,j)=>!Number.isSafeInteger(b.ts)||b.ts%60000!==0||b.ts+60000>now||(j&&b.ts-bars[j-1].ts!==60000)||![b.open,b.high,b.low,b.close].every(positive)||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||!numeric(b.volume)||b.volume<0)||now-bars.at(-1).ts-60000>120000)return wait("Insufficient fresh contiguous closed candles");
+ const closes=bars.map(b=>b.close),f=ema(closes,9),s=ema(closes,21),l=ema(closes,50),strength=rsi(closes);
+ const five=aggregateClosed(bars,5).map(b=>b.close),fifteen=aggregateClosed(bars,15).map(b=>b.close);
+ const long=f>s&&s>l&&strength>=52&&strength<=70&&ema(five,9)>ema(five,21)&&ema(fifteen,9)>ema(fifteen,21);
+ const short=f<s&&s<l&&strength>=30&&strength<=48&&ema(five,9)<ema(five,21)&&ema(fifteen,9)<ema(fifteen,21);
+ if(!long&&!short)return wait("No qualifying long or short trend");
+ const price=stepRound(long?ask:bid,pxStep,long),distance=Decimal.max(D(atr(bars)).times(2),price.times(".003"));
+ const stop=stepRound(long?price.minus(distance):price.plus(distance),pxStep,!long),target=stepRound(long?price.plus(distance.times(3)):price.minus(distance.times(3)),pxStep,long);
+ if(!stop.gt(0)||!target.gt(0)||(long?stop.gte(bid)||target.lte(ask):stop.lte(ask)||target.gte(bid)))return wait("Invalid protective prices");
+ const cost=price.times(fee.times(2).plus(".002")),loss=price.minus(stop).abs().plus(cost),reward=price.minus(target).abs().minus(cost);
+ if(reward.lt(loss.times(2)))return wait("Insufficient modeled reward after costs");
+ const qty=stepRound(Decimal.min(maxQty,D(i.maxOrderQty),cap.times(".01").div(loss)),step);
+ if(qty.lt(i.minOrderQty)||qty.times(Decimal.min(price,stop)).lt(i.minOrderAmount))return wait("Risk-sized quantity below exchange minimum");
+ return {side:long?"buy":"sell",qty:qty.toFixed(),price:price.toFixed(),stopLoss:stop.toFixed(),takeProfit:target.toFixed(),reason:long?"LONG demo setup":"SHORT demo setup"};
+}
+export function demoOrder(plan,id){
+ return {category,symbol,orderType:"limit",timeInForce:"fok",marginMode:"isolated",reduceOnly:"no",side:plan.side,qty:plan.qty,price:plan.price,stopLoss:plan.stopLoss,takeProfit:plan.takeProfit,slTriggerBy:"mark",tpTriggerBy:"mark",slOrderType:"market",tpOrderType:"market",clientOid:id};
+}
+export async function demoStatus(env,storage){
+ const s=await read(storage);
+ // Neither account UID nor key fingerprint is exposed to browser.
+ const {uid,identity,...publicState}=s;
+ return {...publicState,configured:configured(env),symbol,category};
+}
+export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,...args)){
+ const s=await read(storage);
+ if(b?.action==="stop"){await save(storage,s,{enabled:false,status:s.pending||s.position?"MONITOR_ONLY":"OFF",reason:"New entries disabled; existing exchange TP/SL remains active"});return demoStatus(env,storage);}
+ if(b?.action!=="start"||b.confirm!=="DEMO_ONLY"||typeof b.budget!=="string"||!/^\d{1,3}(\.\d{1,2})?$/.test(b.budget)||!D(b.budget).gte(1)||!D(b.budget).lte(100))return {error:"Invalid demo settings",statusCode:400};
+ if(s.enabled||s.pending||s.position)return {error:"Stop or reconcile existing demo run first",statusCode:409};
+ try{
+  requireOk(configured(env),"DEMO_KEYS_NOT_CONFIGURED");
+  const snap=await snapshot(api);
+  requireOk(!snap.positions.length&&!snap.orders.length&&!snap.strategies.length,"DEMO_ACCOUNT_MUST_BE_FLAT");
+  requireOk(snap.available.gte(b.budget)&&snap.equity.gte(b.budget),"DEMO_INSUFFICIENT_BALANCE");
+  await save(storage,s,{enabled:true,budget:D(b.budget).toFixed(),status:"ARMED",reason:"Demo account verified; waiting for next scan",rounds:0,baseline:snap.equity.toFixed(),identity:await fingerprint(env),uid:snap.uid});
+  return demoStatus(env,storage);
+ }catch(e){await save(storage,s,{enabled:false,status:"BLOCKED",reason:safe(e)});return {error:safe(e),statusCode:409};}
+}
+export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...args),clock=Date.now){
+ const s=await read(storage);if(!s.enabled&&!s.pending&&!s.position)return;
+ try{
+  requireOk(configured(env)&&s.identity===await fingerprint(env),"DEMO_KEY_CHANGED_OR_MISSING");
+  const snap=await snapshot(api);
+  requireOk(snap.uid===s.uid,"DEMO_ACCOUNT_CHANGED");
+  const balance={equity:snap.equity.toFixed(),available:snap.available.toFixed()};
+  if(s.pending){
+   const order=await api("/api/v3/trade/order-info",{clientOid:s.pending.clientOid});
+   requireOk(order?.clientOid===s.pending.clientOid&&order.symbol===symbol&&order.category===category&&order.side===s.pending.side&&numeric(order.cumExecQty),"DEMO_ORDER_RECONCILIATION_REQUIRED");
+   if(!["filled","cancelled"].includes(order.orderStatus)){await save(storage,s,{...balance,status:"RECONCILING",reason:"Awaiting final order state; no duplicate order"});return;}
+   const filled=D(order.cumExecQty);
+   requireOk(filled.gte(0)&&filled.lte(s.pending.qty),"DEMO_FILL_INVALID");
+   const lastOrder={clientOid:s.pending.clientOid,orderId:String(order.orderId||""),side:order.side,qty:filled.toFixed(),avgPrice:order.avgPrice,status:order.orderStatus};
+   if(filled.gt(0)){
+    requireOk(positive(order.avgPrice),"DEMO_FILL_PRICE_INVALID");
+    const position={...s.pending,qty:filled.toFixed(),entryPrice:order.avgPrice};
+    await save(storage,s,{...balance,pending:null,position,lastOrder,status:"MONITORING",reason:"Exchange fill confirmed; monitoring exchange-side TP/SL"});
+   }else{await save(storage,s,{...balance,pending:null,lastOrder,status:s.enabled?"WAIT":"OFF",reason:"FOK order cancelled without fill"});return;}
+  }
+  if(s.position){
+   if(!snap.positions.length){
+    if(snap.orders.length||snap.strategies.length){await save(storage,s,{...balance,status:"RECONCILING",reason:"Position flat; waiting for outstanding exchange orders to clear"});return;}
+    await save(storage,s,{...balance,position:null,enabled:false,status:"COMPLETE",reason:"Exchange position is flat; test cycle complete. Review demo fills before starting again."});return;
+   }
+   const p=snap.positions[0],expected=s.position.side==="buy"?"long":"short";
+   requireOk(snap.positions.length===1&&p.symbol===symbol&&p.category===category&&p.posSide===expected&&D(p.total).lte(s.position.qty)&&p.marginMode==="isolated"&&Number(p.leverage)===1,"DEMO_POSITION_RECONCILIATION_REQUIRED");
+   const protectedOrder=snap.strategies.some(x=>x.symbol===symbol&&x.posSide===expected&&positive(x.stopLoss)&&positive(x.takeProfit)&&x.status==="pending");
+   await save(storage,s,{...balance,enabled:protectedOrder&&s.enabled,status:protectedOrder?"MONITORING":"ATTENTION",reason:protectedOrder?"Exchange-side TP/SL verified":"TP/SL not confirmed — inspect and close in Bitget Demo if necessary",unrealized:numeric(p.unrealisedPnl)?String(p.unrealisedPnl):null});return;
+  }
+  if(!s.enabled)return;
+  requireOk(!snap.positions.length&&!snap.orders.length&&!snap.strategies.length,"DEMO_UNEXPECTED_POSITION_OR_ORDER");
+  if(snap.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||s.rounds>=3){await save(storage,s,{...balance,enabled:false,status:"STOPPED",reason:"Demo session risk or order-attempt limit reached"});return;}
+  const params={category,symbol};
+  const [instruments,tickers,raw]=await Promise.all([api("/api/v3/market/instruments",params),api("/api/v3/market/tickers",params),api("/api/v3/market/candles",{...params,interval:"1m",limit:360,type:"MARKET"})]);
+  requireOk(Array.isArray(instruments)&&Array.isArray(tickers)&&Array.isArray(raw),"DEMO_MARKET_RESPONSE_INVALID");
+  const now=clock(),plan=demoPlan(tickers.find(x=>x.symbol===symbol),instruments.find(x=>x.symbol===symbol),closedCandles(raw,now),s.budget,snap.available,now);
+  if(!plan.side){await save(storage,s,{...balance,status:"WAIT",reason:plan.reason});return;}
+  const id="d"+crypto.randomUUID().replaceAll("-","").slice(0,30),body=demoOrder(plan,id);
+  // Persist intent before sending. Never resend even after an ambiguous response or Worker restart.
+  await save(storage,s,{...balance,pending:body,rounds:s.rounds+1,status:"SUBMITTING",reason:"Demo order intent persisted"});
+  await api("/api/v3/trade/place-order",{},body);
+  await save(storage,s,{status:"RECONCILING",reason:"Demo order submitted; awaiting exchange fill confirmation"});
+ }catch(e){await save(storage,s,{enabled:false,status:s.pending||s.position?"RECONCILING":"BLOCKED",reason:safe(e)});}
+}

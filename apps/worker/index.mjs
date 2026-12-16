@@ -10,6 +10,7 @@ import {portfolioValue,tradeHistory} from "./reports.mjs";
 import {explorer,coinDetails,changeWatchlist,analytics} from "./intelligence.mjs";
 import {collectArchive,archiveStatus,archiveData,alerts,alertChange,evaluateAlerts,analyzeCoin} from "./research.mjs";
 import * as assistant from "./assistant.mjs";
+import * as demo from "./demo.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
 const int=(value,min,max,fallback)=>{const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback;};
 const initial=env=>Number(env.INITIAL_CAPITAL||10);
@@ -24,6 +25,12 @@ export class Coordinator extends DurableObject{
  async fetch(req){
   const path=new URL(req.url).pathname;
   if(req.method!=="POST")return new Response("Not found",{status:404});
+  if(path==="/demo-status")return this.serial(async()=>json(await demo.demoStatus(this.env,this.ctx.storage)));
+  if(path==="/demo-control")return this.serial(async()=>{
+   const b=await assistant.bounded(req);if(!b)return json({error:"Invalid JSON"},400);
+   const result=await demo.demoControl(this.env,this.ctx.storage,b);return json(result,result.statusCode||200);
+  });
+  if(path==="/demo-tick")return this.serial(async()=>{await demo.demoTick(this.env,this.ctx.storage);return json({ok:true});});
   if(path==="/tick")return this.serial(async()=>{
    await assistant.tick(this.env,this);
    if(await this.env.DB.prepare("SELECT id FROM trades WHERE closed_at IS NULL").first())await this.tick(false);
@@ -263,6 +270,10 @@ export default{
    return;
   }
   ctx.waitUntil(stub.fetch("https://internal/tick",{method:"POST"}).then(res=>{if(!res.ok)throw new Error("Coordinator failed");}));
+  if(demo.configured(env)){
+   const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("bitget-demo-only"));
+   ctx.waitUntil(d.fetch("https://internal/demo-tick",{method:"POST"}).then(res=>{if(!res.ok)throw Error("Demo coordinator failed");}));
+  }
   if(env.RESEARCH_AUTOMATION==="true")ctx.waitUntil(evaluateAlerts(env,Date.now()).catch(()=>console.error("Research alerts failed")));
  },
  async fetch(req,env){
@@ -276,6 +287,13 @@ export default{
    }
    const auth=await authResponse(req,env);
    if(auth)return auth;
+   if((url.pathname==="/api/demo-status"&&req.method==="GET")||(url.pathname==="/api/demo-control"&&req.method==="POST")){
+    if(req.method==="POST"&&req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
+    const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("bitget-demo-only"));
+    if(req.method==="GET")return d.fetch("https://internal/demo-status",{method:"POST"});
+    const b=await assistant.bounded(req);if(!b)return json({error:"Invalid JSON"},400);
+    return d.fetch("https://internal/demo-control",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});
+   }
    if(url.pathname==="/api/assistant"&&req.method==="GET"){const r=await assistant.state(env,url.searchParams);return json(r,r.status||200);}
    if(url.pathname==="/api/assistant-scan"&&req.method==="POST"){
     if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
