@@ -17,7 +17,7 @@ export function researchV2(input,style,marketSignal=false){
  const spot=input?.category==="SPOT";
  if(!["SCALPING","DAY"].includes(style)||!validFuture(input?.symbol)||(!spot&&input.category!==cat)||input.instrument?.symbol!==input.symbol||(!spot&&input.instrument.category!==cat))throw Error("Require SPOT or USDT futures instrument and SCALPING or DAY");
  const bars=input.candles,budget=Number(input.budget??100),i=input.instrument;
- if(!Array.isArray(bars)||bars.length<2000||bars.length>550000||bars.some((b,j)=>!valid(b)||(j&&b.ts-bars[j-1].ts!==minute))||bars.at(-1).ts+minute>Date.now()||(!marketSignal&&(!Number.isFinite(budget)||budget<1||budget>100)))throw Error("Invalid contiguous closed 1m history or budget");
+ if(!Array.isArray(bars)||bars.length<2000||bars.length>(marketSignal?2000000:550000)||bars.some((b,j)=>!valid(b)||(j&&b.ts-bars[j-1].ts!==minute))||bars.at(-1).ts+minute>Date.now()||(!marketSignal&&(!Number.isFinite(budget)||budget<1||budget>100)))throw Error("Invalid contiguous closed 1m history or budget");
  const fee=Math.max(10,Number(i.takerFeeRate)*10000);
  if(!Number.isFinite(fee)||fee>100)throw Error("Invalid fee");
  const normal={spreadBps:10,slippageBps:10,feeBps:fee,fundingBps:spot?0:5},stress={spreadBps:25,slippageBps:25,feeBps:fee*2,fundingBps:spot?0:10},rows=[];

@@ -75,7 +75,7 @@ def fit_models(rows):
         return p
     return models,predict
 
-def fit(rows):
+def fit(rows,adaptive=False):
     rows=sorted(rows,key=lambda r:(r["ts"],r["symbol"]))
     kept=[]; end=-1
     for r in rows:
@@ -83,30 +83,40 @@ def fit(rows):
     rows=kept;n=len(rows)
     if n<600:return {"passed":False,"reason":"NEED_600_NONOVERLAPPING_OBSERVATIONS","count":n}
     cutoff=n*80//100
-    oof_rows=[];oof_p=[];folds=[]
-    # Expanding train windows: 35→50%, 50→65%, 65→80%.
-    # Last 20% never participates in model/policy selection.
-    for lo,hi in ((35,50),(50,65),(65,80)):
-        a=n*lo//100;b=n*hi//100
-        train=[r for r in rows[:a] if r["labelEnd"]<rows[a]["ts"]]
-        valid=[r for r in rows[a:b] if r["labelEnd"]<rows[b]["ts"]]
-        fitted=fit_models(train)
-        if fitted is None or not valid:return {"passed":False,"reason":"INSUFFICIENT_WALK_FORWARD_DATA"}
-        p=fitted[1](valid);oof_rows.extend(valid);oof_p.extend(p)
-        folds.append({k:evaluate(valid,flags(p,k)) for k in POLICIES})
-    p=np.array(oof_p)
-    comparison={k:evaluate(oof_rows,flags(p,k)) for k in POLICIES}
-    # No model may depend on a single lucky fold. Stress P&L is the primary rank.
-    eligible=[k for k in POLICIES if passes(comparison[k]) and all(f[k]["stress"]["model"]["trades"]>=5 and f[k]["stress"]["model"]["netPnlUsdt"]>0 for f in folds)]
-    if not eligible:return {"passed":False,"reason":"NO_WALK_FORWARD_CHAMPION","count":n,"comparison":comparison,"folds":folds}
-    champion=max(eligible,key=lambda k:(comparison[k]["stress"]["model"]["netPerOpportunity"],comparison[k]["base"]["model"]["netPerOpportunity"],-POLICIES.index(k)))
-    train=[r for r in rows[:cutoff] if r["labelEnd"]<rows[cutoff]["ts"]];holdout=rows[cutoff:]
+    # All history policies share the same validation periods and untouched holdout.
+    # Fractions apply to available training observations, not fixed calendar days.
+    histories={"all":1.0,"recent_half":0.5,"recent_quarter":0.25} if adaptive else {"all":1.0}
+    comparisons={};fold_results={};eligible=[]
+    def training(prefix,fraction,boundary):
+        clean=[r for r in prefix if r["labelEnd"]<boundary]
+        return clean[-max(1,math.ceil(len(clean)*fraction)):]
+    for history,fraction in histories.items():
+        oof_rows=[];oof_p=[];folds=[];valid_history=True
+        for lo,hi in ((35,50),(50,65),(65,80)):
+            a=n*lo//100;b=n*hi//100
+            train=training(rows[:a],fraction,rows[a]["ts"])
+            valid=[r for r in rows[a:b] if r["labelEnd"]<rows[b]["ts"]]
+            fitted=fit_models(train)
+            if fitted is None or not valid:valid_history=False;break
+            p=fitted[1](valid);oof_rows.extend(valid);oof_p.extend(p)
+            folds.append({k:evaluate(valid,flags(p,k)) for k in POLICIES})
+        if not valid_history:continue
+        p=np.array(oof_p)
+        comparison={k:evaluate(oof_rows,flags(p,k)) for k in POLICIES}
+        comparisons[history]=comparison;fold_results[history]=folds
+        eligible.extend((history,k) for k in POLICIES if passes(comparison[k]) and all(f[k]["stress"]["model"]["trades"]>=5 and f[k]["stress"]["model"]["netPnlUsdt"]>0 for f in folds))
+    if not eligible:return {"passed":False,"reason":"NO_WALK_FORWARD_CHAMPION" if comparisons else "INSUFFICIENT_WALK_FORWARD_DATA","count":n,"comparison":comparisons,"folds":fold_results}
+    def rank(pair):
+        h,k=pair;m=comparisons[h][k]
+        return (m["stress"]["model"]["netPerOpportunity"],m["base"]["model"]["netPerOpportunity"],-m["stress"]["model"]["closedPnlDrawdownUsdt"],-POLICIES.index(k),histories[h])
+    history,champion=max(eligible,key=rank)
+    train=training(rows[:cutoff],histories[history],rows[cutoff]["ts"]);holdout=rows[cutoff:]
     fitted=fit_models(train)
     if fitted is None:return {"passed":False,"reason":"INSUFFICIENT_FINAL_TRAINING_DATA"}
     models,predict=fitted;result=evaluate(holdout,flags(predict(holdout),champion))
     ok=passes(result)
-    # Do not try a second champion on this holdout.
-    return {"passed":ok,"count":n,"dataEnd":rows[-1]["labelEnd"],"policy":champion,"symbols":sorted(set(r["symbol"] for r in train)&set(r["symbol"] for r in holdout)),"comparison":comparison,"folds":folds,"holdout":result,**({"models":models if champion=="consensus" else {champion:models[champion]}} if ok else {})}
+    # Never retry a different history/model policy against the holdout.
+    return {"passed":ok,"count":n,"dataEnd":rows[-1]["labelEnd"],"policy":champion,"historyPolicy":history,"trainingObservations":len(train),"trainingStart":train[0]["ts"],"symbols":sorted(set(r["symbol"] for r in train)&set(r["symbol"] for r in holdout)),"comparison":comparisons,"folds":fold_results,"holdout":result,**({"models":models if champion=="consensus" else {champion:models[champion]}} if ok else {})}
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("datasets",nargs="+");p.add_argument("--out",required=True,help="new candidate JS file");p.add_argument("--market",choices=["futures","spot"],default="futures");p.add_argument("--signal",action="store_true");args=p.parse_args()
@@ -129,7 +139,7 @@ def main():
                 if v is not None and not math.isfinite(v["netPnl"]):raise ValueError("invalid P&L")
             groups[row["style"]].append(row)
     if not args.signal and len(budgets)!=1:raise ValueError("Use a single research budget per run")
-    styles={k:fit(v) for k,v in groups.items()}
+    styles={k:fit(v,adaptive=args.signal) for k,v in groups.items()}
     report={k:{a:b for a,b in v.items() if a!="models"} for k,v in styles.items()}
     if args.signal:
         # Internal metric names are inherited from the legacy scorer; report unit-notional returns explicitly.

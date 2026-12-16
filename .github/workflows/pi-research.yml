@@ -2,11 +2,6 @@ name: PIUSDT research (no orders)
 on:
   workflow_dispatch:
     inputs:
-      days:
-        description: Historical days (2–90)
-        required: true
-        default: '60'
-        type: string
       upload_artifacts:
         description: Save full datasets and reports (requires storage quota)
         required: false
@@ -20,9 +15,7 @@ concurrency:
 jobs:
   research:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      PI_DAYS: ${{ inputs.days }}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +29,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: python -m pip install -r scripts/requirements-research.txt
       - name: Download, backtest and validate PIUSDT
-        run: python scripts/research-pi.py --days="$PI_DAYS" --out pi-research-results
+        run: python scripts/research-pi.py --out pi-research-results
       - name: Publish research summary without artifacts
         if: always()
         shell: bash

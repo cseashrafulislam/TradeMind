@@ -24,3 +24,16 @@ test("PI history uses documented 100-row pages and rejects gaps",async()=>{
  const result=await downloadPi("FUTURES",2,1.26,{fetcher,now,pause:async()=>{}});assert.equal(result.candles.length,2880);assert.ok(calls>20);
  await assert.rejects(downloadPi("FUTURES",2,1.26,{now,pause:async()=>{},fetcher:async url=>url.pathname.endsWith("instruments")?Response.json({code:"00000",data:[i]}):Response.json({code:"00000",data:[]})}),/Missing candle/);
 });
+
+test("auto history walks to reported listing without fixed days",async()=>{
+ const minute=60000,end=now,launch=end-231*minute;let calls=0;
+ const fetcher=async url=>{const p=url.searchParams;if(url.pathname.endsWith("instruments"))return Response.json({code:"00000",data:[{...i,launchTime:String(launch)}]});
+  calls++;const a=Number(p.get("startTime"))+1,b=Number(p.get("endTime")),data=[];
+  for(let at=a;at<b;at+=minute)data.push([at,".05",".051",".049",".05","100"]);
+  return Response.json({code:"00000",data});};
+ const result=await downloadPi("FUTURES",null,null,{fetcher,now,pause:async()=>{}});
+ assert.equal(result.candles.length,231);assert.equal(result.source.start,launch);assert.equal(result.source.boundary,"REPORTED_LISTING_REACHED");assert.equal(calls,3);assert.equal(result.budget,undefined);
+});
+test("auto history cannot bridge an empty page within reported listing",async()=>{
+ await assert.rejects(downloadPi("FUTURES",null,null,{now,pause:async()=>{},fetcher:async url=>url.pathname.endsWith("instruments")?Response.json({code:"00000",data:[{...i,launchTime:String(now-200*60000)}]}):Response.json({code:"00000",data:[]})}),/Empty history page/);
+});

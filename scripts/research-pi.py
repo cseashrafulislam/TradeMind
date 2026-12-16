@@ -3,13 +3,13 @@ import argparse, json, pathlib, subprocess, sys
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--days",type=int,default=60)
+    p.add_argument("--days",type=int,default=None,help="Optional legacy bounded run; default auto history")
     p.add_argument("--out",required=True)
     args=p.parse_args()
-    if not 2<=args.days<=90:p.error("days 2–90")
+    if args.days is not None and not 2<=args.days<=90:p.error("legacy days 2–90")
     out=pathlib.Path(args.out).resolve()
     out.mkdir(parents=True,exist_ok=False)
-    report={"symbol":"PIUSDT","trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","days":args.days,"markets":{}}
+    report={"symbol":"PIUSDT","trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","historyMode":"AUTO_AVAILABLE" if args.days is None else "BOUNDED","requestedDays":args.days,"markets":{}}
     def run(cmd,log=None):
         if log:
             with log.open("x",encoding="utf8") as fp:
@@ -19,7 +19,7 @@ def main():
         prefix=market.lower();data=out/(prefix+"-candles.json")
         entry={"state":"DATA_UNAVAILABLE"}
         report["markets"][market]=entry
-        result=run(["node","--experimental-strip-types","scripts/download-pi-history.mjs",market,str(args.days),str(data)])
+        result=run(["node","--experimental-strip-types","scripts/download-pi-history.mjs",market,"auto" if args.days is None else str(args.days),str(data)])
         (out/(prefix+"-download.log")).write_text(result.stdout+"\n"+result.stderr,encoding="utf8")
         if result.returncode:
             entry["downloadError"]=result.stderr[-2500:].strip() or result.stdout[-1000:].strip() or "Download failed without detail"
@@ -27,6 +27,7 @@ def main():
         datasets=[]
         downloaded=json.loads(data.read_text(encoding="utf8"))
         entry["candles"]=len(downloaded["candles"])
+        entry["history"]=downloaded.get("source",{})
         instrument=downloaded["instrument"]
         entry["instrumentRules"]={k:instrument.get(k) for k in ("minTradeUSDT","minOrderAmount","minOrderQty","quantityMultiplier","quantityPrecision","takerFeeRate") if k in instrument}
         entry["state"]="RESEARCH_FAILED"
@@ -49,7 +50,7 @@ def main():
         validation=out/(prefix+"-validation.json")
         try:
             validated=json.loads(validation.read_text(encoding="utf8"))
-            entry["validation"]={k:{"passed":v.get("passed"),"reason":v.get("reason"),"count":v.get("count"),"policy":v.get("policy")} for k,v in validated.items()}
+            entry["validation"]={k:{"passed":v.get("passed"),"reason":v.get("reason"),"count":v.get("count"),"policy":v.get("policy"),"historyPolicy":v.get("historyPolicy"),"holdout":v.get("holdout")} for k,v in validated.items()}
         except (OSError,ValueError):
             entry["trainingError"]=result.stderr[-2500:].strip() or "No validation report"
     report["autoCandidate"]=all(m["state"]=="CANDIDATE_FOR_MANUAL_REVIEW" for m in report["markets"].values())
