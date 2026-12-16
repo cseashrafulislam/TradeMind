@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import {ema,rsi,atr,aggregateClosed,isEntryWindow} from "../../packages/strategy/src/index.ts";
 import {closedCandles} from "./market.mjs";
+import {aiModel,reviewFeatures,reviewDemoSetup} from "./demo-ai.mjs";
 const D=x=>new Decimal(x),category="USDT-FUTURES",symbol="BTCUSDT",root="https://api.bitget.com",key="demo.auto.v1";
 const readPaths=new Set(["/api/v3/account/settings","/api/v3/account/assets","/api/v3/position/current-position","/api/v3/trade/unfilled-orders","/api/v3/trade/unfilled-strategy-orders","/api/v3/trade/order-info","/api/v3/market/tickers","/api/v3/market/instruments","/api/v3/market/candles"]);
 export const configured=env=>[env.BITGET_DEMO_KEY,env.BITGET_DEMO_SECRET,env.BITGET_DEMO_PASSPHRASE].every(x=>typeof x==="string"&&x.trim().length>0);
@@ -140,7 +141,7 @@ export async function demoStatus(env,storage){
  const s=await read(storage);
  // Neither account UID nor key fingerprint is exposed to browser.
  const {uid,identity,...publicState}=s;
- return {...publicState,configured:configured(env),symbol,category};
+ return {...publicState,configured:configured(env),symbol,category,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env)};
 }
 export async function demoConnectionTest(env,api=(...args)=>demoRequest(env,...args)){
  const checks=[];
@@ -180,7 +181,7 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
   requireOk(!snap.positions.length&&!snap.orders.length&&!snap.strategies.length,"DEMO_ACCOUNT_MUST_BE_FLAT");
   requireOk(snap.available.gte(b.budget)&&snap.equity.gte(b.budget),"DEMO_INSUFFICIENT_BALANCE");
   const testing=b.action==="start-test";
-  await save(storage,s,{enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
+  await save(storage,s,{enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
   return demoStatus(env,storage);
  }catch(e){await save(storage,s,{enabled:false,status:"BLOCKED",reason:safe(e)});return {error:safe(e),statusCode:409};}
 }
@@ -245,8 +246,27 @@ export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...arg
   const params={category,symbol};
   const [instruments,tickers,raw]=await Promise.all([api("/api/v3/market/instruments",params),api("/api/v3/market/tickers",params),testing?Promise.resolve([]):api("/api/v3/market/candles",{...params,interval:"1m",limit:360,type:"MARKET"})]);
   requireOk(Array.isArray(instruments)&&Array.isArray(tickers)&&Array.isArray(raw),"DEMO_MARKET_RESPONSE_INVALID");
-  const now=clock(),ticker=tickers.find(x=>x.symbol===symbol),instrument=instruments.find(x=>x.symbol===symbol),plan=testing?demoTestPlan(ticker,instrument,s.budget,snap.available,now):demoPlan(ticker,instrument,closedCandles(raw,now),s.budget,snap.available,now);
+  const now=clock(),ticker=tickers.find(x=>x.symbol===symbol),instrument=instruments.find(x=>x.symbol===symbol),bars=testing?[]:closedCandles(raw,now);
+  let plan=testing?demoTestPlan(ticker,instrument,s.budget,snap.available,now):demoPlan(ticker,instrument,bars,s.budget,snap.available,now);
   if(!plan.side){await save(storage,s,{...balance,status:"WAIT",reason:plan.reason});return;}
+  if(!testing){
+   // Reserve the cooldown durably before inference. No cached approval may authorize an order.
+   if(s.lastAIAttemptAt&&now-s.lastAIAttemptAt<300000){await save(storage,s,{...balance,status:"WAIT",reason:"AI review cooldown; waiting for a new qualifying scan"});return;}
+   await save(storage,s,{lastAIAttemptAt:now,status:"AI_REVIEW",reason:"Qualifying demo setup submitted for AI review"});
+   const features=reviewFeatures(ticker,bars,plan),review=await reviewDemoSetup(env,features,now);
+   await save(storage,s,{lastAI:{...review,side:plan.side},aiHistory:[...(s.aiHistory||[]),{...review,features}].slice(-20)});
+   if(review.decision!=="APPROVE"){await save(storage,s,{...balance,status:"WAIT",reason:"AI review: "+review.decision+"; no entry"});return;}
+   // Inference takes time. Re-read account and quote, and re-run all deterministic entry checks.
+   const verified=await snapshot(api);
+   requireOk(verified.uid===s.uid&&!verified.positions.length&&!verified.orders.length&&!verified.strategies.length,"DEMO_POST_AI_ACCOUNT_CHANGED");
+   const updated=await api("/api/v3/market/tickers",params),checked=clock();
+   requireOk(Array.isArray(updated),"DEMO_MARKET_RESPONSE_INVALID");
+   const fresh=updated.find(x=>x.symbol===symbol),next=demoPlan(fresh,instrument,bars,s.budget,verified.available,checked);
+   if(checked-now>60000||verified.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||next.side!==plan.side||!positive(next.price)||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||D(next.qty).gt(plan.qty)){
+    await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),status:"WAIT",reason:"Market or account changed after AI review; no entry"});return;
+   }
+   plan=next;balance.equity=verified.equity.toFixed();balance.available=verified.available.toFixed();
+  }
   const body=demoOrder(plan,newId());
   // Persist intent before sending. Never resend even after an ambiguous response or Worker restart.
   await save(storage,s,{...balance,pending:body,rounds:s.rounds+1,status:"SUBMITTING",reason:"Demo order intent persisted"});
