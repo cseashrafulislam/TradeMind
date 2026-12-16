@@ -31,7 +31,9 @@ export class Coordinator extends DurableObject{
   });
   if(path==="/assistant-change")return this.serial(async()=>{
    const b=await assistant.bounded(req);if(!b)return json({error:"Invalid JSON"},400);
-   const r=await assistant.change(this.env.DB,b);return json(r,r.status||200);
+   const r=await assistant.change(this.env.DB,b);
+   if(r.ok)await this.env.DB.prepare("UPDATE assistant_scan SET status='WAIT',payload=? WHERE id=1").bind(JSON.stringify({reason:"Position or settings changed; waiting for next analysis",candidates:[]})).run();
+   return json(r,r.status||200);
   });
   if(path==="/controls")return this.serial(async()=>{let body;try{body=await req.json();}catch{return json({error:"Invalid JSON"},400);}const result=await updateControls(this.env.DB,body,Date.now());return json(result,result.status);});
   if(path==="/diagnostics")return this.serial(()=>this.diagnostics());
