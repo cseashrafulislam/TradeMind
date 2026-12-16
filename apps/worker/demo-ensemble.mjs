@@ -44,3 +44,9 @@ export function ensembleReview(f,a=artifact,now=Date.now(),budget=null,expectedS
   return {decision:approved?"APPROVE":"WAIT",reason:approved?"VALIDATED_POLICY":"LOW_OR_DISAGREEING_SCORES",policy,scores,mean};
  }catch{return {decision:"WAIT",reason:"MODEL_INVALID"};}
 }
+
+// Readiness is symbol AND budget specific, not just artifact presence.
+export function modelCoverage(symbol,budget,a=artifact,now=Date.now(),expectedSchema=schema){
+ const status=ensembleStatus(a,now,expectedSchema);
+ return {...status,validatedStyles:status.budget===Number(budget)?status.styles.filter(k=>a.styles[k].symbols.includes(symbol)):[]};
+}

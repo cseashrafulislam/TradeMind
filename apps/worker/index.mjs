@@ -11,6 +11,7 @@ import {explorer,coinDetails,changeWatchlist,analytics} from "./intelligence.mjs
 import {collectArchive,archiveStatus,archiveData,alerts,alertChange,evaluateAlerts,analyzeCoin} from "./research.mjs";
 import * as assistant from "./assistant.mjs";
 import * as demo from "./demo.mjs";
+import {piReadiness} from "./pi-readiness.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
 const int=(value,min,max,fallback)=>{const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback;};
 const initial=env=>Number(env.INITIAL_CAPITAL||10);
@@ -32,6 +33,7 @@ export class Coordinator extends DurableObject{
   });
   if(path==="/demo-control")return this.serial(async()=>{
    const b=await assistant.bounded(req);if(!b)return json({error:"Invalid JSON"},400);
+   if(b.action==="pi-readiness"){if(!await this.cooldown("piReadinessAt",30))return json({error:"PI readiness limited to once per 30 seconds"},429);const result=await piReadiness(b.budget);return json(result,result.statusCode||200);}
    const result=await demo.demoControl(this.env,this.ctx.storage,b);return json(result,result.statusCode||200);
   });
   if(path==="/demo-tick")return this.serial(async()=>{await demo.demoTick(this.env,this.ctx.storage);return json({ok:true});});

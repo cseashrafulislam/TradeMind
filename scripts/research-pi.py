@@ -1,0 +1,47 @@
+"""Run independent PIUSDT research; never installs models or executes orders."""
+import argparse, json, pathlib, subprocess, sys
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--budget",type=float,required=True)
+    p.add_argument("--days",type=int,default=60)
+    p.add_argument("--out",required=True)
+    args=p.parse_args()
+    if not 1<=args.budget<=100 or round(args.budget,2)!=args.budget or not 2<=args.days<=90: p.error("budget 1–100 with at most two decimals; days 2–90")
+    out=pathlib.Path(args.out).resolve()
+    out.mkdir(parents=True,exist_ok=False)
+    report={"symbol":"PIUSDT","budget":args.budget,"days":args.days,"markets":{}}
+    def run(cmd,log=None):
+        if log:
+            with log.open("x",encoding="utf8") as fp:
+                return subprocess.run(cmd,cwd=ROOT,stdout=fp,stderr=subprocess.PIPE,text=True)
+        return subprocess.run(cmd,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    for market in ("SPOT","FUTURES"):
+        prefix=market.lower();data=out/(prefix+"-candles.json")
+        entry={"state":"DATA_UNAVAILABLE"}
+        report["markets"][market]=entry
+        result=run(["node","--experimental-strip-types","scripts/download-pi-history.mjs",market,str(args.days),str(args.budget),str(data)])
+        (out/(prefix+"-download.log")).write_text(result.stdout+"\n"+result.stderr,encoding="utf8")
+        if result.returncode:continue
+        datasets=[]
+        entry["candles"]=len(json.loads(data.read_text(encoding="utf8"))["candles"])
+        entry["state"]="RESEARCH_FAILED"
+        entry["styles"]={}
+        for style in ("SCALPING","DAY"):
+            target=out/(prefix+"-"+style.lower()+".json")
+            result=run(["node","--experimental-strip-types","scripts/demo-research-v2.mjs",str(data),style],target)
+            (out/(prefix+"-"+style.lower()+".log")).write_text(result.stderr,encoding="utf8")
+            if result.returncode:break
+            dataset=json.loads(target.read_text(encoding="utf8"))
+            entry["styles"][style]={"qualifying":dataset["qualifying"],"unfilled":dataset["unfilled"],"observations":len(dataset["rows"])}
+            datasets.append(str(target))
+        if len(datasets)!=2:continue
+        candidate=out/(prefix+"-candidate.mjs")
+        result=run([sys.executable,"scripts/train-ensemble.py",*datasets,"--market",prefix,"--out",str(candidate)],out/(prefix+"-validation.json"))
+        (out/(prefix+"-training.log")).write_text(result.stderr,encoding="utf8")
+        entry["state"]="CANDIDATE_FOR_MANUAL_REVIEW" if result.returncode==0 and candidate.is_file() else "NO_VALIDATED_MODEL" if "NO_VALIDATED_MODEL" in result.stderr else "TRAINING_FAILED"
+    report["autoCandidate"]=all(m["state"]=="CANDIDATE_FOR_MANUAL_REVIEW" for m in report["markets"].values())
+    (out/"summary.json").write_text(json.dumps(report,indent=2),encoding="utf8")
+    print(json.dumps(report,indent=2))
+    return 0 if report["autoCandidate"] else 2
+if __name__=="__main__":sys.exit(main())

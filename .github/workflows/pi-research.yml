@@ -1,0 +1,47 @@
+name: PIUSDT research (no orders)
+on:
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: Virtual budget USDT (1–100; exact model scope)
+        required: true
+        default: '1.26'
+        type: string
+      days:
+        description: Historical days (2–90)
+        required: true
+        default: '60'
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: pi-research
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PI_BUDGET: ${{ inputs.budget }}
+      PI_DAYS: ${{ inputs.days }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci --no-audit --no-fund
+      - run: python -m pip install -r scripts/requirements-research.txt
+      - name: Download, backtest and validate PIUSDT
+        run: python scripts/research-pi.py --budget="$PI_BUDGET" --days="$PI_DAYS" --out pi-research-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pi-research-results
+          path: pi-research-results/
+          retention-days: 14
+          if-no-files-found: warn
