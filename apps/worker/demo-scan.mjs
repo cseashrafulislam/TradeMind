@@ -12,7 +12,14 @@ export function coinSettings(mode,fixed){
 }
 export const safeConfig=(configs,symbol)=>configs.some(c=>c.category===cat&&c.symbol===symbol&&c.marginMode==="isolated"&&Number(c.leverage)===1);
 const round=(n,step,up=false)=>D(n).div(step)[up?"ceil":"floor"]().times(step);
-const eligible=i=>i&&validFuture(i.symbol)&&i.category===cat&&i.status==="online"&&i.type==="perpetual"&&i.quoteCoin==="USDT"&&i.instrumentType==="crypto"&&[i.minOrderQty,i.minOrderAmount,i.quantityMultiplier,i.priceMultiplier,i.maxOrderQty,i.maxMarketOrderQty].every(pos)&&num(i.takerFeeRate)&&Number(i.takerFeeRate)>=0&&Number(i.takerFeeRate)<=.01;
+const signalEligible=i=>i&&validFuture(i.symbol)&&i.category===cat&&i.status==="online"&&i.type==="perpetual"&&i.quoteCoin==="USDT"&&i.instrumentType==="crypto"&&pos(i.priceMultiplier)&&num(i.takerFeeRate)&&Number(i.takerFeeRate)>=0&&Number(i.takerFeeRate)<=.01;
+const eligible=i=>signalEligible(i)&&[i.minOrderQty,i.minOrderAmount,i.quantityMultiplier,i.maxOrderQty,i.maxMarketOrderQty].every(pos);
+// Bound a marketable FOK price to 10 bps beyond the visible quote. Round
+// inward so the tick increment cannot silently exceed the allowed tolerance.
+export function entryLimit(bid,ask,tick,long){
+ const visible=D(long?ask:bid),limit=round(visible.times(long?"1.001":".999"),tick,!long);
+ return limit.gt(0)&&(long?limit.gte(visible):limit.lte(visible))?limit:null;
+}
 function quote(t,now){
  if(!t||t.category!==cat||![t.bid1Price,t.ask1Price,t.bid1Size,t.ask1Size,t.turnover24h].every(pos)||!num(t.fundingRate))return null;
  const bid=Number(t.bid1Price),ask=Number(t.ask1Price),ts=Number(t.ts),volume=Number(t.turnover24h),spread=(ask-bid)/bid;
@@ -39,7 +46,7 @@ export function scanBatch(pool,seen={}){
 // Market signal is independent of wallet balance; only stylePlan may size an order.
 export function styleSignal(t,i,bars,now,style,longOnly=false){
  const wait=reason=>({reason}),step=style==="DAY"?5:1;
- if(!["DAY","SCALPING"].includes(style)||!eligible(i)||t?.symbol!==i.symbol)return wait("Instrument not eligible");
+ if(!["DAY","SCALPING"].includes(style)||!signalEligible(i)||t?.symbol!==i.symbol)return wait("Instrument not eligible");
  const q=quote(t,now);if(!q)return wait("Quote unavailable");
  const span=step*60000;
  if(bars.length<330||bars.some((b,j)=>!Number.isSafeInteger(b.ts)||b.ts%span||b.ts+span>now||(j&&b.ts-bars[j-1].ts!==span)||![b.open,b.high,b.low,b.close].every(pos)||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||!num(b.volume)||b.volume<0)||now-bars.at(-1).ts-span>span*2)return wait("Incomplete candle history");
@@ -57,7 +64,8 @@ export function styleSignal(t,i,bars,now,style,longOnly=false){
  const long=slopes.every(x=>x>.0002)&&ema(closes,21)>ema(closes,50)&&strength>=52&&strength<=70;
  const short=slopes.every(x=>x<-.0002)&&ema(closes,21)<ema(closes,50)&&strength>=30&&strength<=48;
  if(!long&&(!short||longOnly))return wait("No aligned eligible trend");
- const fee=Decimal.max(D(i.takerFeeRate),D(".001")),price=round(long?q.ask:q.bid,i.priceMultiplier,long);
+ const fee=Decimal.max(D(i.takerFeeRate),D(".001")),price=entryLimit(q.bid,q.ask,i.priceMultiplier,long);
+ if(!price)return wait("No marketable price within entry tolerance");
  const distance=Decimal.max(D(vol).times(style==="DAY"?2.5:1.5),price.times(style==="DAY"?".005":".003"));
  const stop=round(long?price.minus(distance):price.plus(distance),i.priceMultiplier,!long),target=round(long?price.plus(distance.times(3)):price.minus(distance.times(3)),i.priceMultiplier,long);
  if(!stop.gt(0)||!target.gt(0)||(long?stop.gte(q.bid)||target.lte(q.ask):stop.lte(q.ask)||target.gte(q.bid)))return wait("Invalid protective prices");
@@ -66,6 +74,7 @@ export function styleSignal(t,i,bars,now,style,longOnly=false){
  return {symbol:i.symbol,side:long?"buy":"sell",style,price:price.toFixed(),stopLoss:stop.toFixed(),takeProfit:target.toFixed(),score:reward.div(loss).toNumber(),features:{symbol:i.symbol,style,proposedSide:long?"LONG":"SHORT",timeframes:frames,emaSlopes:slopes,rsi:strength,atrPct:vol/price.toNumber()*100,spreadPct:q.spread*100,fundingRate:Number(t.fundingRate),netRewardRisk:reward.div(loss).toNumber()},reason:style+" setup"};
 }
 export function stylePlan(t,i,bars,budget,available,now,style,longOnly=false){
+ if(!eligible(i))return {reason:"Instrument order limits invalid"};
  const signal=styleSignal(t,i,bars,now,style,longOnly);
  if(!signal.side)return signal;
  const q=quote(t,now),cap=Decimal.min(D(budget),D(available)),fee=Decimal.max(D(i.takerFeeRate),D(".001")),price=D(signal.price),stop=D(signal.stopLoss),target=D(signal.takeProfit);

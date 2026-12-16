@@ -9,7 +9,7 @@ def main():
     if args.days is not None and not 2<=args.days<=90:p.error("legacy days 2–90")
     out=pathlib.Path(args.out).resolve()
     out.mkdir(parents=True,exist_ok=False)
-    report={"symbol":"PIUSDT","trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","evaluation":"ALL_ATTEMPTS_RISK_REPLAY_V1","historyMode":"AUTO_AVAILABLE" if args.days is None else "BOUNDED","requestedDays":args.days,"markets":{}}
+    report={"symbol":"PIUSDT","trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","evaluation":"ALIGNED_BOUNDED_FOK_V2","historyMode":"AUTO_AVAILABLE" if args.days is None else "BOUNDED","requestedDays":args.days,"markets":{}}
     def run(cmd,log=None):
         if log:
             with log.open("x",encoding="utf8") as fp:
@@ -29,7 +29,7 @@ def main():
         entry["candles"]=len(downloaded["candles"])
         entry["history"]=downloaded.get("source",{})
         instrument=downloaded["instrument"]
-        entry["instrumentRules"]={k:instrument.get(k) for k in ("minTradeUSDT","minOrderAmount","minOrderQty","quantityMultiplier","quantityPrecision","takerFeeRate") if k in instrument}
+        entry["instrumentRules"]={k:instrument.get(k) for k in ("symbol","status","areaSymbol","baseCoin","quoteCoin","pricePrecision","priceMultiplier","minTradeUSDT","minOrderAmount","minOrderQty","quantityMultiplier","quantityPrecision","maxLimitOrderValue","maxMarketOrderValue","takerFeeRate") if k in instrument}
         entry["state"]="RESEARCH_FAILED"
         entry["styles"]={}
         for style in ("SCALPING","DAY"):
@@ -40,7 +40,7 @@ def main():
                 entry["researchError"]=result.stderr[-2500:].strip() or "Research failed without detail"
                 break
             dataset=json.loads(target.read_text(encoding="utf8"))
-            entry["styles"][style]={"qualifying":dataset["qualifying"],"unfilled":dataset["unfilled"],"observations":len(dataset["rows"]),"baseFilled":len(dataset["rows"])-dataset["unfilled"],"rejections":dataset.get("rejections",{})}
+            entry["styles"][style]={"evaluated":dataset["qualifying"]+sum(dataset.get("rejections",{}).values()),"qualifying":dataset["qualifying"],"unfilled":dataset["unfilled"],"observations":len(dataset["rows"]),"baseFilled":len(dataset["rows"])-dataset["unfilled"],"rejections":dataset.get("rejections",{})}
             datasets.append(str(target))
         if len(datasets)!=2:continue
         candidate=out/(prefix+"-candidate.mjs")

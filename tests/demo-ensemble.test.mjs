@@ -30,7 +30,7 @@ test("validated single model can be champion; unseen symbol and old artifact den
 
 test("normalized market-signal artifacts ignore capital but not symbol, style or schema",()=>{
  const a=structuredClone(artifact);delete a.budget;
- Object.assign(a,{selection:"walk-forward-unit-return-v4",trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL",evaluation:"ALL_ATTEMPTS_RISK_REPLAY_V1"});
+ Object.assign(a,{selection:"walk-forward-unit-return-v5",trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL",evaluation:"ALIGNED_BOUNDED_FOK_V2"});
  assert.equal(ensembleStatus(a,now).capitalIndependent,true);
  for(const budget of [1.26,25,100,1000])assert.equal(ensembleReview(features,a,now,budget).decision,"APPROVE");
  assert.equal(ensembleReview({...features,symbol:"PIUSDT"},a,now,25).reason,"SYMBOL_NOT_VALIDATED");

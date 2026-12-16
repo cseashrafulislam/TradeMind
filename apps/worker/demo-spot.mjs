@@ -10,19 +10,32 @@ export const spotReview=(f,now,budget)=>f?.market==="SPOT"&&f.proposedSide==="LO
 const excluded=new Set(["USDC","USDT","DAI","FDUSD","TUSD","USDP","USDD","USD1","USDG","USDGO","PYUSD","USDE","USDS","RLUSD","EURC","EURT","EURS"]);
 // Normalize public spot metadata only for the shared numerical planner. Never
 // pass these synthetic adapter objects to any authenticated order endpoint.
-export function spotInputs(t,i,now){
- const q=t&&quote(t,now),base=i?.baseCoin;
- if(!q||!i||!validFuture(i.symbol)||i.symbol!==t.symbol||i.symbol!==base+"USDT"||i.quoteCoin!=="USDT"||i.status!=="online"||i.areaSymbol!=="no"||excluded.has(base)||/(2L|2S|3L|3S|5L|5S|BULL|BEAR)$/.test(base)||!positive(i.minTradeUSDT)||!positive(i.maxMarketOrderValue)||!positive(i.maxLimitOrderValue)||!prec(i.pricePrecision)||!prec(i.quantityPrecision)||i.takerFeeRate==null||i.takerFeeRate===""||!Number.isFinite(Number(i.takerFeeRate))||Number(i.takerFeeRate)<0||Number(i.takerFeeRate)>.01||!positive(t.quoteVolume))return null;
+// Market research requires price precision and fee, not order capacity or
+// exchange execution eligibility. Missing limits remain a hard execution veto.
+export function spotInputCheck(t,i,now,signalOnly=false){
+ const q=t&&quote(t,now),base=i?.baseCoin,fail=reason=>({reason});
+ if(!i||!t||!validFuture(i.symbol)||i.symbol!==t.symbol||i.symbol!==base+"USDT"||i.quoteCoin!=="USDT"||i.status!=="online")return fail("Spot instrument identity/status invalid");
+ if(excluded.has(base)||/(2L|2S|3L|3S|5L|5S|BULL|BEAR)$/.test(base))return fail("Spot asset type excluded");
+ if(!prec(i.pricePrecision)||i.takerFeeRate==null||i.takerFeeRate===""||!Number.isFinite(Number(i.takerFeeRate))||Number(i.takerFeeRate)<0||Number(i.takerFeeRate)>.01)return fail("Spot price precision or fee invalid");
+ if(!q||!positive(t.quoteVolume))return fail("Spot quote invalid");
+ const ticker={symbol:i.symbol,category:"USDT-FUTURES",bid1Price:q.bid,ask1Price:q.ask,bid1Size:q.bidSize,ask1Size:q.askSize,turnover24h:t.quoteVolume,fundingRate:0,ts:q.ts};
+ const instrument={symbol:i.symbol,category:"USDT-FUTURES",status:"online",type:"perpetual",quoteCoin:"USDT",instrumentType:"crypto",priceMultiplier:D(10).pow(-Number(i.pricePrecision)).toFixed(),takerFeeRate:i.takerFeeRate};
+ if(signalOnly)return {ticker,instrument};
+ // This adapter serves paper only; documented area flag yes/no is not an
+ // order-capacity field. Unknown flags or missing numeric limits fail closed.
+ if(!["yes","no"].includes(i.areaSymbol))return fail("Spot area flag unknown");
+ if(!positive(i.minTradeUSDT)||!positive(i.maxMarketOrderValue)||!positive(i.maxLimitOrderValue)||!prec(i.quantityPrecision))return fail("Spot order capacity or quantity precision invalid");
  const step=D(10).pow(-Number(i.quantityPrecision)),max=Decimal.min(D(i.maxMarketOrderValue),D(i.maxLimitOrderValue)).div(q.ask);
- return {ticker:{symbol:i.symbol,category:"USDT-FUTURES",bid1Price:q.bid,ask1Price:q.ask,bid1Size:q.bidSize,ask1Size:q.askSize,turnover24h:t.quoteVolume,fundingRate:0,ts:q.ts},instrument:{symbol:i.symbol,category:"USDT-FUTURES",status:"online",type:"perpetual",quoteCoin:"USDT",instrumentType:"crypto",minOrderQty:step.toFixed(),minOrderAmount:i.minTradeUSDT,quantityMultiplier:step.toFixed(),priceMultiplier:D(10).pow(-Number(i.pricePrecision)).toFixed(),maxOrderQty:max.toFixed(),maxMarketOrderQty:max.toFixed(),takerFeeRate:i.takerFeeRate}};
+ return {ticker,instrument:{...instrument,minOrderQty:step.toFixed(),minOrderAmount:i.minTradeUSDT,quantityMultiplier:step.toFixed(),maxOrderQty:max.toFixed(),maxMarketOrderQty:max.toFixed()}};
 }
+export function spotInputs(t,i,now){const n=spotInputCheck(t,i,now);return n.reason?null:n;}
 export function spotSignal(t,i,bars,now,style){
- const n=spotInputs(t,i,now);if(!n)return {reason:"Spot rules or quote invalid"};
+ const n=spotInputCheck(t,i,now,true);if(n.reason)return {reason:n.reason};
  const p=styleSignal(n.ticker,n.instrument,bars,now,style,true);
  return p.side?{...p,market:"SPOT",features:{...p.features,market:"SPOT"}}:p;
 }
 export function spotPlan(t,i,bars,budget,available,now,style){
- const n=spotInputs(t,i,now);if(!n)return {reason:"Spot rules or quote invalid"};
+ const n=spotInputCheck(t,i,now);if(n.reason)return {reason:n.reason};
  const p=stylePlan(n.ticker,n.instrument,bars,budget,available,now,style,true);
  if(!p.side)return p;
  if(p.side!=="buy"||D(p.qty).times(p.takeProfit).gt(i.maxMarketOrderValue)||D(p.qty).times(p.takeProfit).gt(i.maxLimitOrderValue))return {reason:"Spot order limit"};

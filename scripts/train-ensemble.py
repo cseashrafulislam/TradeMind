@@ -130,7 +130,7 @@ def main():
         if data.get("version")!=schema or data.get("style") not in groups:raise ValueError("incompatible research dataset")
         hashes.append(hashlib.sha256(raw).hexdigest())
         if args.signal:
-            if data.get("trainingScope")!="MARKET_SIGNAL" or data.get("returnBasis")!="ENTRY_NOTIONAL" or data.get("evaluation")!="ALL_ATTEMPTS_RISK_REPLAY_V1" or "budget" in data:raise ValueError("signal mode requires normalized market-signal dataset")
+            if data.get("trainingScope")!="MARKET_SIGNAL" or data.get("returnBasis")!="ENTRY_NOTIONAL" or data.get("evaluation")!="ALIGNED_BOUNDED_FOK_V2" or "budget" in data:raise ValueError("signal mode requires normalized market-signal dataset")
         else:
             if "trainingScope" in data:raise ValueError("legacy mode cannot mix signal datasets")
             budgets.add(float(data["budget"]))
@@ -153,7 +153,7 @@ def main():
         report=rename(report)
     print(json.dumps(report,indent=2,allow_nan=False))
     if not any(v["passed"] for v in styles.values()):sys.exit("NO_VALIDATED_MODEL")
-    candidate={"schema":schema,"selection":"walk-forward-unit-return-v4" if args.signal else "walk-forward-cost-v2","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"datasetHashes":hashes,"styles":rename(styles) if args.signal else styles,**({"trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","evaluation":"ALL_ATTEMPTS_RISK_REPLAY_V1"} if args.signal else {"budget":budgets.pop()})}
+    candidate={"schema":schema,"selection":"walk-forward-unit-return-v5" if args.signal else "walk-forward-cost-v2","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"datasetHashes":hashes,"styles":rename(styles) if args.signal else styles,**({"trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","evaluation":"ALIGNED_BOUNDED_FOK_V2"} if args.signal else {"budget":budgets.pop()})}
     out=pathlib.Path(args.out)
     if out.resolve() in {(pathlib.Path(__file__).resolve().parents[1]/"apps/worker"/name).resolve() for name in ("demo-models.mjs","spot-models.mjs")}:sys.exit("Review candidate before manual deployment")
     with out.open("x",encoding="utf8") as fh:fh.write("export default "+json.dumps(candidate,allow_nan=False,separators=(",",":"))+";\n")

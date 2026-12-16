@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {normalizeReturn} from "../scripts/demo-research-v2.mjs";
+import {entryLimit} from "../apps/worker/demo-scan.mjs";
+import {normalizeReturn,alignedStart,researchV2} from "../scripts/demo-research-v2.mjs";
 import {simulate,observations} from "../scripts/demo-research.mjs";
 const plan={side:"buy",qty:"1",price:"101",stopLoss:"95",takeProfit:"110"};
 const costs={spreadBps:10,slippageBps:10,feeBps:10,fundingBps:5};
@@ -23,4 +24,27 @@ test("normalized return is invariant under quantity scaling",()=>{
  const small=normalizeReturn(simulate({...plan,qty:"1"},bars,costs),1),large=normalizeReturn(simulate({...plan,qty:"250"},bars,costs),250);
  for(const field of ["netPnl","fees","funding"])assert.ok(Math.abs(small[field]-large[field])<1e-12);
  assert.equal(normalizeReturn(null,1),null);
+});
+
+test("day samples align even if the first historical minute is not a five-minute boundary",()=>{
+ const minute=60000,start=Date.UTC(2026,0,2,12,1);
+ assert.equal(alignedStart(start,5,1800),1804);
+ assert.equal((start+alignedStart(start,5,1800)*minute)%(5*minute),0);
+ assert.equal(alignedStart(start,1,360),360);
+});
+test("bounded marketable limit uses visible quote and inward tick rounding",()=>{
+ const ask=100.05,bid=99.95,tick=".01",buy=entryLimit(bid,ask,tick,true),sell=entryLimit(bid,ask,tick,false);
+ assert.ok(buy.gte(ask)&&buy.lte(ask*1.001));assert.ok(sell.lte(bid)&&sell.gte(bid*.999));
+ const candle={ts:0,open:100,high:101,low:99,close:100};
+ const p={side:"buy",qty:"1",price:buy.toFixed(),stopLoss:"95",takeProfit:"110"};
+ // A 10 bps adverse entry can still fail if quote plus price tick exceeds the limit.
+ assert.equal(simulate(p,[candle],{...costs,slippageBps:25}),null);
+ assert.ok(simulate(p,[candle],{...costs,slippageBps:5}));
+});
+test("unaligned PI futures history evaluates day samples instead of skipping all",()=>{
+ const start=Date.UTC(2026,0,1,0,1),symbol="PIUSDT",category="USDT-FUTURES";
+ const candles=Array.from({length:2100},(_,j)=>({ts:start+j*60000,open:1,high:1.001,low:.999,close:1,volume:100}));
+ const instrument={symbol,category,status:"online",type:"perpetual",quoteCoin:"USDT",instrumentType:"crypto",priceMultiplier:".00001",takerFeeRate:".0006"};
+ const d=researchV2({symbol,category,instrument,candles},"DAY",true);
+ assert.ok(d.qualifying+Object.values(d.rejections).reduce((a,b)=>a+b,0)>0);
 });

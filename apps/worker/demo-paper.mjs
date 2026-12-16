@@ -19,7 +19,7 @@ export function paperEntry(p,plan,t,fee,now,id){
  const isSpot=plan.market==="SPOT",long=plan.side==="buy",q=D(plan.qty);
  if(!["SPOT","FUTURES"].includes(plan.market)||!validFuture(plan.symbol)||!["buy","sell"].includes(plan.side)||isSpot&&!long||p.position||!p.enabled||!q.gt(0))return null;
  const bid=D(isSpot?t.bidPr:t.bid1Price),ask=D(isSpot?t.askPr:t.ask1Price),depth=D(isSpot?(long?t.askSz:t.bidSz):(long?t.ask1Size:t.bid1Size)),px=(long?ask:bid).times(long?"1.001":".999"),rate=Decimal.max(D(fee),D(".001")),notional=q.times(px),entryFee=notional.times(rate);
- if(!bid.gt(0)||ask.lt(bid)||depth.lt(q)||!px.gt(0)||rate.gt(".01")||notional.plus(entryFee).gt(p.cash)||long&&(px.gte(plan.takeProfit)||px.lte(plan.stopLoss))||!long&&(px.lte(plan.takeProfit)||px.gte(plan.stopLoss)))return null;
+ if(!bid.gt(0)||ask.lt(bid)||depth.lt(q)||!px.gt(0)||(long?px.gt(plan.price):px.lt(plan.price))||rate.gt(".01")||notional.plus(entryFee).gt(p.cash)||long&&(px.gte(plan.takeProfit)||px.lte(plan.stopLoss))||!long&&(px.lte(plan.takeProfit)||px.gte(plan.stopLoss)))return null;
  const position={...plan,clientOid:id,entryPrice:px.toFixed(),entryFee:entryFee.toFixed(),margin:notional.toFixed(),feeRate:rate.toFixed(),fundingRate:isSpot?"0":D(t.fundingRate).abs().toFixed(),confirmedAt:now};
  return {...p,position,cash:D(p.cash).minus(notional).minus(entryFee).toFixed(),equity:D(p.cash).minus(entryFee).toFixed(),daily:{...p.daily,attempts:p.daily.attempts+1},status:"MONITORING",reason:"Simulated entry at public quote plus slippage",updatedAt:now};
 }
