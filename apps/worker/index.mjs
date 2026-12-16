@@ -32,18 +32,20 @@ export class Coordinator extends DurableObject{
   });
   if(path==="/demo-tick")return this.serial(async()=>{await demo.demoTick(this.env,this.ctx.storage);return json({ok:true});});
   if(path==="/tick")return this.serial(async()=>{
-   await assistant.tick(this.env,this);
+   if(assistant.manualDiscoveryEnabled(this.env)||await this.env.DB.prepare("SELECT id FROM manual_positions WHERE sold_at IS NULL LIMIT 1").first())await assistant.tick(this.env,this);
+   else if(!this.manualBuyExpired){await this.env.DB.prepare("UPDATE assistant_outbox SET status='expired' WHERE kind='BUY' AND status='pending'").run();this.manualBuyExpired=true;}
    if(await this.env.DB.prepare("SELECT id FROM trades WHERE closed_at IS NULL").first())await this.tick(false);
    return json({ok:true});
   });
   if(path==="/assistant-scan")return this.serial(async()=>{
+   if(!assistant.manualDiscoveryEnabled(this.env))return json({error:"Manual discovery retired; use Demo Auto"},409);
    if(!await this.cooldown("assistantManualScanAt",60))return json({error:"Manual scan limited to once per minute"},429);
    await assistant.tick(this.env,this);
    return json({ok:true});
   });
   if(path==="/assistant-change")return this.serial(async()=>{
    const b=await assistant.bounded(req);if(!b)return json({error:"Invalid JSON"},400);
-   const r=await assistant.change(this.env.DB,b);
+   const r=await assistant.change(this.env.DB,b,Date.now(),assistant.manualDiscoveryEnabled(this.env));
    if(r.ok){
     const statements=[this.env.DB.prepare("UPDATE assistant_scan SET status='WAIT',payload=? WHERE id=1").bind(JSON.stringify({reason:"Position or settings changed; waiting for next analysis",candidates:[]}))];
     if(b.action==="mode"||b.action==="manual-mode"){
@@ -266,7 +268,7 @@ export default{
  async scheduled(event,env,ctx){
   const stub=env.COORDINATOR.get(env.COORDINATOR.idFromName("single-paper-account"));
   if(event.cron==="*/15 * * * *"){
-   if(env.RESEARCH_AUTOMATION==="true")ctx.waitUntil(collectArchive(env.DB,event.scheduledTime||Date.now()).catch(()=>console.error("Research archive failed")));
+   if(assistant.manualDiscoveryEnabled(env)&&env.RESEARCH_AUTOMATION==="true")ctx.waitUntil(collectArchive(env.DB,event.scheduledTime||Date.now()).catch(()=>console.error("Research archive failed")));
    return;
   }
   ctx.waitUntil(stub.fetch("https://internal/tick",{method:"POST"}).then(res=>{if(!res.ok)throw new Error("Coordinator failed");}));
@@ -274,7 +276,7 @@ export default{
    const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("bitget-demo-only"));
    ctx.waitUntil(d.fetch("https://internal/demo-tick",{method:"POST"}).then(res=>{if(!res.ok)throw Error("Demo coordinator failed");}));
   }
-  if(env.RESEARCH_AUTOMATION==="true")ctx.waitUntil(evaluateAlerts(env,Date.now()).catch(()=>console.error("Research alerts failed")));
+  if(assistant.manualDiscoveryEnabled(env)&&env.RESEARCH_AUTOMATION==="true")ctx.waitUntil(evaluateAlerts(env,Date.now()).catch(()=>console.error("Research alerts failed")));
  },
  async fetch(req,env){
   const url=new URL(req.url);

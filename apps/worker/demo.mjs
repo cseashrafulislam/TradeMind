@@ -90,7 +90,7 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
   const snap=await snapshot(api);
   requireOk(!snap.positions.length&&!snap.orders.length&&!snap.strategies.length,"DEMO_ACCOUNT_MUST_BE_FLAT");
   requireOk(snap.available.gte(b.budget)&&snap.equity.gte(b.budget),"DEMO_INSUFFICIENT_BALANCE");
-  await save(storage,s,{enabled:true,budget:D(b.budget).toFixed(),status:"ARMED",reason:"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),identity:await fingerprint(env),uid:snap.uid});
+  await save(storage,s,{enabled:true,budget:D(b.budget).toFixed(),status:"ARMED",reason:"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
   return demoStatus(env,storage);
  }catch(e){await save(storage,s,{enabled:false,status:"BLOCKED",reason:safe(e)});return {error:safe(e),statusCode:409};}
 }

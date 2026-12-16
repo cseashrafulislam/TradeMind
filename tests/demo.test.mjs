@@ -35,7 +35,7 @@ test("demo does not arm before account check or send orders at one USDT",async()
  const st=storage();let placed=0;
  assert.equal((await demoStatus(env,st)).enabled,false);
  assert.equal((await demoControl({},st,{action:"start",budget:"1",confirm:"DEMO_ONLY"},snap)).statusCode,409);
- assert.equal((await demoControl(env,st,{action:"start",budget:"1",confirm:"DEMO_ONLY"},snap)).enabled,true);
+ const armed=await demoControl(env,st,{action:"start",budget:"1",confirm:"DEMO_ONLY"},snap);assert.equal(armed.enabled,true);assert.equal(armed.equity,"100");assert.equal(armed.available,"100");
  await demoTick(env,st,async(path)=>{if(path.endsWith("instruments"))return [instrument];if(path.endsWith("tickers"))return [ticker];if(path.endsWith("candles"))return [];if(path.endsWith("place-order"))placed++;return snap(path);},()=>now);
  const state=await demoStatus(env,st);assert.equal(state.status,"WAIT");assert.equal(placed,0);assert.equal(state.uid,undefined);assert.equal(state.identity,undefined);
  await demoControl(env,st,{action:"stop"});assert.equal((await demoStatus(env,st)).enabled,false);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import Decimal from "decimal.js";
 import {DatabaseSync} from "node:sqlite";
 import fs from "node:fs";
-import {decimal,plan,mark,change,state,manualWindow,capacity,remainingRisk,allocateSetups,workPlan,selectedTickers,selection} from "../apps/worker/assistant.mjs";
+import {decimal,plan,mark,change,state,manualWindow,capacity,remainingRisk,allocateSetups,workPlan,selectedTickers,selection,manualDiscoveryEnabled} from "../apps/worker/assistant.mjs";
 test("manual decimal plan includes fees and validates input",()=>{
  assert.equal(decimal("1e2"),null);assert.equal(decimal("0"),null);assert.equal(decimal("0",true).toFixed(),"0");
  const p=plan(new Decimal(10),new Decimal(1),new Decimal(".01"),10,null);
@@ -86,4 +86,15 @@ test("manual switches independently govern work and preserve protective exits",(
  assert.equal(mark(p,{ts:120,bid:2.9,bidSize:2},false).state,"STOP");
  assert.equal(mark({...p,peak_bid:"3.3"},{ts:120,bid:3.2,bidSize:2},false).state,"TRAIL");
  assert.equal(mark(p,{ts:120,bid:3.2,bidSize:2},true).state,"TARGET");
+});
+
+test("demo-first deployment suppresses manual discovery without disabling old holdings protection",async()=>{
+ const now=Date.UTC(2026,0,2,12),c={capital:"10",paused:0,analysis_mode:"AUTO"},p={symbol:"BTCUSDT",entry_price:"3",quantity:"1",entry_fee:"0.003",stop_bid:"2.97",fee_bps:10};
+ assert.equal(manualDiscoveryEnabled({}),false);
+ assert.equal(manualDiscoveryEnabled({MANUAL_ASSISTANT_ENABLED:"true"}),true);
+ const idle=workPlan(c,[],now,null,false);assert.equal(idle.buy,false);assert.equal(idle.sell,false);
+ let calls=0;assert.deepEqual(await selectedTickers(idle,[],async()=>{calls++;return [];}),[]);assert.equal(calls,0);
+ const held=workPlan(c,[p],now,null,false);assert.equal(held.buy,false);assert.equal(held.sell,true);
+ await selectedTickers(held,[p],async symbol=>{calls++;assert.equal(symbol,"BTCUSDT");return [{symbol}];});
+ assert.equal(calls,1);
 });
