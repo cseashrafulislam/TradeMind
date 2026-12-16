@@ -25,13 +25,14 @@ export function modelScores(models,x){
 }
 export function ensembleStatus(a=artifact,now=Date.now()){
  if(!a)return {state:"UNTRAINED",styles:[]};
- if(a.schema!==schema||a.status!=="VALIDATED_RESEARCH_CANDIDATE"||!Number.isSafeInteger(a.dataEnd)||a.dataEnd>now||now-a.dataEnd>90*86400000||!a.styles)return {state:"INVALID_OR_STALE",styles:[]};
+ if(a.schema!==schema||a.status!=="VALIDATED_RESEARCH_CANDIDATE"||!Number.isSafeInteger(a.dataEnd)||a.dataEnd>now||now-a.dataEnd>90*86400000||!finite(a.budget)||a.budget<1||a.budget>100||!a.styles)return {state:"INVALID_OR_STALE",styles:[]};
  const styles=["SCALPING","DAY"].filter(k=>a.styles[k]?.passed===true);
- return {state:styles.length?"CANDIDATE":"UNVALIDATED",styles,dataEnd:a.dataEnd};
+ return {state:styles.length?"CANDIDATE":"UNVALIDATED",styles,dataEnd:a.dataEnd,budget:a.budget};
 }
-export function ensembleReview(f,a=artifact,now=Date.now()){
+export function ensembleReview(f,a=artifact,now=Date.now(),budget=null){
  const status=ensembleStatus(a,now),x=modelVector(f);
  if(!x||!status.styles.includes(f?.style))return {decision:"WAIT",reason:status.state==="CANDIDATE"?"STYLE_UNVALIDATED":status.state};
+ if(budget===null||Number(budget)!==a.budget)return {decision:"WAIT",reason:"BUDGET_NOT_VALIDATED"};
  try{
   const scores=modelScores(a.styles[f.style].models,x),values=Object.values(scores),mean=values.reduce((a,b)=>a+b,0)/values.length;
   const approved=values.every(v=>v>=.55)&&mean>=.60&&Math.max(...values)-Math.min(...values)<=.20;

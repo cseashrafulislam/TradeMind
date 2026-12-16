@@ -323,7 +323,7 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
  candidates.sort((a,b)=>Number(b.plan.style==="SCALPING")-Number(a.plan.style==="SCALPING")||b.plan.score-a.plan.score||a.plan.symbol.localeCompare(b.plan.symbol));
  if(!candidates.length){await save(storage,s,{...balance,status:"WAIT",reason:"No qualifying risk-sized setup in this scan"});return;}
  const now=clock();
- const reviewed=candidates.map(c=>({...c,ml:ensembleReview(c.plan.features,undefined,now)}));
+ const reviewed=candidates.map(c=>({...c,ml:ensembleReview(c.plan.features,undefined,now,s.budget)}));
  const selected=s.ensembleRequired?reviewed.find(c=>c.ml.decision==="APPROVE"):reviewed[0];
  if(!selected){await save(storage,s,{...balance,mlReview:reviewed[0].ml,status:"WAIT",reason:"ML ensemble: "+reviewed[0].ml.reason});return;}
  const {plan,bars,instrument,ml}=selected;
@@ -338,7 +338,7 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
  const tick=await api("/api/v3/market/tickers",{category,symbol:plan.symbol}),checked=clock();
  requireOk(Array.isArray(tick),"DEMO_MARKET_RESPONSE_INVALID");
  const next=stylePlan(tick.find(t=>t.symbol===plan.symbol),instrument,bars,s.budget,verified.available,checked,plan.style);
- if(checked-now>60000||verified.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||next.side!==plan.side||(s.ensembleRequired&&ensembleReview(next.features,undefined,checked).decision!=="APPROVE")||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||D(next.qty).gt(plan.qty)){
+ if(checked-now>60000||verified.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||next.side!==plan.side||(s.ensembleRequired&&ensembleReview(next.features,undefined,checked,s.budget).decision!=="APPROVE")||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||D(next.qty).gt(plan.qty)){
   await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),status:"WAIT",reason:"Market or account changed after AI review"});return;
  }
  const risk=dailyRisk(s.dailyRisk,checked,verified.equity,s.budget);
