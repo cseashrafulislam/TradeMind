@@ -15,10 +15,10 @@ export async function ledger(db,now){
  const consecutiveLosses=recent.results.length===2&&recent.results.every(r=>r.pnl<0);
  return {initial_micro:a.initial_micro,...totals,equity_micro:a.initial_micro+totals.pnl,available_micro:a.initial_micro+totals.pnl-(open?.cost_micro??0),session_start_micro:a.initial_micro+totals.pnl-totals.session_pnl,open,consecutiveLosses};
 }
-export async function openTrade(db,trade){
+export async function openTrade(db,trade,revision){
  const id=crypto.randomUUID();
- const result=await db.prepare("INSERT INTO trades(id,symbol,session,strategy_version,opened_at,entry_price,quantity,cost_micro,entry_fee_micro,stop_bid,target_bid,fee_bps,slip_bps) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM trades WHERE closed_at IS NULL) AND ? <= (SELECT initial_micro FROM account WHERE id=1)+COALESCE((SELECT SUM(proceeds_micro-cost_micro) FROM trades WHERE closed_at IS NOT NULL),0)")
- .bind(id,trade.symbol,trade.session,strategyVersion,trade.opened_at,trade.entry_price,trade.quantity,trade.cost_micro,trade.entry_fee_micro,trade.stop_bid,trade.target_bid,trade.fee_bps,trade.slip_bps,trade.cost_micro).run();
+ const result=await db.prepare("INSERT INTO trades(id,symbol,session,strategy_version,opened_at,entry_price,quantity,cost_micro,entry_fee_micro,stop_bid,target_bid,fee_bps,slip_bps,control_revision) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM operating_controls WHERE id=1 AND paused=0 AND revision=?) AND NOT EXISTS(SELECT 1 FROM trades WHERE closed_at IS NULL) AND ? <= (SELECT initial_micro FROM account WHERE id=1)+COALESCE((SELECT SUM(proceeds_micro-cost_micro) FROM trades WHERE closed_at IS NOT NULL),0)")
+ .bind(id,trade.symbol,trade.session,strategyVersion,trade.opened_at,trade.entry_price,trade.quantity,trade.cost_micro,trade.entry_fee_micro,trade.stop_bid,trade.target_bid,trade.fee_bps,trade.slip_bps,revision,revision,trade.cost_micro).run();
  return result.meta.changes===1?id:null;
 }
 export async function closeTrade(db,id,exit){
