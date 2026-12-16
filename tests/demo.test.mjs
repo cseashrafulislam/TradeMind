@@ -148,3 +148,22 @@ test("timed test closes after five minutes, confirms fills and flat account befo
  assert.equal((await demoStatus(env,st)).testCycles,1);assert.equal(orders.length,2);
  tm+=60000;await tick();assert.equal(orders.length,3);assert.equal(orders[2].reduceOnly,"no");
 });
+
+test("new strategy continues only after observed protected position and two flat snapshots",async()=>{
+ const st=storage();await demoControl(env,st,{action:"start",budget:"10",confirm:"DEMO_ONLY"},snap);
+ const state=await st.get("demo.auto.v1");state.pending=demoOrder(plan,"d123");await st.put("demo.auto.v1",state);
+ let holding=false;
+ const api=async path=>{
+  if(path.endsWith("order-info"))return {clientOid:"d123",orderId:"9",symbol,category,side:"buy",cumExecQty:".05",avgPrice:"100",orderStatus:"filled"};
+  if(holding&&path.endsWith("current-position"))return {list:[{symbol,category,posSide:"long",total:".05",marginMode:"isolated",leverage:"1",unrealisedPnl:"0"}]};
+  if(holding&&path.endsWith("unfilled-strategy-orders"))return [{symbol,category,posSide:"long",stopLoss:"98",takeProfit:"106",status:"pending"}];
+  return snap(path);
+ };
+ await demoTick(env,st,api,()=>now);holding=true;await demoTick(env,st,api,()=>now+60000);
+ assert.equal((await demoStatus(env,st)).protectionSeen,true);
+ holding=false;await demoTick(env,st,api,()=>now+120000);await demoTick(env,st,api,()=>now+180000);
+ const end=await demoStatus(env,st);assert.equal(end.enabled,true);assert.equal(end.status,"WAIT");assert.equal(end.position,null);
+ assert.deepEqual(end.events.map(x=>x.type),["OPEN","FLAT_VERIFIED"]);
+ assert.equal(end.events[1].avgPrice,undefined);
+ await demoControl(env,st,{action:"stop"});assert.equal((await demoStatus(env,st)).enabled,false);
+});
