@@ -6,7 +6,7 @@ import {dailyRisk,riskBlocked} from "./demo-risk.mjs";
 import {marketRegime} from "./demo-regime.mjs";
 import {ensembleStatus,ensembleReview} from "./demo-ensemble.mjs";
 import {costRank,reconcileProfit,addProfit,dailyProfit,profitLocked} from "./demo-profit.mjs";
-import {validFuture,safeConfig,scanPool,scanBatch,stylePlan,styleChoices,closeDeadline} from "./demo-scan.mjs";
+import {validFuture,coinSettings,safeConfig,scanPool,scanBatch,stylePlan,styleChoices,closeDeadline} from "./demo-scan.mjs";
 const D=x=>new Decimal(x),category="USDT-FUTURES",symbol="BTCUSDT",root="https://api.bitget.com",key="demo.auto.v1";
 const readPaths=new Set(["/api/v3/account/settings","/api/v3/account/assets","/api/v3/position/current-position","/api/v3/position/history-position","/api/v3/trade/unfilled-orders","/api/v3/trade/unfilled-strategy-orders","/api/v3/trade/order-info","/api/v3/market/tickers","/api/v3/market/instruments","/api/v3/market/candles"]);
 export const configured=env=>[env.BITGET_DEMO_KEY,env.BITGET_DEMO_SECRET,env.BITGET_DEMO_PASSPHRASE].every(x=>typeof x==="string"&&x.trim().length>0);
@@ -146,7 +146,7 @@ export async function demoStatus(env,storage){
  const s=await read(storage);
  // Neither account UID nor key fingerprint is exposed to browser.
  const {uid,identity,profitIds,...publicState}=s;
- return {...publicState,configured:configured(env),symbol:s.position?.symbol||s.pending?.symbol||s.selectedSymbol||null,category,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env),ml:ensembleStatus()};
+ return {...publicState,settings:s.settings||{coinMode:"AUTO",fixedSymbol:null,budget:s.budget||"1"},configured:configured(env),symbol:s.position?.symbol||s.pending?.symbol||s.selectedSymbol||(s.mode!=="EXECUTION_TEST"?s.runCoin?.fixedSymbol:null)||null,category,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env),ml:ensembleStatus()};
 }
 export async function demoConnectionTest(env,api=(...args)=>demoRequest(env,...args)){
  const checks=[];
@@ -177,8 +177,14 @@ export async function demoConnectionTest(env,api=(...args)=>demoRequest(env,...a
 export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,...args)){
  const s=await read(storage);
  if(b?.action==="stop"){await save(storage,s,{enabled:false,status:s.pending||s.position?"MONITOR_ONLY":"OFF",reason:"New entries disabled; existing exchange TP/SL remains active"});return demoStatus(env,storage);}
- if(!["start","start-test"].includes(b?.action)||b.confirm!=="DEMO_ONLY"||typeof b.budget!=="string"||!/^\d{1,3}(\.\d{1,2})?$/.test(b.budget)||!D(b.budget).gte(1)||!D(b.budget).lte(100))return {error:"Invalid demo settings",statusCode:400};
+ if(!["start","start-test","save-settings"].includes(b?.action)||b.confirm!=="DEMO_ONLY"||typeof b.budget!=="string"||!/^\d{1,3}(\.\d{1,2})?$/.test(b.budget)||!D(b.budget).gte(1)||!D(b.budget).lte(100))return {error:"Invalid demo settings",statusCode:400};
  if(s.enabled||s.pending||s.position)return {error:"Stop or reconcile existing demo run first",statusCode:409};
+ const hasCoin=Object.hasOwn(b,"coinMode")||Object.hasOwn(b,"fixedSymbol");
+ const selection=hasCoin?coinSettings(b.coinMode,b.fixedSymbol):coinSettings(s.settings?.coinMode||"AUTO",s.settings?.fixedSymbol??null);
+ if(!selection)return {error:"Invalid coin selection",statusCode:400};
+ const settings={...selection,budget:D(b.budget).toFixed()};
+ if(b.action==="save-settings"){await save(storage,s,{settings});return demoStatus(env,storage);}
+ if(b.action==="start-test"&&selection.coinMode==="FIXED")return {error:"BTCUSDT execution test requires Auto coin mode",statusCode:400};
  try{
   requireOk(configured(env),"DEMO_KEYS_NOT_CONFIGURED");
   const snap=await snapshot(api);
@@ -186,14 +192,14 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
   requireOk(snap.available.gte(b.budget)&&snap.equity.gte(b.budget),"DEMO_INSUFFICIENT_BALANCE");
   const testing=b.action==="start-test";
   if(s.uid&&s.uid!==snap.uid)requireOk(!(s.profitTrades||[]).length,"DEMO_PROFIT_ACCOUNT_CHANGED");
-  requireOk(testing?safeConfig(snap.configs,symbol):snap.configs.some(c=>validFuture(c.symbol)&&safeConfig(snap.configs,c.symbol)),"DEMO_REQUIRE_ONE_WAY_ISOLATED_1X");
+  requireOk(testing?safeConfig(snap.configs,symbol):selection.coinMode==="FIXED"?safeConfig(snap.configs,selection.fixedSymbol):snap.configs.some(c=>validFuture(c.symbol)&&safeConfig(snap.configs,c.symbol)),"DEMO_REQUIRE_ONE_WAY_ISOLATED_1X");
   if(!testing){
    const today=dailyProfit(s.dailyProfit,Date.now());
    const risk=dailyRisk(s.dailyRisk,Date.now(),snap.equity,b.budget);
    if(profitLocked(today,risk.budget)||riskBlocked(risk,snap.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true}});throw Error("DEMO_DAILY_RISK_LOCKED");}
    await save(storage,s,{dailyRisk:risk,dailyProfit:today});
   }
-  await save(storage,s,{enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",autoContinue:!testing,multi:!testing,selectedSymbol:null,selectedStyle:null,mlReview:null,economics:null,profitSummary:null,ensembleRequired:!testing,scan:null,scanSeen:{},protectionSeen:false,regime:null,lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
+  await save(storage,s,{settings,runCoin:selection,singlePhase:!testing,enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",autoContinue:!testing,multi:!testing,selectedSymbol:null,selectedStyle:null,mlReview:null,economics:null,profitSummary:null,ensembleRequired:!testing,scan:null,scanSeen:{},protectionSeen:false,regime:null,lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
   return demoStatus(env,storage);
  }catch(e){await save(storage,s,{enabled:false,status:"BLOCKED",reason:safe(e)});return {error:safe(e),statusCode:409};}
 }
@@ -320,15 +326,18 @@ export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...arg
 }
 
 async function multiTick(env,storage,s,api,clock,snap,balance){
- const instruments=await api("/api/v3/market/instruments",{category}),tickers=await api("/api/v3/market/tickers",{category});
+ const fixed=s.runCoin?.coinMode==="FIXED"?s.runCoin.fixedSymbol:null;
+ requireOk(fixed===null||validFuture(fixed),"DEMO_INVALID_FIXED_SYMBOL");
+ const scope=fixed?{category,symbol:fixed}:{category};
+ const instruments=await api("/api/v3/market/instruments",scope),tickers=await api("/api/v3/market/tickers",scope);
  requireOk(Array.isArray(instruments)&&Array.isArray(tickers),"DEMO_MARKET_RESPONSE_INVALID");
- const pool=scanPool(instruments,tickers,snap.configs,s.budget,snap.available,clock()),batch=scanBatch(pool.ready,s.scanSeen),seen={...s.scanSeen},candidates=[];
+ const pool=scanPool(instruments,tickers,snap.configs,s.budget,snap.available,clock(),fixed),batch=scanBatch(pool.ready,s.scanSeen),seen={...s.scanSeen},candidates=[];
  await save(storage,s,{scan:{market:pool.market,affordable:pool.affordable,ready:pool.ready.length,needsConfig:pool.needsConfig,scanned:batch.map(x=>x.symbol)},selectedSymbol:null,selectedStyle:null,economics:null,mlReview:null});
- if(!batch.length){await save(storage,s,{...balance,status:"WAIT",reason:pool.affordable?"Affordable symbols require isolated 1x demo configuration":"No liquid symbol meets budget and exchange minimum"});return;}
+ if(!batch.length){await save(storage,s,{...balance,status:"WAIT",reason:fixed?(pool.affordable?"Fixed coin requires isolated 1x demo configuration":"Fixed coin "+fixed+" does not meet market, liquidity or budget requirements"):pool.affordable?"Affordable symbols require isolated 1x demo configuration":"No liquid symbol meets budget and exchange minimum"});return;}
  if(!isEntryWindow(clock(),120)){await save(storage,s,{...balance,status:"WAIT",reason:"Outside entry window"});return;}
  for(const m of batch){
   seen[m.symbol]=clock();
-  for(const style of styleChoices(s.budget)){
+  for(const style of styleChoices(s.budget,s.singlePhase===true)){
    const interval=style==="DAY"?"5m":"1m",raw=await api("/api/v3/market/candles",{category,symbol:m.symbol,interval,limit:360,type:"MARKET"});
    requireOk(Array.isArray(raw),"DEMO_MARKET_RESPONSE_INVALID");
    const quotes=await api("/api/v3/market/tickers",{category,symbol:m.symbol});
@@ -339,8 +348,8 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
   }
  }
  await save(storage,s,{scanSeen:Object.fromEntries(Object.entries(seen).filter(([k])=>pool.ready.some(m=>m.symbol===k)))});
- // Below 5 USDT only scalp is evaluated. Otherwise prefer lower friction and
- // stronger stressed net reward/risk, not frequency or uncalibrated ML scores.
+ // New single-phase runs evaluate both styles; older runs retain their prior policy.
+ // Prefer lower friction and stronger stressed net reward/risk.
  candidates.sort(costRank);
  if(!candidates.length){await save(storage,s,{...balance,status:"WAIT",reason:"No qualifying risk-sized setup in this scan"});return;}
  const now=clock();
@@ -364,6 +373,7 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
  }
  const risk=dailyRisk(s.dailyRisk,checked,verified.equity,s.budget);
  if(profitLocked(dailyProfit(s.dailyProfit,checked),risk.budget)||riskBlocked(risk,verified.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true},enabled:false,status:"STOPPED",reason:"Daily risk limit reached"});return;}
+ requireOk(fixed===null||next.symbol===fixed,"DEMO_FIXED_SYMBOL_MISMATCH");
  const body=demoOrder(next,newId());
  await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),pending:body,pendingProfit:{clientOid:body.clientOid,at:checked},economics:next.economics,rounds:s.rounds+1,dailyRisk:{...risk,attempts:risk.attempts+1},status:"SUBMITTING",reason:"Demo order intent persisted"});
  await api("/api/v3/trade/place-order",{},body);

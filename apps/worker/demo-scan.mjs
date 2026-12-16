@@ -5,6 +5,11 @@ const D=x=>new Decimal(x),cat="USDT-FUTURES";
 const pos=x=>x!==null&&x!==undefined&&x!==""&&Number.isFinite(Number(x))&&Number(x)>0;
 const num=x=>x!==null&&x!==undefined&&x!==""&&Number.isFinite(Number(x));
 export const validFuture=s=>typeof s==="string"&&/^[A-Z0-9]{2,24}USDT$/.test(s);
+export function coinSettings(mode,fixed){
+ if(mode==="AUTO"&&(fixed==null||fixed===""))return {coinMode:"AUTO",fixedSymbol:null};
+ if(mode==="FIXED"&&validFuture(fixed))return {coinMode:"FIXED",fixedSymbol:fixed};
+ return null;
+}
 export const safeConfig=(configs,symbol)=>configs.some(c=>c.category===cat&&c.symbol===symbol&&c.marginMode==="isolated"&&Number(c.leverage)===1);
 const round=(n,step,up=false)=>D(n).div(step)[up?"ceil":"floor"]().times(step);
 const eligible=i=>i&&validFuture(i.symbol)&&i.category===cat&&i.status==="online"&&i.type==="perpetual"&&i.quoteCoin==="USDT"&&i.instrumentType==="crypto"&&[i.minOrderQty,i.minOrderAmount,i.quantityMultiplier,i.priceMultiplier,i.maxOrderQty,i.maxMarketOrderQty].every(pos)&&num(i.takerFeeRate)&&Number(i.takerFeeRate)>=0&&Number(i.takerFeeRate)<=.01;
@@ -14,9 +19,10 @@ function quote(t,now){
  if(!Number.isSafeInteger(ts)||ts>now||now-ts>15000||spread<0||spread>.0025||volume<1000000||Math.abs(Number(t.fundingRate))>.001)return null;
  return {bid,ask,volume,spread,depth:Math.min(Number(t.bid1Size)*bid,Number(t.ask1Size)*ask)};
 }
-export function scanPool(instruments,tickers,configs,budget,available,now){
+export function scanPool(instruments,tickers,configs,budget,available,now,fixedSymbol=null){
+ if(fixedSymbol!==null&&!validFuture(fixedSymbol))throw Error("DEMO_INVALID_FIXED_SYMBOL");
  const cap=Decimal.min(D(budget),D(available)),map=new Map(instruments.map(i=>[i.symbol,i]));
- const market=tickers.flatMap(t=>{
+ const market=tickers.filter(t=>fixedSymbol===null||t.symbol===fixedSymbol).flatMap(t=>{
   const i=map.get(t.symbol),q=quote(t,now);
   if(!eligible(i)||!q)return [];
   return [{symbol:t.symbol,ticker:t,instrument:i,...q}];
@@ -60,7 +66,7 @@ export function stylePlan(t,i,bars,budget,available,now,style){
  if(qty.lt(i.minOrderQty)||qty.times(Decimal.min(price,stop)).lt(i.minOrderAmount))return wait("Risk-sized order below minimum");
  return {symbol:i.symbol,side:long?"buy":"sell",style,qty:qty.toFixed(),price:price.toFixed(),stopLoss:stop.toFixed(),takeProfit:target.toFixed(),score:reward.div(loss).toNumber(),economics:{estimatedCost:economics.base.cost.times(qty).toFixed(),netTarget:reward.times(qty).toFixed(),maxModeledLoss:loss.times(qty).toFixed(),stressNetTarget:economics.stress.reward.times(qty).toFixed(),stressRR:economics.stress.reward.div(economics.stress.loss).toNumber(),costShare:economics.base.cost.div(economics.base.gross).toNumber()},features:{symbol:i.symbol,style,proposedSide:long?"LONG":"SHORT",timeframes:frames,emaSlopes:slopes,rsi:strength,atrPct:vol/price.toNumber()*100,spreadPct:q.spread*100,fundingRate:Number(t.fundingRate),netRewardRisk:reward.div(loss).toNumber()},reason:style+" setup"};
 }
-export function styleChoices(budget){return D(budget).gte(5)?["SCALPING","DAY"]:["SCALPING"];}
+export function styleChoices(budget,singlePhase=false){return singlePhase||D(budget).gte(5)?["SCALPING","DAY"]:["SCALPING"];}
 export function closeDeadline(style,confirmedAt){
  if(style==="SCALPING")return confirmedAt+15*60000;
  if(style==="DAY"){const dhaka=new Date(confirmedAt+21600000);dhaka.setUTCHours(24,0,0,0);return Math.min(confirmedAt+4*3600000,dhaka.getTime()-21600000);}

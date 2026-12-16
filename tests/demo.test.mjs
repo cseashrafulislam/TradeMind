@@ -167,3 +167,18 @@ test("new strategy continues only after observed protected position and two flat
  assert.equal(end.events[1].avgPrice,undefined);
  await demoControl(env,st,{action:"stop"});assert.equal((await demoStatus(env,st)).enabled,false);
 });
+
+test("fixed settings persist without credentials; invalid requests and active edits rejected",async()=>{
+ const st=storage();
+ const saved=await demoControl({},st,{action:"save-settings",budget:"1.25",coinMode:"FIXED",fixedSymbol:"PIUSDT",confirm:"DEMO_ONLY"});
+ assert.deepEqual(saved.settings,{coinMode:"FIXED",fixedSymbol:"PIUSDT",budget:"1.25"});
+ assert.equal((await demoControl({},st,{action:"save-settings",budget:"1",coinMode:"AUTO",fixedSymbol:"PIUSDT",confirm:"DEMO_ONLY"})).statusCode,400);
+ assert.equal((await demoControl(env,st,{action:"start-test",budget:"1",confirm:"DEMO_ONLY"},snap)).statusCode,400);
+ const piSnap=path=>path.endsWith("settings")?{...snap(path),symbolConfigList:[{category,symbol:"PIUSDT",marginMode:"isolated",leverage:"1"}]}:snap(path);
+ const armed=await demoControl(env,st,{action:"start",budget:"1.25",confirm:"DEMO_ONLY"},piSnap);
+ assert.equal(armed.singlePhase,true);assert.equal(armed.runCoin.fixedSymbol,"PIUSDT");
+ assert.equal((await demoControl(env,st,{action:"save-settings",budget:"10",coinMode:"AUTO",confirm:"DEMO_ONLY"})).statusCode,409);
+ const calls=[];
+ await demoTick(env,st,async(path,params)=>{if(path.endsWith("instruments")||path.endsWith("tickers")){calls.push(params.symbol);return [];}return piSnap(path);},()=>now);
+ assert.deepEqual(calls,["PIUSDT","PIUSDT"]);assert.match((await demoStatus(env,st)).reason,/Fixed coin PIUSDT/);
+});
