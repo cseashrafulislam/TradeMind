@@ -81,9 +81,11 @@ export class Coordinator extends DurableObject{
      const p=this.position;
      if(this.socket!==ws||!p||p.symbol!==symbol||q.ts<p.opened_at||Date.now()-q.ts>15000)return;
      if(this.lastEvaluatedTrade===p.id&&q.ts<this.lastEvaluatedQuote)return;
-     await saveMark(this.env.DB,p.id,q);
      const reason=await this.evaluateExit(p,q);
      if(reason)await deliver(this.env,Date.now());
+     else if(this.lastMarkTrade!==p.id||now-(this.lastMarkAt||0)>=10000){
+      await saveMark(this.env.DB,p.id,q);this.lastMarkTrade=p.id;this.lastMarkAt=now;
+     }
     }).catch(()=>console.error("WS position check failed")));
    }catch{}
   });
