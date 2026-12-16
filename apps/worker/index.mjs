@@ -8,6 +8,7 @@ import {authResponse} from "./auth.mjs";
 import {controls,updateControls,riskOptions,riskBudget} from "./controls.mjs";
 import {portfolioValue,tradeHistory} from "./reports.mjs";
 import {explorer,coinDetails,changeWatchlist,analytics} from "./intelligence.mjs";
+import {collectArchive,archiveStatus,archiveData,alerts,alertChange,evaluateAlerts,analyzeCoin} from "./research.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
 const int=(value,min,max,fallback)=>{const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback;};
 const initial=env=>Number(env.INITIAL_CAPITAL||10);
@@ -230,13 +231,38 @@ async function explain(env){
 export default{
  async scheduled(event,env,ctx){
   const stub=env.COORDINATOR.get(env.COORDINATOR.idFromName("single-paper-account"));
+  if(event.cron==="*/15 * * * *"){
+   ctx.waitUntil(collectArchive(env.DB,event.scheduledTime||Date.now()).catch(()=>console.error("Research archive failed")));
+   return;
+  }
   ctx.waitUntil(stub.fetch("https://internal/tick",{method:"POST"}).then(res=>{if(!res.ok)throw new Error("Coordinator failed");}));
+  ctx.waitUntil(evaluateAlerts(env,Date.now()).catch(()=>console.error("Research alerts failed")));
  },
  async fetch(req,env){
   const url=new URL(req.url);
   try{
+   // Public installation metadata only; never expose the app shell or private APIs.
+   if((req.method==="GET"||req.method==="HEAD")&&["/manifest.webmanifest","/icon.svg","/icon-192.png","/icon-512.png"].includes(url.pathname)){
+    const asset=await env.ASSETS.fetch(req),headers=new Headers(asset.headers);
+    headers.set("x-content-type-options","nosniff");headers.set("cache-control","public, max-age=3600");
+    return new Response(asset.body,{status:asset.status,headers});
+   }
    const auth=await authResponse(req,env);
    if(auth)return auth;
+   if(url.pathname==="/api/archive"&&req.method==="GET"){
+    const symbol=url.searchParams.get("symbol"),result=symbol===null?await archiveStatus(env.DB,Date.now()):await archiveData(env.DB,symbol,Date.now());
+    return json(result,result.error?400:200);
+   }
+   if(url.pathname==="/api/price-alerts"&&req.method==="GET")return json(await alerts(env.DB));
+   if(url.pathname==="/api/price-alerts"&&req.method==="POST"){
+    if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
+    const result=await alertChange(env.DB,url.searchParams,Date.now());return json(result,result.error?400:200);
+   }
+   if(url.pathname==="/api/coin-analysis"&&req.method==="POST"){
+    if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
+    const result=await analyzeCoin(env,url.searchParams.get("symbol"),url.searchParams.get("language")||"bn");
+    return json(result,result.status);
+   }
    if(url.pathname==="/api/market"&&req.method==="GET"){const result=await explorer(env.DB,url.searchParams);return json(result,result.error?400:200);}
    if(url.pathname==="/api/coin"&&req.method==="GET"){const result=await coinDetails(url.searchParams.get("symbol"));return json(result,result.error?400:200);}
    if(url.pathname==="/api/analytics"&&req.method==="GET"){const result=await analytics(env.DB,url.searchParams);return json(result,result.error?400:200);}

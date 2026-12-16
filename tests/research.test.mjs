@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import fs from "node:fs";
+import {alertInput,triggered,validCandle,archiveCandidates,collectArchive,archiveData} from "../apps/worker/research.mjs";
+import {alignedInputs,replayPortfolio} from "../packages/strategy/src/portfolio.mjs";
+const now=Date.UTC(2026,0,2,12);
+const bars=Array.from({length:400},(_,i)=>({ts:now-(400-i)*60000,open:10,high:10.1,low:9.9,close:10,volume:1}));
+test("alert directions, decimal validation and archive selection",()=>{
+ assert.equal(alertInput("BTCUSDT","ABOVE","10.00").target,"10");
+ assert.equal(alertInput("BTCUSDT","ABOVE","0"),null);
+ assert.equal(alertInput("BTCUSDT","BELOW","1e2"),null);
+ assert.equal(triggered({direction:"ABOVE",target:"10"},{bid:10,ask:11}),true);
+ assert.equal(triggered({direction:"BELOW",target:"10"},{bid:9,ask:11}),false);
+ assert.equal(validCandle({...bars[0],ts:now},now),false);
+ assert.deepEqual(archiveCandidates([{symbol:"BTCUSDT"},{symbol:"BTCUSDT"},{symbol:"bad"}]),["BTCUSDT"]);
+});
+test("archive writes idempotently; price alert outbox atomically created once",async()=>{
+ const db=new DatabaseSync(":memory:");
+ db.exec(fs.readFileSync(new URL("../migrations/0005_watchlist.sql",import.meta.url),"utf8"));
+ db.exec(fs.readFileSync(new URL("../migrations/0006_research.sql",import.meta.url),"utf8"));
+ db.prepare("INSERT INTO watchlist VALUES(?,?)").run("BTCUSDT",now);
+ const adapter={prepare(sql){return {async all(){return {results:db.prepare(sql).all()};},bind(...args){return {sql,args,async first(){return db.prepare(sql).get(...args);},async all(){return {results:db.prepare(sql).all(...args)};},async run(){return db.prepare(sql).run(...args);}};}};},async batch(stmts){for(const st of stmts)db.prepare(st.sql).run(...st.args);}};
+ await collectArchive(adapter,now,async()=>bars);
+ await collectArchive(adapter,now,async()=>bars);
+ const result=await archiveData(adapter,"BTCUSDT",now);
+ assert.equal(result.candles.length,360);assert.equal(result.gaps,0);
+ db.prepare("INSERT INTO price_alerts(id,symbol,direction,target,created_at) VALUES(?,?,?,?,?)").run("a","BTCUSDT","ABOVE","10",now);
+ db.prepare("UPDATE price_alerts SET triggered_at=?,triggered_price=? WHERE id='a'").run(now,"10");
+ db.prepare("UPDATE price_alerts SET triggered_at=? WHERE id='a'").run(now+1);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM price_alert_outbox").get().n,1);
+ db.close();
+});
+test("portfolio aligns common candles and shares one initial balance",()=>{
+ const a={symbol:"BTCUSDT",candles:bars},b={symbol:"ETHUSDT",candles:bars.slice(10)};
+ assert.equal(alignedInputs([a,b])[0].candles.length,390);
+ const r=replayPortfolio([a,b],{capital:10});
+ assert.equal(r.endingCashUsd,10);assert.equal(r.closedTrades,0);
+ assert.throws(()=>replayPortfolio([a,a]));
+ assert.throws(()=>replayPortfolio([a,{...b,candles:b.candles.filter((_,i)=>i!==10)}]));
+});

@@ -44,3 +44,11 @@ Apply migration 0004 before deploying the Worker. It preserves existing capital 
 - Mobile: responsive navigation and web app manifest; supported browsers can add the site to their home screen. No offline private-data cache/service worker.
 - Existing AI explanation and Telegram diagnostics remain unchanged. AI is optional and never drives execution.
 - Apply additive migration `0005_watchlist.sql` before using Markets: `npm run db:remote` (after checking the target D1 binding), then deploy. No trading data reset. Verify owner login, markets, analytics, replay and cron/monitor after deployment.
+
+## V4 research console
+- Separate 15-minute cron archives recent closed 1m candles from the first five watchlist coins, rotating one coin per invocation; seven-day retention and bounded pruning. Empty watchlist means no collection. Outages or new symbols can leave gaps; no synthetic candles or unlimited historical download. Export JSON from Markets.
+- One-minute informational price alerts: max 20 active, one-shot bid-above/ask-below conditions, persistent event history and Telegram retries with claim leases. Telegram can duplicate messages after an ambiguous timeout; the alert event itself is unique. No trades are created.
+- Coin AI analysis: Bengali/English explanations of fresh deterministic indicators, using the existing shared UTC daily request cap. No order generation.
+- Shared portfolio replay: up to five aligned historical coin datasets, one virtual balance and max one open position; candidates ranked using only previous closed candles. Model assumptions remain visible; no actual universe-selection replay.
+- Responsive console, install prompt and 192/512 PNG icons. Installation metadata is public, private screens/API still require owner authentication. No service worker or offline cache of private information.
+- Apply `0006_research.sql` and any earlier pending migrations before deploying. Verify both Cron triggers, archive and alert delivery, AI budget, and actual browser installation after deployment. Monitor account-wide D1/Worker/AI usage; free quotas are not guaranteed.
