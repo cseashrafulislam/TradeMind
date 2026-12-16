@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {demoRequest,demoOrder,demoPlan,demoControl,demoTick,demoStatus} from "../apps/worker/demo.mjs";
+import {demoRequest,demoOrder,demoPlan,demoControl,demoTick,demoStatus,demoConnectionTest,transportCode} from "../apps/worker/demo.mjs";
 const env={BITGET_DEMO_KEY:"demo-key",BITGET_DEMO_SECRET:"demo-secret",BITGET_DEMO_PASSPHRASE:"demo-pass"};
 const now=Date.UTC(2026,0,2,12);
 const category="USDT-FUTURES",symbol="BTCUSDT";
@@ -59,4 +59,23 @@ test("filled entry never treats the preceding flat snapshot as a completed posit
  assert.equal((await demoStatus(env,st)).status,"RECONCILING");
  await demoTick(env,st,api,()=>now+120000);
  assert.equal((await demoStatus(env,st)).status,"COMPLETE");assert.equal((await demoStatus(env,st)).enabled,false);
+});
+
+test("demo signed transport never follows redirects and reports safe errors",async()=>{
+ let calls=0;
+ await assert.rejects(demoRequest(env,"/api/v3/account/settings",{},null,async(url,opt)=>{
+  calls++;assert.equal(opt.redirect,"manual");assert.equal(opt.headers.paptrading,"1");
+  return new Response(null,{status:302,headers:{Location:"https://untrusted.example"}});
+ }),/DEMO_REDIRECT_302/);assert.equal(calls,1);
+ await assert.rejects(demoRequest(env,"/api/v3/account/settings",{},null,async()=>new Response(null,{status:403})),/DEMO_HTTP_403/);
+ await assert.rejects(demoRequest(env,"/api/v3/account/settings",{},null,async()=>{throw new DOMException("private detail","TimeoutError");}),e=>e.message.includes("DEMO_TIMEOUT")&&!e.message.includes("private"));
+ assert.equal(transportCode(new TypeError("Invalid header private detail")),"DEMO_INVALID_HEADER");
+});
+test("read-only demo diagnostics stop on first rejected settings request",async()=>{
+ let calls=[];
+ const failed=await demoConnectionTest(env,async path=>{calls.push(path);throw Error("DEMO_HTTP_403 ("+path+")");});
+ assert.deepEqual(calls,["/api/v3/account/settings"]);assert.equal(failed.checks.at(-1).ok,false);
+ calls=[];
+ const passed=await demoConnectionTest(env,async path=>{calls.push(path);return snap(path);});
+ assert.deepEqual(calls,["/api/v3/account/settings","/api/v3/account/assets"]);assert.ok(passed.checks.every(c=>c.ok));
 });

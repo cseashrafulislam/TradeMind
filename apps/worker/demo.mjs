@@ -8,6 +8,17 @@ const numeric=x=>x!==null&&x!==undefined&&x!==""&&Number.isFinite(Number(x)),pos
 const requireOk=(ok,reason)=>{if(!ok)throw Error(reason);};
 const safe=e=>typeof e?.message==="string"&&/^(DEMO_[A-Z0-9_]+(?: \(\/api\/v3\/[a-zA-Z0-9/-]+\))?|[A-Z][A-Z0-9_ ]{2,100})$/.test(e.message)?e.message:"DEMO_REQUEST_OR_VALIDATION_FAILED";
 const encoder=new TextEncoder();
+export function transportCode(e){
+ if(e?.name==="TimeoutError"||e?.name==="AbortError")return "DEMO_TIMEOUT";
+ const msg=String(e?.message||"").toLowerCase();
+ if(/redirect/.test(msg))return "DEMO_REDIRECT_REJECTED";
+ if(/dns|resolve host|name resolution/.test(msg))return "DEMO_DNS_FAILURE";
+ if(/tls|ssl|certificate/.test(msg))return "DEMO_TLS_FAILURE";
+ if(/connection limit|too many.*connection|subrequest/.test(msg))return "DEMO_CONNECTION_LIMIT";
+ if(/timeout|timed out/.test(msg))return "DEMO_TIMEOUT";
+ if(/invalid.*header|header.*invalid|invalid character|byte string|bytestring/.test(msg))return "DEMO_INVALID_HEADER";
+ return "DEMO_NETWORK";
+}
 export async function demoRequest(env,path,params={},body=null,fetcher=fetch,clock=Date.now){
  requireOk(configured(env),"DEMO_KEYS_NOT_CONFIGURED");
  requireOk(body===null?readPaths.has(path):path==="/api/v3/trade/place-order","DEMO_ENDPOINT_NOT_ALLOWED");
@@ -18,7 +29,15 @@ export async function demoRequest(env,path,params={},body=null,fetcher=fetch,clo
  const signingKey=await crypto.subtle.importKey("raw",encoder.encode(env.BITGET_DEMO_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  const sig=await crypto.subtle.sign("HMAC",signingKey,encoder.encode(timestamp+method+url.pathname+url.search+payload));
  const headers={"ACCESS-KEY":env.BITGET_DEMO_KEY,"ACCESS-SIGN":btoa(String.fromCharCode(...new Uint8Array(sig))),"ACCESS-TIMESTAMP":timestamp,"ACCESS-PASSPHRASE":env.BITGET_DEMO_PASSPHRASE,"Content-Type":"application/json",locale:"en-US",paptrading:"1"};
- let res;try{res=await fetcher(url,{method,headers,body:body===null?undefined:payload,redirect:"error",signal:AbortSignal.timeout(8000)});}catch{throw Error("DEMO_NETWORK ("+path+")");}
+ let res;try{
+  // Observe redirects without forwarding signed headers.
+  res=await fetcher(url,{method,headers,body:body===null?undefined:payload,redirect:"manual",signal:AbortSignal.timeout(10000)});
+ }catch(e){
+  const code=transportCode(e);
+  console.error(JSON.stringify({event:"demo_transport_failure",path,method,code}));
+  throw Error(code+" ("+path+")");
+ }
+ if([301,302,303,307,308].includes(res.status)){try{await res.body?.cancel();}catch{}throw Error("DEMO_REDIRECT_"+res.status+" ("+path+")");}
  if(!res.ok){try{await res.body?.cancel();}catch{}throw Error("DEMO_HTTP_"+res.status+" ("+path+")");}
  let j;try{j=await res.json();}catch{throw Error("DEMO_INVALID_JSON ("+path+")");}
  if(j?.code!=="00000")throw Error("DEMO_API_"+(/^[0-9]{4,8}$/.test(String(j?.code))?j.code:"UNKNOWN")+" ("+path+")");
@@ -30,8 +49,11 @@ const save=async(storage,s,patch)=>{Object.assign(s,patch,{updatedAt:Date.now()}
 const fingerprint=async env=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(env.BITGET_DEMO_KEY)))).map(x=>x.toString(16).padStart(2,"0")).join("");
 const list=(x,field)=>{requireOk(Array.isArray(x?.[field]),"DEMO_INVALID_LIST");return x[field];};
 async function snapshot(api){
- const [settings,assets,positions,orders,strategies]=await Promise.all([
-  api("/api/v3/account/settings"),api("/api/v3/account/assets"),api("/api/v3/position/current-position",{category}),api("/api/v3/trade/unfilled-orders",{category}),api("/api/v3/trade/unfilled-strategy-orders",{category})]);
+ // Authenticate before issuing other requests.
+ const settings=await api("/api/v3/account/settings");
+ requireOk(typeof settings?.uid==="string"&&settings.uid.length>0&&Array.isArray(settings.symbolConfigList),"DEMO_ACCOUNT_INVALID");
+ const assets=await api("/api/v3/account/assets");
+ const [positions,orders,strategies]=await Promise.all([api("/api/v3/position/current-position",{category}),api("/api/v3/trade/unfilled-orders",{category}),api("/api/v3/trade/unfilled-strategy-orders",{category})]);
  requireOk(typeof settings?.uid==="string"&&settings.uid.length>0&&Array.isArray(settings.symbolConfigList)&&Array.isArray(assets?.assets)&&numeric(assets.usdtEquity),"DEMO_ACCOUNT_INVALID");
  const cfg=settings.symbolConfigList.find(x=>x.category===category&&x.symbol===symbol);
  requireOk(settings.holdMode==="one_way_mode"&&cfg?.marginMode==="isolated"&&Number(cfg.leverage)===1,"DEMO_REQUIRE_ONE_WAY_ISOLATED_1X");
@@ -79,6 +101,25 @@ export async function demoStatus(env,storage){
  // Neither account UID nor key fingerprint is exposed to browser.
  const {uid,identity,...publicState}=s;
  return {...publicState,configured:configured(env),symbol,category};
+}
+export async function demoConnectionTest(env,api=(...args)=>demoRequest(env,...args)){
+ const checks=[];
+ if(!configured(env))return {checkedAt:Date.now(),checks:[{name:"Demo credentials",ok:false,detail:"DEMO_KEYS_NOT_CONFIGURED"}]};
+ checks.push({name:"Demo credentials",ok:true,detail:"Configured; values hidden"});
+ try{
+  const settings=await api("/api/v3/account/settings");
+  requireOk(typeof settings?.uid==="string"&&Array.isArray(settings.symbolConfigList),"DEMO_ACCOUNT_INVALID");
+  checks.push({name:"Signed demo account settings",ok:true,detail:"Authenticated account response received"});
+  const cfg=settings.symbolConfigList.find(x=>x.category===category&&x.symbol===symbol);
+  const ready=settings.holdMode==="one_way_mode"&&cfg?.marginMode==="isolated"&&Number(cfg.leverage)===1;
+  checks.push({name:"BTCUSDT configuration",ok:ready,detail:ready?"One-way, isolated, 1x":"Set BTCUSDT to one-way, isolated, 1x in Bitget Demo"});
+ }catch(e){checks.push({name:"Signed demo account settings",ok:false,detail:safe(e)});return {checkedAt:Date.now(),checks};}
+ try{
+  const assets=await api("/api/v3/account/assets");
+  requireOk(Array.isArray(assets?.assets)&&numeric(assets.usdtEquity),"DEMO_ASSETS_INVALID");
+  checks.push({name:"Signed demo account assets",ok:true,detail:"Account assets response received"});
+ }catch(e){checks.push({name:"Signed demo account assets",ok:false,detail:safe(e)});}
+ return {checkedAt:Date.now(),checks};
 }
 export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,...args)){
  const s=await read(storage);

@@ -26,6 +26,10 @@ export class Coordinator extends DurableObject{
   const path=new URL(req.url).pathname;
   if(req.method!=="POST")return new Response("Not found",{status:404});
   if(path==="/demo-status")return this.serial(async()=>json(await demo.demoStatus(this.env,this.ctx.storage)));
+  if(path==="/demo-test")return this.serial(async()=>{
+   if(!await this.cooldown("demoTestAt",60))return json({error:"Demo connection test limited to once per minute"},429);
+   return json(await demo.demoConnectionTest(this.env));
+  });
   if(path==="/demo-control")return this.serial(async()=>{
    const b=await assistant.bounded(req);if(!b)return json({error:"Invalid JSON"},400);
    const result=await demo.demoControl(this.env,this.ctx.storage,b);return json(result,result.statusCode||200);
@@ -289,10 +293,11 @@ export default{
    }
    const auth=await authResponse(req,env);
    if(auth)return auth;
-   if((url.pathname==="/api/demo-status"&&req.method==="GET")||(url.pathname==="/api/demo-control"&&req.method==="POST")){
+   if((url.pathname==="/api/demo-status"&&req.method==="GET")||(["/api/demo-control","/api/demo-test"].includes(url.pathname)&&req.method==="POST")){
     if(req.method==="POST"&&req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
     const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("bitget-demo-only"));
     if(req.method==="GET")return d.fetch("https://internal/demo-status",{method:"POST"});
+    if(url.pathname==="/api/demo-test")return d.fetch("https://internal/demo-test",{method:"POST"});
     const b=await assistant.bounded(req);if(!b)return json({error:"Invalid JSON"},400);
     return d.fetch("https://internal/demo-control",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});
    }
