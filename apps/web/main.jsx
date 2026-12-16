@@ -22,7 +22,7 @@ function DemoPanel(){
  useEffect(()=>{load();const id=setInterval(load,15000);return()=>{clearInterval(id);seq.current++;};},[]);
  async function control(action){if(serial.current)return;serial.current=true;setBusy(true);setErr("");try{await req("/api/demo-control",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,budget,confirm:"DEMO_ONLY"})});}catch(e){setErr(e.message);}finally{await load();serial.current=false;setBusy(false);}}
  async function testConnection(){if(serial.current)return;serial.current=true;setBusy(true);setErr("");setDiagnostics(null);try{setDiagnostics(await req("/api/demo-test",{method:"POST"}));}catch(e){setErr(e.message);}finally{serial.current=false;setBusy(false);}}
- const active=!!(data?.enabled||data?.pending||data?.position),validBudget=/^\\d{1,3}(\\.\\d{1,2})?$/.test(budget)&&Number(budget)>=1&&Number(budget)<=100;
+ const active=!!(data?.enabled||data?.pending||data?.position),validBudget=/^\d{1,3}(\.\d{1,2})?$/.test(budget)&&Number(budget)>=1&&Number(budget)<=100;
  const canStart=!busy&&!!data?.configured&&!active&&validBudget;
  const pnl=data?.equity!=null&&data?.baseline!=null?Number(data.equity)-Number(data.baseline):null;
  const open=data?.position,events=data?.events?.length?data.events:(data?.testEvents||[]);
