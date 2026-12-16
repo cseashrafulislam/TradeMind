@@ -5,13 +5,15 @@ import {fetchTickers,fetchSymbols,fetchCandles,shortlist,quote,marketFailure} fr
 import {account,ledger,openTrade,closeTrade,saveScan,saveMark,updatePeak} from "./storage.mjs";
 import {deliver,sendTelegram} from "./notify.mjs";
 import {authResponse} from "./auth.mjs";
+import {controls,updateControls,riskOptions,riskBudget} from "./controls.mjs";
+import {portfolioValue,tradeHistory} from "./reports.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
 const int=(value,min,max,fallback)=>{const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback;};
 const initial=env=>Number(env.INITIAL_CAPITAL||10);
-function options(env,state,market){
+function options(env,state,market,control){
  const capital=Math.min(200,state.available_micro/1e6);
  const feeBps=Math.max(int(env.FEE_BPS,0,100,10),Math.ceil(Number(market.rules.takerFeeRate)*10000));
- return {...defaults,capital,feeBps,slippageBps:int(env.SLIPPAGE_BPS,0,100,10)};
+ return {...defaults,...riskOptions(control),capital,feeBps,slippageBps:int(env.SLIPPAGE_BPS,0,100,10)};
 }
 export class Coordinator extends DurableObject{
  constructor(ctx,env){super(ctx,env);this.tail=Promise.resolve();this.symbols=null;this.symbolsAt=0;this.socket=null;this.socketSymbol=null;this.lastWs=0;this.lastScan=0;}
@@ -20,6 +22,7 @@ export class Coordinator extends DurableObject{
   const path=new URL(req.url).pathname;
   if(req.method!=="POST")return new Response("Not found",{status:404});
   if(path==="/tick")return this.serial(async()=>{await this.tick(true);return json({ok:true});});
+  if(path==="/controls")return this.serial(async()=>{let body;try{body=await req.json();}catch{return json({error:"Invalid JSON"},400);}const result=await updateControls(this.env.DB,body,Date.now());return json(result,result.status);});
   if(path==="/diagnostics")return this.serial(()=>this.diagnostics());
   if(path==="/test-telegram")return this.serial(()=>this.testTelegram());
   return new Response("Not found",{status:404});
@@ -77,8 +80,12 @@ export class Coordinator extends DurableObject{
     this.ctx.waitUntil(this.serial(async()=>{
      const p=this.position;
      if(this.socket!==ws||!p||p.symbol!==symbol||q.ts<p.opened_at||Date.now()-q.ts>15000)return;
+     if(this.lastEvaluatedTrade===p.id&&q.ts<this.lastEvaluatedQuote)return;
      const reason=await this.evaluateExit(p,q);
      if(reason)await deliver(this.env,Date.now());
+     else if(this.lastMarkTrade!==p.id||now-(this.lastMarkAt||0)>=10000){
+      await saveMark(this.env.DB,p.id,q);this.lastMarkTrade=p.id;this.lastMarkAt=now;
+     }
     }).catch(()=>console.error("WS position check failed")));
    }catch{}
   });
@@ -92,10 +99,12 @@ export class Coordinator extends DurableObject{
   if(await closeTrade(this.env.DB,p.id,exit)){this.position=null;this.disconnect();}
  }
  async evaluateExit(p,q){
+  if(this.lastEvaluatedTrade===p.id&&q.ts<this.lastEvaluatedQuote)return null;
   const reason=exitReason(p,q.bid);
-  if(reason){await this.finish(p,q,reason);return reason;}
+  if(reason){await this.finish(p,q,reason);this.lastEvaluatedTrade=p.id;this.lastEvaluatedQuote=q.ts;return reason;}
   const peak=advanceTrail(p,q.bid);
   if(peak&&await updatePeak(this.env.DB,p.id,peak))p.peak_bid=peak;
+  this.lastEvaluatedTrade=p.id;this.lastEvaluatedQuote=q.ts;
   return null;
  }
  async monitor(p){
@@ -108,8 +117,9 @@ export class Coordinator extends DurableObject{
   await this.evaluateExit(p,q);
  }
  async scan(state,now){
-  const env=this.env;
-  if(!isEntryWindow(now)||state.consecutiveLosses||state.session_start_micro<=0||state.session_pnl<=-state.session_start_micro*0.02||state.available_micro<2000000){
+  const env=this.env,control=await controls(env.DB);
+  if(control.paused){await saveScan(env.DB,now,"PAUSED",{reason:"Owner paused new paper entries",candidates:[]});return;}
+  if(!isEntryWindow(now)||state.consecutiveLosses||state.session_start_micro<=0||state.session_pnl<=-state.session_start_micro*control.daily_loss_bps/10000||state.available_micro<2000000){
    await saveScan(env.DB,now,"WAIT",{reason:"Entry closed or risk limit reached",candidates:[]});return;
   }
   this.stage="symbol metadata";
@@ -122,7 +132,7 @@ export class Coordinator extends DurableObject{
   this.stage="candle analysis";
   const results=await Promise.allSettled(markets.map(async market=>{
    const bars=await fetchCandles(market.symbol,Date.now());
-   const ts=Date.now(),s=options(env,state,market);
+   const ts=Date.now(),s=options(env,state,market,control);
    if(s.feeBps>100)return {market,assessment:{symbol:market.symbol,action:"WAIT",score:0,reason:"Fee out of range"}};
    const a=assess({symbol:market.symbol,candles:bars,quote:market.quote,minOrderUsdt:Number(market.rules.minTradeUSDT),quoteVolume24h:market.volume},ts,s,{openPosition:false,sessionRealizedPnl:state.session_pnl/1e6});
    return {market,assessment:a};
@@ -140,17 +150,16 @@ export class Coordinator extends DurableObject{
    const fresh=(await fetchTickers(c.market.symbol)).find(t=>t.symbol===c.market.symbol);
    const entryNow=Date.now(),q=quote(fresh||{},entryNow);
    if(!q||!isEntryWindow(entryNow)||q.ask>c.market.quote.ask*1.001||q.bid<c.market.quote.bid*0.999||((q.ask-q.bid)/((q.ask+q.bid)/2))>0.0025)continue;
-   const s=options(env,state,c.market);
+   const s=options(env,state,c.market,control);
    // Reserve remaining daily risk; never rely on a stale estimate after a price move.
    const a=c.assessment;
    const originalMid=(c.market.quote.ask+c.market.quote.bid)/2,newMid=(q.ask+q.bid)/2;
    if(Math.abs(newMid/originalMid-1)>0.001)continue;
-   const remaining=state.session_start_micro*0.02+Math.min(0,state.session_pnl);
-   const riskBudget=Math.min(state.available_micro*0.01,remaining)/1e6;
+   const budget=riskBudget(state,control);
    const riskFraction=Math.max(a.estimatedLoss||1,0)+0.002;
-   const t=paperEntry({...a,notional:Math.min(a.notional,riskBudget/riskFraction)},q,c.market.rules,s,state.available_micro,entryNow);
+   const t=paperEntry({...a,notional:Math.min(a.notional,budget/riskFraction)},q,c.market.rules,s,state.available_micro,entryNow);
    if(!t)continue;
-   const id=await openTrade(env.DB,t);
+   const id=await openTrade(env.DB,t,control.revision);
    if(id){opened=true;this.position={id,...t};await saveMark(env.DB,id,q);try{await this.connect(t.symbol);}catch{this.disconnect();}break;}
   }
   await saveScan(env.DB,Date.now(),opened?"PAPER_BUY":"WAIT",{reason:opened?"Simulated entry recorded":candidates.length?"No executable qualifying setup":"No eligible market data",candidates:candidates.map(c=>({...c.assessment,price:c.market.quote.ask,volume:c.market.volume,change24h:c.market.momentum})),failed:failures.length,failures,stage:"complete",universeCount:tickers.length,shortlistCount:markets.length});
@@ -192,12 +201,12 @@ export class Coordinator extends DurableObject{
 }
 async function stateResponse(env){
  const now=Date.now(),db=env.DB;
- const [accountState,scan,mark,trades,signals,outbox]=await Promise.all([
+ const [accountState,scan,mark,trades,signals,outbox,control]=await Promise.all([
   ledger(db,now),db.prepare("SELECT * FROM scan_state WHERE id=1").first(),db.prepare("SELECT * FROM monitor_state WHERE id=1").first(),
   db.prepare("SELECT * FROM trades ORDER BY opened_at DESC LIMIT 50").all(),db.prepare("SELECT * FROM signals ORDER BY created_at DESC LIMIT 30").all(),
-  db.prepare("SELECT status,COUNT(*) count FROM notification_outbox GROUP BY status").all()
+  db.prepare("SELECT status,COUNT(*) count FROM notification_outbox GROUP BY status").all(),controls(db)
  ]);
- return json({now,account:accountState,scan:scan?{...scan,payload:JSON.parse(scan.payload)}:null,
+ return json({now,account:accountState,controls:control,valuation:portfolioValue(accountState,mark,now),monitor:{status:!accountState?.open?"IDLE":mark?.trade_id===accountState.open.id&&mark.quote_ts>=accountState.open.opened_at&&now>=mark.quote_ts&&now-mark.quote_ts<=30000?"FRESH":"STALE"},scan:scan?{...scan,payload:JSON.parse(scan.payload)}:null,
  mark:accountState?.open&&mark?.trade_id===accountState.open.id?mark:null,trades:trades.results,signals:signals.results.map(s=>({...s,payload:JSON.parse(s.payload)})),outbox:outbox.results,aiEnabled:!!env.AI_MODEL,telegramConfigured:!!(env.TELEGRAM_TOKEN&&env.TELEGRAM_CHAT_ID)});
 }
 async function explain(env){
@@ -228,6 +237,17 @@ export default{
    const auth=await authResponse(req,env);
    if(auth)return auth;
    if(url.pathname==="/api/state"&&req.method==="GET")return await stateResponse(env);
+   if(url.pathname==="/api/trades"&&req.method==="GET"){const result=await tradeHistory(env.DB,url.searchParams);return json(result,result.error?400:200);}
+   if(url.pathname==="/api/controls"&&req.method==="POST"){
+    if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
+    if(!(req.headers.get("content-type")||"").toLowerCase().startsWith("application/json"))return json({error:"JSON required"},415);
+    if(!req.body)return json({error:"Body required"},400);
+    const reader=req.body.getReader();let size=0;const chunks=[];
+    try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096){await reader.cancel();return json({error:"Body too large"},413);}chunks.push(value);}}finally{reader.releaseLock();}
+    const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+    const stub=env.COORDINATOR.get(env.COORDINATOR.idFromName("single-paper-account"));
+    return await stub.fetch("https://internal/controls",{method:"POST",headers:{"content-type":"application/json"},body:bytes});
+   }
    if((url.pathname==="/api/diagnostics"||url.pathname==="/api/test-telegram")&&req.method==="POST"){
     if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
     const stub=env.COORDINATOR.get(env.COORDINATOR.idFromName("single-paper-account"));
