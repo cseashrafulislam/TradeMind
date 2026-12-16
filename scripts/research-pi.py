@@ -22,24 +22,37 @@ def main():
         report["markets"][market]=entry
         result=run(["node","--experimental-strip-types","scripts/download-pi-history.mjs",market,str(args.days),str(args.budget),str(data)])
         (out/(prefix+"-download.log")).write_text(result.stdout+"\n"+result.stderr,encoding="utf8")
-        if result.returncode:continue
+        if result.returncode:
+            entry["downloadError"]=result.stderr[-2500:].strip() or result.stdout[-1000:].strip() or "Download failed without detail"
+            continue
         datasets=[]
-        entry["candles"]=len(json.loads(data.read_text(encoding="utf8"))["candles"])
+        downloaded=json.loads(data.read_text(encoding="utf8"))
+        entry["candles"]=len(downloaded["candles"])
+        instrument=downloaded["instrument"]
+        entry["instrumentRules"]={k:instrument.get(k) for k in ("minTradeUSDT","minOrderAmount","minOrderQty","quantityMultiplier","quantityPrecision","takerFeeRate") if k in instrument}
         entry["state"]="RESEARCH_FAILED"
         entry["styles"]={}
         for style in ("SCALPING","DAY"):
             target=out/(prefix+"-"+style.lower()+".json")
             result=run(["node","--experimental-strip-types","scripts/demo-research-v2.mjs",str(data),style],target)
             (out/(prefix+"-"+style.lower()+".log")).write_text(result.stderr,encoding="utf8")
-            if result.returncode:break
+            if result.returncode:
+                entry["researchError"]=result.stderr[-2500:].strip() or "Research failed without detail"
+                break
             dataset=json.loads(target.read_text(encoding="utf8"))
-            entry["styles"][style]={"qualifying":dataset["qualifying"],"unfilled":dataset["unfilled"],"observations":len(dataset["rows"])}
+            entry["styles"][style]={"qualifying":dataset["qualifying"],"unfilled":dataset["unfilled"],"observations":len(dataset["rows"]),"rejections":dataset.get("rejections",{})}
             datasets.append(str(target))
         if len(datasets)!=2:continue
         candidate=out/(prefix+"-candidate.mjs")
         result=run([sys.executable,"scripts/train-ensemble.py",*datasets,"--market",prefix,"--out",str(candidate)],out/(prefix+"-validation.json"))
         (out/(prefix+"-training.log")).write_text(result.stderr,encoding="utf8")
         entry["state"]="CANDIDATE_FOR_MANUAL_REVIEW" if result.returncode==0 and candidate.is_file() else "NO_VALIDATED_MODEL" if "NO_VALIDATED_MODEL" in result.stderr else "TRAINING_FAILED"
+        validation=out/(prefix+"-validation.json")
+        try:
+            validated=json.loads(validation.read_text(encoding="utf8"))
+            entry["validation"]={k:{"passed":v.get("passed"),"reason":v.get("reason"),"count":v.get("count"),"policy":v.get("policy")} for k,v in validated.items()}
+        except (OSError,ValueError):
+            entry["trainingError"]=result.stderr[-2500:].strip() or "No validation report"
     report["autoCandidate"]=all(m["state"]=="CANDIDATE_FOR_MANUAL_REVIEW" for m in report["markets"].values())
     (out/"summary.json").write_text(json.dumps(report,indent=2),encoding="utf8")
     print(json.dumps(report,indent=2))

@@ -12,6 +12,11 @@ on:
         required: true
         default: '60'
         type: string
+      upload_artifacts:
+        description: Save full datasets and reports (requires storage quota)
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
 concurrency:
@@ -38,10 +43,26 @@ jobs:
       - run: python -m pip install -r scripts/requirements-research.txt
       - name: Download, backtest and validate PIUSDT
         run: python scripts/research-pi.py --budget="$PI_BUDGET" --days="$PI_DAYS" --out pi-research-results
-      - uses: actions/upload-artifact@v4
+      - name: Publish research summary without artifacts
         if: always()
+        shell: bash
+        run: |
+          if [ -f pi-research-results/summary.json ]; then
+            {
+              echo '### PIUSDT research results'
+              echo '~~~json'
+              cat pi-research-results/summary.json
+              echo '~~~'
+              echo 'Research candidates require manual review; no orders or automatic deployment.'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Research did not produce a summary; inspect the failed step.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && inputs.upload_artifacts }}
+        continue-on-error: true
         with:
           name: pi-research-results
           path: pi-research-results/
-          retention-days: 14
+          retention-days: 1
           if-no-files-found: warn
