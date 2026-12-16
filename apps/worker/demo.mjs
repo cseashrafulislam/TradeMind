@@ -313,8 +313,10 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
   for(const style of styleChoices(s.budget)){
    const interval=style==="DAY"?"5m":"1m",raw=await api("/api/v3/market/candles",{category,symbol:m.symbol,interval,limit:360,type:"MARKET"});
    requireOk(Array.isArray(raw),"DEMO_MARKET_RESPONSE_INVALID");
+   const quotes=await api("/api/v3/market/tickers",{category,symbol:m.symbol});
+   requireOk(Array.isArray(quotes),"DEMO_MARKET_RESPONSE_INVALID");
    const now=clock(),bars=closedCandles(raw,now).filter(b=>b.ts+(style==="DAY"?300000:60000)<=now);
-   const plan=stylePlan(m.ticker,m.instrument,bars,s.budget,snap.available,now,style);
+   const plan=stylePlan(quotes.find(t=>t.symbol===m.symbol),m.instrument,bars,s.budget,snap.available,now,style);
    if(plan.side)candidates.push({plan,bars,instrument:m.instrument});
   }
  }

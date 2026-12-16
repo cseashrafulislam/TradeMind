@@ -15,7 +15,8 @@
     "backtest": "node --experimental-strip-types scripts/backtest.mjs",
     "deploy:cloud": "node scripts/check-cloud-config.mjs && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "demo:research": "node --experimental-strip-types scripts/demo-research.mjs",
-    "demo:research:v2": "node --experimental-strip-types scripts/demo-research-v2.mjs"
+    "demo:research:v2": "node --experimental-strip-types scripts/demo-research-v2.mjs",
+    "demo:download": "node --experimental-strip-types scripts/download-futures-history.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",

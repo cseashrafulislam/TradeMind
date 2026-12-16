@@ -37,47 +37,76 @@ def portable(m,x):
         a=m[name]; z.append(a["base"]+sum(tree(t,x) for t in a["trees"]))
     return 1/(1+np.exp(-np.clip(z,-40,40)))
 
-def flags(p):
-    return (p.min(axis=1)>=.55)&(p.mean(axis=1)>=.60)&(np.ptp(p,axis=1)<=.20)
+POLICIES=("logistic","xgboost","lightgbm","consensus")
+def flags(p,policy):
+    if policy=="consensus":return (p.min(axis=1)>=.55)&(p.mean(axis=1)>=.60)&(np.ptp(p,axis=1)<=.20)
+    return p[:,POLICIES.index(policy)]>=.60
 
-def evaluate(rows,p):
-    selected=flags(p)
-    out={s:{"ensemble":legacy.metrics(rows,selected,s),"baseline":legacy.metrics(rows,[True]*len(rows),s)} for s in ("base","stress")}
-    out["models"]={name:{s:legacy.metrics(rows,p[:,j]>=.60,s) for s in ("base","stress")} for j,name in enumerate(("logistic","xgboost","lightgbm"))}
+def evaluate(rows,selected):
+    out={}
+    for scenario in ("base","stress"):
+        m=legacy.metrics(rows,selected,scenario)
+        # Penalize abstention and stress nonfills through per-opportunity return.
+        m["netPerOpportunity"]=m["netPnlUsdt"]/len(rows)
+        out[scenario]={"model":m,"baseline":legacy.metrics(rows,[True]*len(rows),scenario)}
     return out
 
-def passes(result):
+def passes(result,min_trades=30):
     for scenario in ("base","stress"):
-        a=result[scenario]["ensemble"]; b=result[scenario]["baseline"]
-        if a["trades"]<30 or a["netPnlUsdt"]<=0 or a["expectancyUsdt"] is None or a["expectancyUsdt"]<=max(0,b["expectancyUsdt"] or 0) or a["profitFactor"] is None or a["profitFactor"]<1.2 or a["closedPnlDrawdownUsdt"]>b["closedPnlDrawdownUsdt"]: return False
+        a=result[scenario]["model"]; b=result[scenario]["baseline"]
+        if a["trades"]<min_trades or a["netPnlUsdt"]<=max(0,b["netPnlUsdt"]) or a["expectancyUsdt"] is None or a["expectancyUsdt"]<=max(0,b["expectancyUsdt"] or 0) or a["profitFactor"] is None or a["profitFactor"]<1.2 or a["closedPnlDrawdownUsdt"]>b["closedPnlDrawdownUsdt"] or a["unfilled"]>a["trades"]*.25:return False
     return True
 
-def fit(rows):
-    rows=sorted(rows,key=lambda r:(r["ts"],r["symbol"]))
-    kept=[]; end=-1
-    for r in rows:
-        if r["ts"]>=end: kept.append(r);end=r["labelEnd"]
-    rows=kept;n=len(rows)
-    if n<600: return {"passed":False,"reason":"NEED_600_NONOVERLAPPING_OBSERVATIONS","count":n}
-    c1=n*60//100;c2=n*80//100
-    train=[r for r in rows[:c1] if r["labelEnd"]<rows[c1]["ts"]]
-    valid=[r for r in rows[c1:c2] if r["labelEnd"]<rows[c2]["ts"]];test=rows[c2:]
-    def xy(rs):return np.array([vector(r["features"]) for r in rs],dtype=np.float64),np.array([int(r["base"]["netPnl"]>0) for r in rs])
-    x,y=xy(train)
-    if min(sum(y),len(y)-sum(y))<50:return {"passed":False,"reason":"INSUFFICIENT_CLASSES"}
+def xy(rs):
+    return np.array([vector(r["features"]) for r in rs],dtype=np.float64),np.array([int(r["base"]["netPnl"]>0) for r in rs])
+
+def fit_models(rows):
+    x,y=xy(rows)
+    if len(rows)<150 or min(sum(y),len(y)-sum(y))<30:return None
     scale=StandardScaler().fit(x);lr=LogisticRegression(C=.5,max_iter=1000).fit(scale.transform(x),y)
     xgb=XGBClassifier(n_estimators=80,max_depth=3,learning_rate=.05,min_child_weight=15,reg_lambda=3,base_score=.5,objective="binary:logistic",n_jobs=2,random_state=42).fit(x,y)
     lgb=LGBMClassifier(n_estimators=80,max_depth=3,num_leaves=7,min_child_samples=30,learning_rate=.05,reg_lambda=3,verbosity=-1,n_jobs=2,random_state=42).fit(x,y)
     w=lr.coef_[0]/scale.scale_
     models={"logistic":{"w":w.tolist(),"b":float(lr.intercept_[0]-np.dot(w,scale.mean_))},"xgboost":{"base":0,"trees":[xgb_tree(json.loads(t)) for t in xgb.get_booster().get_dump(dump_format="json")]},"lightgbm":{"base":0,"trees":[lgb_tree(t["tree_structure"]) for t in lgb.booster_.dump_model()["tree_info"]]}}
-    report={}
-    for name,rs in (("validation",valid),("holdout",test)):
+    def predict(rs):
         xx,_=xy(rs);p=np.column_stack((lr.predict_proba(scale.transform(xx))[:,1],xgb.predict_proba(xx)[:,1],lgb.predict_proba(xx)[:,1]))
         pp=np.array([portable(models,row) for row in xx])
-        if not np.allclose(p,pp,rtol=0,atol=2e-5) or not np.array_equal(flags(p),flags(pp)):raise ValueError("portable prediction parity failed")
-        report[name]=evaluate(rs,p)
-    ok=all(passes(v) for v in report.values())
-    return {"passed":ok,"count":n,"dataEnd":rows[-1]["labelEnd"],"report":report,**({"models":models} if ok else {})}
+        if not np.allclose(p,pp,rtol=0,atol=2e-5) or any(not np.array_equal(flags(p,k),flags(pp,k)) for k in POLICIES):raise ValueError("portable prediction parity failed")
+        return p
+    return models,predict
+
+def fit(rows):
+    rows=sorted(rows,key=lambda r:(r["ts"],r["symbol"]))
+    kept=[]; end=-1
+    for r in rows:
+        if r["ts"]>=end:kept.append(r);end=r["labelEnd"]
+    rows=kept;n=len(rows)
+    if n<600:return {"passed":False,"reason":"NEED_600_NONOVERLAPPING_OBSERVATIONS","count":n}
+    cutoff=n*80//100
+    oof_rows=[];oof_p=[];folds=[]
+    # Expanding train windows: 35→50%, 50→65%, 65→80%.
+    # Last 20% never participates in model/policy selection.
+    for lo,hi in ((35,50),(50,65),(65,80)):
+        a=n*lo//100;b=n*hi//100
+        train=[r for r in rows[:a] if r["labelEnd"]<rows[a]["ts"]]
+        valid=[r for r in rows[a:b] if r["labelEnd"]<rows[b]["ts"]]
+        fitted=fit_models(train)
+        if fitted is None or not valid:return {"passed":False,"reason":"INSUFFICIENT_WALK_FORWARD_DATA"}
+        p=fitted[1](valid);oof_rows.extend(valid);oof_p.extend(p)
+        folds.append({k:evaluate(valid,flags(p,k)) for k in POLICIES})
+    p=np.array(oof_p)
+    comparison={k:evaluate(oof_rows,flags(p,k)) for k in POLICIES}
+    # No model may depend on a single lucky fold. Stress P&L is the primary rank.
+    eligible=[k for k in POLICIES if passes(comparison[k]) and all(f[k]["stress"]["model"]["trades"]>=5 and f[k]["stress"]["model"]["netPnlUsdt"]>0 for f in folds)]
+    if not eligible:return {"passed":False,"reason":"NO_WALK_FORWARD_CHAMPION","count":n,"comparison":comparison,"folds":folds}
+    champion=max(eligible,key=lambda k:(comparison[k]["stress"]["model"]["netPerOpportunity"],comparison[k]["base"]["model"]["netPerOpportunity"],-POLICIES.index(k)))
+    train=[r for r in rows[:cutoff] if r["labelEnd"]<rows[cutoff]["ts"]];holdout=rows[cutoff:]
+    fitted=fit_models(train)
+    if fitted is None:return {"passed":False,"reason":"INSUFFICIENT_FINAL_TRAINING_DATA"}
+    models,predict=fitted;result=evaluate(holdout,flags(predict(holdout),champion))
+    ok=passes(result)
+    # Do not try a second champion on this holdout.
+    return {"passed":ok,"count":n,"dataEnd":rows[-1]["labelEnd"],"policy":champion,"symbols":sorted(set(r["symbol"] for r in train)&set(r["symbol"] for r in holdout)),"comparison":comparison,"folds":folds,"holdout":result,**({"models":models if champion=="consensus" else {champion:models[champion]}} if ok else {})}
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("datasets",nargs="+");p.add_argument("--out",required=True,help="new candidate JS file");args=p.parse_args()
@@ -97,7 +126,7 @@ def main():
     report={k:{a:b for a,b in v.items() if a!="models"} for k,v in styles.items()}
     print(json.dumps(report,indent=2,allow_nan=False))
     if not any(v["passed"] for v in styles.values()):sys.exit("NO_VALIDATED_MODEL")
-    candidate={"schema":SCHEMA,"status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"budget":budgets.pop(),"datasetHashes":hashes,"styles":styles}
+    candidate={"schema":SCHEMA,"selection":"walk-forward-v1","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"budget":budgets.pop(),"datasetHashes":hashes,"styles":styles}
     out=pathlib.Path(args.out)
     if out.resolve()==(pathlib.Path(__file__).resolve().parents[1]/"apps/worker/demo-models.mjs").resolve():sys.exit("Review candidate before manual deployment")
     with out.open("x",encoding="utf8") as fh:fh.write("export default "+json.dumps(candidate,allow_nan=False,separators=(",",":"))+";\n")

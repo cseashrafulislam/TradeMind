@@ -13,11 +13,14 @@ function tree(n,x,depth=0){
  if(!Number.isInteger(n.f)||n.f<0||n.f>=x.length||!finite(n.t)||!["lt","lte"].includes(n.op))throw Error("invalid split");
  return tree((n.op==="lt"?Math.fround(x[n.f])<Math.fround(n.t):x[n.f]<=n.t)?n.left:n.right,x,depth+1);
 }
-export function modelScores(models,x){
- const m=models?.logistic;
- if(!m||!Array.isArray(m.w)||m.w.length!==x.length||!m.w.every(finite)||!finite(m.b))throw Error("invalid logistic");
- const scores={logistic:sigmoid(m.b+m.w.reduce((a,w,i)=>a+w*x[i],0))};
- for(const name of ["xgboost","lightgbm"]){
+export function modelScores(models,x,policy="consensus"){
+ const scores={};
+ if(policy==="consensus"||policy==="logistic"){
+  const m=models?.logistic;
+  if(!m||!Array.isArray(m.w)||m.w.length!==x.length||!m.w.every(finite)||!finite(m.b))throw Error("invalid logistic");
+  scores.logistic=sigmoid(m.b+m.w.reduce((a,w,i)=>a+w*x[i],0));
+ }
+ for(const name of ["xgboost","lightgbm"].filter(n=>policy==="consensus"||policy===n)){
   const b=models[name];if(!b||!finite(b.base)||!Array.isArray(b.trees)||!b.trees.length||b.trees.length>200)throw Error("invalid boosted model");
   scores[name]=sigmoid(b.trees.reduce((a,n)=>a+tree(n,x),b.base));
  }
@@ -25,17 +28,19 @@ export function modelScores(models,x){
 }
 export function ensembleStatus(a=artifact,now=Date.now()){
  if(!a)return {state:"UNTRAINED",styles:[]};
- if(a.schema!==schema||a.status!=="VALIDATED_RESEARCH_CANDIDATE"||!Number.isSafeInteger(a.dataEnd)||a.dataEnd>now||now-a.dataEnd>90*86400000||!finite(a.budget)||a.budget<1||a.budget>100||!a.styles)return {state:"INVALID_OR_STALE",styles:[]};
- const styles=["SCALPING","DAY"].filter(k=>a.styles[k]?.passed===true);
- return {state:styles.length?"CANDIDATE":"UNVALIDATED",styles,dataEnd:a.dataEnd,budget:a.budget};
+ if(a.schema!==schema||a.selection!=="walk-forward-v1"||a.status!=="VALIDATED_RESEARCH_CANDIDATE"||!Number.isSafeInteger(a.dataEnd)||a.dataEnd>now||now-a.dataEnd>90*86400000||!finite(a.budget)||a.budget<1||a.budget>100||!a.styles)return {state:"INVALID_OR_STALE",styles:[]};
+ const styles=["SCALPING","DAY"].filter(k=>a.styles[k]?.passed===true&&["logistic","xgboost","lightgbm","consensus"].includes(a.styles[k].policy)&&Array.isArray(a.styles[k].symbols)&&a.styles[k].symbols.length>0);
+ return {state:styles.length?"CANDIDATE":"UNVALIDATED",styles,dataEnd:a.dataEnd,budget:a.budget,policies:Object.fromEntries(styles.map(k=>[k,a.styles[k].policy]))};
 }
 export function ensembleReview(f,a=artifact,now=Date.now(),budget=null){
  const status=ensembleStatus(a,now),x=modelVector(f);
  if(!x||!status.styles.includes(f?.style))return {decision:"WAIT",reason:status.state==="CANDIDATE"?"STYLE_UNVALIDATED":status.state};
  if(budget===null||Number(budget)!==a.budget)return {decision:"WAIT",reason:"BUDGET_NOT_VALIDATED"};
+ const candidate=a.styles[f.style],policy=candidate.policy;
+ if(!candidate.symbols.includes(f.symbol))return {decision:"WAIT",reason:"SYMBOL_NOT_VALIDATED"};
  try{
-  const scores=modelScores(a.styles[f.style].models,x),values=Object.values(scores),mean=values.reduce((a,b)=>a+b,0)/values.length;
-  const approved=values.every(v=>v>=.55)&&mean>=.60&&Math.max(...values)-Math.min(...values)<=.20;
-  return {decision:approved?"APPROVE":"WAIT",reason:approved?"CONSENSUS":"LOW_OR_DISAGREEING_SCORES",scores,mean};
+  const scores=modelScores(candidate.models,x,policy),values=Object.values(scores),mean=values.reduce((a,b)=>a+b,0)/values.length;
+  const approved=policy==="consensus"?values.every(v=>v>=.55)&&mean>=.60&&Math.max(...values)-Math.min(...values)<=.20:mean>=.60;
+  return {decision:approved?"APPROVE":"WAIT",reason:approved?"VALIDATED_POLICY":"LOW_OR_DISAGREEING_SCORES",policy,scores,mean};
  }catch{return {decision:"WAIT",reason:"MODEL_INVALID"};}
 }
