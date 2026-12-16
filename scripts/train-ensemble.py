@@ -126,7 +126,7 @@ def main():
     report={k:{a:b for a,b in v.items() if a!="models"} for k,v in styles.items()}
     print(json.dumps(report,indent=2,allow_nan=False))
     if not any(v["passed"] for v in styles.values()):sys.exit("NO_VALIDATED_MODEL")
-    candidate={"schema":SCHEMA,"selection":"walk-forward-v1","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"budget":budgets.pop(),"datasetHashes":hashes,"styles":styles}
+    candidate={"schema":SCHEMA,"selection":"walk-forward-cost-v2","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"budget":budgets.pop(),"datasetHashes":hashes,"styles":styles}
     out=pathlib.Path(args.out)
     if out.resolve()==(pathlib.Path(__file__).resolve().parents[1]/"apps/worker/demo-models.mjs").resolve():sys.exit("Review candidate before manual deployment")
     with out.open("x",encoding="utf8") as fh:fh.write("export default "+json.dumps(candidate,allow_nan=False,separators=(",",":"))+";\n")

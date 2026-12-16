@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import {profitProjection} from "./demo-profit.mjs";
 import {ema,rsi,atr,aggregateClosed,isEntryWindow} from "../../packages/strategy/src/index.ts";
 const D=x=>new Decimal(x),cat="USDT-FUTURES";
 const pos=x=>x!==null&&x!==undefined&&x!==""&&Number.isFinite(Number(x))&&Number(x)>0;
@@ -53,12 +54,11 @@ export function stylePlan(t,i,bars,budget,available,now,style){
  const distance=Decimal.max(D(vol).times(style==="DAY"?2.5:1.5),price.times(style==="DAY"?".005":".003"));
  const stop=round(long?price.minus(distance):price.plus(distance),i.priceMultiplier,!long),target=round(long?price.plus(distance.times(3)):price.minus(distance.times(3)),i.priceMultiplier,long);
  if(!stop.gt(0)||!target.gt(0)||(long?stop.gte(q.bid)||target.lte(q.ask):stop.lte(q.ask)||target.gte(q.bid)))return wait("Invalid protective prices");
- const costs=price.times(fee.times(2).plus(".002").plus(q.spread).plus(Math.abs(Number(t.fundingRate))));
- const loss=price.minus(stop).abs().plus(costs),reward=target.minus(price).abs().minus(costs);
- if(reward.lt(loss.times(2)))return wait("Net reward below risk threshold");
+ const economics=profitProjection(price,stop,target,fee,q.spread,t.fundingRate),{loss,reward}=economics.base;
+ if(!economics.eligible)return wait("Net reward or stressed reward below risk threshold");
  const qty=round(Decimal.min(cap.div(price.times(D(1).plus(fee.times(2)).plus(".02"))),cap.times(".01").div(loss),D(i.maxOrderQty),D(i.maxMarketOrderQty),D(q.depth).div(price).div(2)),i.quantityMultiplier);
  if(qty.lt(i.minOrderQty)||qty.times(Decimal.min(price,stop)).lt(i.minOrderAmount))return wait("Risk-sized order below minimum");
- return {symbol:i.symbol,side:long?"buy":"sell",style,qty:qty.toFixed(),price:price.toFixed(),stopLoss:stop.toFixed(),takeProfit:target.toFixed(),score:reward.div(loss).toNumber(),features:{symbol:i.symbol,style,proposedSide:long?"LONG":"SHORT",timeframes:frames,emaSlopes:slopes,rsi:strength,atrPct:vol/price.toNumber()*100,spreadPct:q.spread*100,fundingRate:Number(t.fundingRate),netRewardRisk:reward.div(loss).toNumber()},reason:style+" setup"};
+ return {symbol:i.symbol,side:long?"buy":"sell",style,qty:qty.toFixed(),price:price.toFixed(),stopLoss:stop.toFixed(),takeProfit:target.toFixed(),score:reward.div(loss).toNumber(),economics:{estimatedCost:economics.base.cost.times(qty).toFixed(),netTarget:reward.times(qty).toFixed(),maxModeledLoss:loss.times(qty).toFixed(),stressNetTarget:economics.stress.reward.times(qty).toFixed(),stressRR:economics.stress.reward.div(economics.stress.loss).toNumber(),costShare:economics.base.cost.div(economics.base.gross).toNumber()},features:{symbol:i.symbol,style,proposedSide:long?"LONG":"SHORT",timeframes:frames,emaSlopes:slopes,rsi:strength,atrPct:vol/price.toNumber()*100,spreadPct:q.spread*100,fundingRate:Number(t.fundingRate),netRewardRisk:reward.div(loss).toNumber()},reason:style+" setup"};
 }
 export function styleChoices(budget){return D(budget).gte(5)?["SCALPING","DAY"]:["SCALPING"];}
 export function closeDeadline(style,confirmedAt){

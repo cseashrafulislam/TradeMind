@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {ensembleStatus,ensembleReview,modelVector,modelScores} from "../apps/worker/demo-ensemble.mjs";
 const now=Date.UTC(2026,0,2),features={symbol:"ETHUSDT",style:"SCALPING",proposedSide:"LONG",emaSlopes:[.01,.02,.03],rsi:60,atrPct:.5,spreadPct:.1,fundingRate:0,netRewardRisk:2.5};
 const models={logistic:{b:1,w:Array(9).fill(0)},xgboost:{base:0,trees:[{leaf:1}]},lightgbm:{base:0,trees:[{leaf:1}]}};
-const artifact={schema:"tm-futures-features-v2",selection:"walk-forward-v1",status:"VALIDATED_RESEARCH_CANDIDATE",dataEnd:now,budget:1,styles:{SCALPING:{passed:true,policy:"consensus",symbols:["ETHUSDT"],models}}};
+const artifact={schema:"tm-futures-features-v2",selection:"walk-forward-cost-v2",status:"VALIDATED_RESEARCH_CANDIDATE",dataEnd:now,budget:1,styles:{SCALPING:{passed:true,policy:"consensus",symbols:["ETHUSDT"],models}}};
 test("untrained, stale, different style and malformed features fail closed",()=>{
  assert.equal(ensembleStatus().state,"UNTRAINED");
  assert.equal(ensembleReview(features,null,now).decision,"WAIT");

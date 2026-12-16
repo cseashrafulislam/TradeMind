@@ -28,7 +28,7 @@ export function modelScores(models,x,policy="consensus"){
 }
 export function ensembleStatus(a=artifact,now=Date.now()){
  if(!a)return {state:"UNTRAINED",styles:[]};
- if(a.schema!==schema||a.selection!=="walk-forward-v1"||a.status!=="VALIDATED_RESEARCH_CANDIDATE"||!Number.isSafeInteger(a.dataEnd)||a.dataEnd>now||now-a.dataEnd>90*86400000||!finite(a.budget)||a.budget<1||a.budget>100||!a.styles)return {state:"INVALID_OR_STALE",styles:[]};
+ if(a.schema!==schema||a.selection!=="walk-forward-cost-v2"||a.status!=="VALIDATED_RESEARCH_CANDIDATE"||!Number.isSafeInteger(a.dataEnd)||a.dataEnd>now||now-a.dataEnd>90*86400000||!finite(a.budget)||a.budget<1||a.budget>100||!a.styles)return {state:"INVALID_OR_STALE",styles:[]};
  const styles=["SCALPING","DAY"].filter(k=>a.styles[k]?.passed===true&&["logistic","xgboost","lightgbm","consensus"].includes(a.styles[k].policy)&&Array.isArray(a.styles[k].symbols)&&a.styles[k].symbols.length>0);
  return {state:styles.length?"CANDIDATE":"UNVALIDATED",styles,dataEnd:a.dataEnd,budget:a.budget,policies:Object.fromEntries(styles.map(k=>[k,a.styles[k].policy]))};
 }
