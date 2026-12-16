@@ -49,10 +49,12 @@ const save=async(storage,s,patch)=>{Object.assign(s,patch,{updatedAt:Date.now()}
 const fingerprint=async env=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(env.BITGET_DEMO_KEY)))).map(x=>x.toString(16).padStart(2,"0")).join("");
 const listNames={positions:"POSITIONS",orders:"OPEN_ORDERS",strategies:"STRATEGY_ORDERS"};
 // Accept explicit arrays, either bare or in the documented list wrapper.
-// Never interpret absent/null/malformed data as proof of a flat account.
+// The observed demo current-position response uses the explicit {list:null} empty sentinel.
+// Only this exact shape is normalized; missing data and other endpoints remain fail closed.
 export function demoList(x,kind){
  const name=listNames[kind];requireOk(!!name,"DEMO_UNKNOWN_LIST_TYPE");
- const rows=Array.isArray(x)?x:Array.isArray(x?.list)?x.list:null;
+ const emptyDemoPosition=kind==="positions"&&x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===1&&Object.hasOwn(x,"list")&&x.list===null;
+ const rows=emptyDemoPosition?[]:Array.isArray(x)?x:Array.isArray(x?.list)?x.list:null;
  const shape=x===null?"NULL_DATA":x===undefined?"MISSING_DATA":x?.list===null?"NULL_LIST":typeof x==="object"?"UNKNOWN_OBJECT":"INVALID_TYPE";
  requireOk(rows!==null,"DEMO_"+name+"_"+shape);
  requireOk(rows.every(p=>p!==null&&typeof p==="object"&&!Array.isArray(p)),"DEMO_"+name+"_INVALID_ROW");

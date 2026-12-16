@@ -80,12 +80,14 @@ test("read-only demo diagnostics stop on first rejected settings request",async(
  assert.deepEqual(calls,["/api/v3/account/settings","/api/v3/account/assets","/api/v3/position/current-position","/api/v3/trade/unfilled-orders","/api/v3/trade/unfilled-strategy-orders"]);assert.ok(passed.checks.every(c=>c.ok));
 });
 
-test("demo list accepts explicit array and wrapped list but never guesses null is empty",()=>{
+test("only the exact demo position null-list sentinel is accepted",()=>{
  for(const kind of ["positions","orders","strategies"]){
   assert.deepEqual(demoList([],kind),[]);
   assert.deepEqual(demoList({list:[]},kind),[]);
   assert.deepEqual(demoList({list:[{symbol:"BTCUSDT"}]},kind),[{symbol:"BTCUSDT"}]);
-  for(const value of [null,undefined,{}, {list:null},{list:""}, {list:[null]}, {list:[],cursor:"next"}])assert.throws(()=>demoList(value,kind),/DEMO_/);
+  for(const value of [null,undefined,{}, {list:""}, {list:[null]}, {list:[],cursor:"next"},{list:null,cursor:"next"}])assert.throws(()=>demoList(value,kind),/DEMO_/);
+  if(kind==="positions")assert.deepEqual(demoList({list:null},kind),[]);
+  else assert.throws(()=>demoList({list:null},kind),/DEMO_/);
  }
 });
 test("demo can arm for explicit bare empty lists, but not ambiguous lists",async()=>{
@@ -96,4 +98,16 @@ test("demo can arm for explicit bare empty lists, but not ambiguous lists",async
  assert.equal(blocked.error,"DEMO_OPEN_ORDERS_NULL_LIST");
  const diagnostic=await demoConnectionTest(env,invalid);
  assert.equal(diagnostic.checks.find(c=>c.name==="Pending orders").detail,"DEMO_OPEN_ORDERS_NULL_LIST");
+});
+
+test("observed empty demo positions response passes preflight without ignoring pending orders",async()=>{
+ const empty=path=>path.endsWith("current-position")?{list:null}:snap(path);
+ const st=storage();
+ const result=await demoControl(env,st,{action:"start",budget:"1",confirm:"DEMO_ONLY"},empty);
+ assert.equal(result.enabled,true);assert.equal(result.status,"ARMED");
+ assert.ok((await demoConnectionTest(env,empty)).checks.every(c=>c.ok));
+ const pending=path=>path.endsWith("unfilled-orders")?{list:[{symbol:"BTCUSDT"}]}:empty(path);
+ assert.equal((await demoControl(env,storage(),{action:"start",budget:"1",confirm:"DEMO_ONLY"},pending)).error,"DEMO_ACCOUNT_MUST_BE_FLAT");
+ const malformed=path=>path.endsWith("current-position")?{}:empty(path);
+ assert.equal((await demoControl(env,storage(),{action:"start",budget:"1",confirm:"DEMO_ONLY"},malformed)).error,"DEMO_POSITIONS_UNKNOWN_OBJECT");
 });
