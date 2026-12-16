@@ -21,6 +21,7 @@ export interface Settings {
   maxRiskPct: number;
   dailyLossPct: number;
   minRewardRisk: number;
+  entryEndMinute?: number; // private assistant may extend to 02:00
 }
 export const defaults: Settings = {
   capital: 10, feeBps: 10, slippageBps: 10,
@@ -29,11 +30,11 @@ export const defaults: Settings = {
 };
 export const strategyVersion = "experimental-v0.2";
 const finitePositive = (v: number) => Number.isFinite(v) && v > 0;
-export function isEntryWindow(now: number): boolean {
+export function isEntryWindow(now: number, endMinute = 90): boolean {
   if (!Number.isFinite(now)) return false;
   const d = new Date(now + 6 * 3_600_000); // Asia/Dhaka UTC+06:00
   const minutes = d.getUTCHours() * 60 + d.getUTCMinutes();
-  return minutes >= 600 || minutes < 90; // 10:00 to 01:30
+  return minutes >= 600 || minutes < endMinute; // Dhaka; legacy default 01:30
 }
 export function ema(values: readonly number[], period: number): number {
   if (!Number.isInteger(period) || period < 1 || values.length < period || values.some(v => !Number.isFinite(v)))
@@ -113,7 +114,7 @@ export interface Assessment {
 }
 export function assess(c: Candidate, now: number, s: Settings, state: {openPosition: boolean; sessionRealizedPnl: number}): Assessment {
   const wait = (reason: string, score = 0): Assessment => ({symbol:c.symbol,action:"WAIT",score,reason});
-  if (!isEntryWindow(now)) return wait("Outside entry window");
+  if (!isEntryWindow(now,s.entryEndMinute ?? 90)) return wait("Outside entry window");
   if (!finitePositive(s.capital) || s.capital < 2 || s.capital > 200 ||
       ![s.feeBps,s.slippageBps,s.minVolume24h,s.maxSpreadBps].every(x => Number.isFinite(x) && x>=0) ||
       s.feeBps>=10_000 || s.slippageBps>=10_000 ||

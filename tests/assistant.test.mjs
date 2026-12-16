@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import Decimal from "decimal.js";
 import {DatabaseSync} from "node:sqlite";
 import fs from "node:fs";
-import {decimal,plan,mark,change,state} from "../apps/worker/assistant.mjs";
+import {decimal,plan,mark,change,state,manualWindow,capacity,remainingRisk,allocateSetups} from "../apps/worker/assistant.mjs";
 test("manual decimal plan includes fees and validates input",()=>{
  assert.equal(decimal("1e2"),null);assert.equal(decimal("0"),null);assert.equal(decimal("0",true).toFixed(),"0");
  const p=plan(new Decimal(10),new Decimal(1),new Decimal(".01"),10,null);
@@ -26,4 +26,21 @@ test("actual buy/sell retry safety and daily realized result",async()=>{
  const sale={action:"sell",id,price:"11",fee:"0.01"};assert.ok((await change(adapter,sale,now+1)).ok);assert.ok((await change(adapter,sale,now+2)).ok);
  assert.equal((await change(adapter,{...sale,price:"12"},now+2)).status,409);
  const v=await state({DB:adapter},new URLSearchParams(),now+3);assert.equal(v.dailyNet,"0.98");assert.equal(v.positions.length,0);assert.equal(v.history.length,1);db.close();
+});
+
+test("manual session closes at 02:00 Dhaka without changing legacy hours",()=>{
+ assert.equal(manualWindow(Date.parse("2026-12-13T03:59:00Z")),false);
+ assert.equal(manualWindow(Date.parse("2026-12-13T04:00:00Z")),true);
+ assert.equal(manualWindow(Date.parse("2026-12-13T19:59:00Z")),true);
+ assert.equal(manualWindow(Date.parse("2026-12-13T20:00:00Z")),false);
+});
+test("three suggestions share capital and loss budget; sale releases capacity",()=>{
+ const rows=["BTCUSDT","ETHUSDT","SOLUSDT"].map(symbol=>({symbol,action:"BUY_SETUP",entryHigh:1,stopBid:.99,minimum:1,precision:4,feeBps:10,notional:10,worstLoss:.015}));
+ const out=allocateSetups(rows,new Decimal(10),new Decimal(".2"),3).filter(a=>a.action==="BUY_SETUP");
+ assert.equal(out.length,3);assert.ok(out.reduce((n,a)=>n+a.notional,0)<=10);assert.ok(out.reduce((n,a)=>n+a.notional*a.worstLoss,0)<=.2);
+ const p={entry_price:"3",quantity:"1",entry_fee:"0.003",stop_bid:"2.97",fee_bps:10};
+ assert.equal(capacity({capital:"10"},[p],0).toFixed(),"6.997");
+ assert.equal(capacity({capital:"10"},[],0).toFixed(),"10");
+ assert.equal(capacity({capital:"10"},[],"-.1").toFixed(),"9.9");
+ assert.ok(remainingRisk({capital:"10"},[p],0).lt(".2"));
 });
