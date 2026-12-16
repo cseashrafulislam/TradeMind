@@ -9,6 +9,8 @@ from importlib.util import spec_from_file_location, module_from_spec
 spec=spec_from_file_location("legacy_metrics", pathlib.Path(__file__).with_name("train-demo-ml.py"))
 legacy=module_from_spec(spec); spec.loader.exec_module(legacy)
 SCHEMA="tm-futures-features-v2"
+replay_spec=spec_from_file_location("signal_replay",pathlib.Path(__file__).with_name("signal-replay.py"))
+replay=module_from_spec(replay_spec);replay_spec.loader.exec_module(replay)
 
 def vector(f):
     if f["proposedSide"] not in ("LONG","SHORT") or f["style"] not in ("SCALPING","DAY") or len(f["emaSlopes"])!=3: raise ValueError("invalid feature schema")
@@ -42,13 +44,14 @@ def flags(p,policy):
     if policy=="consensus":return (p.min(axis=1)>=.55)&(p.mean(axis=1)>=.60)&(np.ptp(p,axis=1)<=.20)
     return p[:,POLICIES.index(policy)]>=.60
 
-def evaluate(rows,selected):
+def evaluate(rows,selected,risk_replay=False):
     out={}
+    score=replay.evaluate_attempts if risk_replay else legacy.metrics
     for scenario in ("base","stress"):
-        m=legacy.metrics(rows,selected,scenario)
+        m=score(rows,selected,scenario)
         # Penalize abstention and stress nonfills through per-opportunity return.
         m["netPerOpportunity"]=m["netPnlUsdt"]/len(rows)
-        out[scenario]={"model":m,"baseline":legacy.metrics(rows,[True]*len(rows),scenario)}
+        out[scenario]={"model":m,"baseline":score(rows,[True]*len(rows),scenario)}
     return out
 
 def passes(result,min_trades=30):
@@ -58,7 +61,7 @@ def passes(result,min_trades=30):
     return True
 
 def xy(rs):
-    return np.array([vector(r["features"]) for r in rs],dtype=np.float64),np.array([int(r["base"]["netPnl"]>0) for r in rs])
+    return np.array([vector(r["features"]) for r in rs],dtype=np.float64),np.array([int(r["base"] is not None and r["base"]["netPnl"]>0) for r in rs])
 
 def fit_models(rows):
     x,y=xy(rows)
@@ -99,10 +102,10 @@ def fit(rows,adaptive=False):
             fitted=fit_models(train)
             if fitted is None or not valid:valid_history=False;break
             p=fitted[1](valid);oof_rows.extend(valid);oof_p.extend(p)
-            folds.append({k:evaluate(valid,flags(p,k)) for k in POLICIES})
+            folds.append({k:evaluate(valid,flags(p,k),adaptive) for k in POLICIES})
         if not valid_history:continue
         p=np.array(oof_p)
-        comparison={k:evaluate(oof_rows,flags(p,k)) for k in POLICIES}
+        comparison={k:evaluate(oof_rows,flags(p,k),adaptive) for k in POLICIES}
         comparisons[history]=comparison;fold_results[history]=folds
         eligible.extend((history,k) for k in POLICIES if passes(comparison[k]) and all(f[k]["stress"]["model"]["trades"]>=5 and f[k]["stress"]["model"]["netPnlUsdt"]>0 for f in folds))
     if not eligible:return {"passed":False,"reason":"NO_WALK_FORWARD_CHAMPION" if comparisons else "INSUFFICIENT_WALK_FORWARD_DATA","count":n,"comparison":comparisons,"folds":fold_results}
@@ -113,7 +116,7 @@ def fit(rows,adaptive=False):
     train=training(rows[:cutoff],histories[history],rows[cutoff]["ts"]);holdout=rows[cutoff:]
     fitted=fit_models(train)
     if fitted is None:return {"passed":False,"reason":"INSUFFICIENT_FINAL_TRAINING_DATA"}
-    models,predict=fitted;result=evaluate(holdout,flags(predict(holdout),champion))
+    models,predict=fitted;result=evaluate(holdout,flags(predict(holdout),champion),adaptive)
     ok=passes(result)
     # Never retry a different history/model policy against the holdout.
     return {"passed":ok,"count":n,"dataEnd":rows[-1]["labelEnd"],"policy":champion,"historyPolicy":history,"trainingObservations":len(train),"trainingStart":train[0]["ts"],"symbols":sorted(set(r["symbol"] for r in train)&set(r["symbol"] for r in holdout)),"comparison":comparisons,"folds":fold_results,"holdout":result,**({"models":models if champion=="consensus" else {champion:models[champion]}} if ok else {})}
@@ -127,7 +130,7 @@ def main():
         if data.get("version")!=schema or data.get("style") not in groups:raise ValueError("incompatible research dataset")
         hashes.append(hashlib.sha256(raw).hexdigest())
         if args.signal:
-            if data.get("trainingScope")!="MARKET_SIGNAL" or data.get("returnBasis")!="ENTRY_NOTIONAL" or "budget" in data:raise ValueError("signal mode requires normalized market-signal dataset")
+            if data.get("trainingScope")!="MARKET_SIGNAL" or data.get("returnBasis")!="ENTRY_NOTIONAL" or data.get("evaluation")!="ALL_ATTEMPTS_RISK_REPLAY_V1" or "budget" in data:raise ValueError("signal mode requires normalized market-signal dataset")
         else:
             if "trainingScope" in data:raise ValueError("legacy mode cannot mix signal datasets")
             budgets.add(float(data["budget"]))
@@ -136,7 +139,7 @@ def main():
             if row["style"]!=data["style"] or row["symbol"]!=data["symbol"] or row["features"]["style"]!=row["style"] or row["features"]["symbol"]!=row["symbol"] or not isinstance(row["ts"],int) or not isinstance(row["labelEnd"],int) or row["labelEnd"]<=row["ts"]:raise ValueError("invalid row")
             for s in ("base","stress"):
                 v=row[s]
-                if v is not None and not math.isfinite(v["netPnl"]):raise ValueError("invalid P&L")
+                if v is not None and (not math.isfinite(v["netPnl"]) or (args.signal and (not isinstance(v.get("end"),int) or not row["ts"]<v["end"]<=row["labelEnd"]))):raise ValueError("invalid P&L or close time")
             groups[row["style"]].append(row)
     if not args.signal and len(budgets)!=1:raise ValueError("Use a single research budget per run")
     styles={k:fit(v,adaptive=args.signal) for k,v in groups.items()}
@@ -150,7 +153,7 @@ def main():
         report=rename(report)
     print(json.dumps(report,indent=2,allow_nan=False))
     if not any(v["passed"] for v in styles.values()):sys.exit("NO_VALIDATED_MODEL")
-    candidate={"schema":schema,"selection":"walk-forward-unit-return-v3" if args.signal else "walk-forward-cost-v2","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"datasetHashes":hashes,"styles":rename(styles) if args.signal else styles,**({"trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL"} if args.signal else {"budget":budgets.pop()})}
+    candidate={"schema":schema,"selection":"walk-forward-unit-return-v4" if args.signal else "walk-forward-cost-v2","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"datasetHashes":hashes,"styles":rename(styles) if args.signal else styles,**({"trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","evaluation":"ALL_ATTEMPTS_RISK_REPLAY_V1"} if args.signal else {"budget":budgets.pop()})}
     out=pathlib.Path(args.out)
     if out.resolve() in {(pathlib.Path(__file__).resolve().parents[1]/"apps/worker"/name).resolve() for name in ("demo-models.mjs","spot-models.mjs")}:sys.exit("Review candidate before manual deployment")
     with out.open("x",encoding="utf8") as fh:fh.write("export default "+json.dumps(candidate,allow_nan=False,separators=(",",":"))+";\n")

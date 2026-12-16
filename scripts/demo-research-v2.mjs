@@ -34,11 +34,14 @@ export function researchV2(input,style,marketSignal=false){
   const length=Math.min(horizon,Math.max(1,Math.floor((closeDeadline(style,now)-now)/minute))),future=bars.slice(j,j+length),simulation=marketSignal?{...plan,qty:"1"}:plan;
   let base=simulate(simulation,future,normal),worst=simulate(simulation,future,stress);
   if(marketSignal){base=normalizeReturn(base,simulation.qty);worst=normalizeReturn(worst,simulation.qty);}
-  if(!base){unfilled++;continue;}
+  if(!base){unfilled++;if(!marketSignal)continue;}
+  // In signal research the sample clock must not depend on future fill/outcome.
+  // Record every sampled opportunity, even when a FOK limit is not filled.
+  // Use a conservative full-horizon block, identical for both cost scenarios.
   rows.push({symbol:input.symbol,style,ts:now,labelEnd:future.at(-1).ts+minute,features:plan.features,base,stress:worst});
   j+=Math.ceil(length/step)*step-step;
  }
- return {version:spot?spotSchema:"tm-futures-features-v2",symbol:input.symbol,style,...(marketSignal?{trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL"}:{budget}),qualifying,unfilled,rejections,rows,limitations:[...(marketSignal?["Normalized unit-notional outcomes; wallet size, quantity rounding, minimum order and balance excluded from research labels; execution must enforce them independently"]:[]),"Synthetic quote, depth, volume eligibility and funding; current instrument metadata","Only base-filled observations; next-open FOK assumption; conservative stop-first OHLC","No exchange queue, mark-price, actual fee/funding or AI replay; not realized profits"]};
+ return {version:spot?spotSchema:"tm-futures-features-v2",symbol:input.symbol,style,...(marketSignal?{trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL",evaluation:"ALL_ATTEMPTS_RISK_REPLAY_V1"}:{budget}),qualifying,unfilled,rejections,rows,limitations:[...(marketSignal?["Normalized unit-notional outcomes; wallet size, quantity rounding, minimum order and balance excluded from research labels; execution must enforce them independently"]:[]),"Synthetic quote, depth, volume eligibility and funding; current instrument metadata",marketSignal?"All sampled attempts, including FOK nonfills; next-open FOK assumption; conservative stop-first OHLC":"Only base-filled observations; next-open FOK assumption; conservative stop-first OHLC","No exchange queue, mark-price, actual fee/funding or AI replay; not realized profits"]};
 }
 if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href){
  if(process.argv.length!==4&&(process.argv.length!==5||process.argv[4]!=="--signal"))throw Error("Usage: node --experimental-strip-types scripts/demo-research-v2.mjs candles.json SCALPING|DAY [--signal]");

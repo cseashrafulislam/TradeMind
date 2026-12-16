@@ -26,10 +26,10 @@ export function modelScores(models,x,policy="consensus"){
  }
  return scores;
 }
-export const signalScope="MARKET_SIGNAL",signalSelection="walk-forward-unit-return-v3",returnBasis="ENTRY_NOTIONAL";
+export const signalScope="MARKET_SIGNAL",signalSelection="walk-forward-unit-return-v4",returnBasis="ENTRY_NOTIONAL";
 export function ensembleStatus(a=artifact,now=Date.now(),expectedSchema=schema){
  if(!a)return {state:"UNTRAINED",styles:[]};
- const capitalIndependent=a.selection===signalSelection&&a.trainingScope===signalScope&&a.returnBasis===returnBasis&&!Object.hasOwn(a,"budget");
+ const capitalIndependent=a.selection===signalSelection&&a.trainingScope===signalScope&&a.returnBasis===returnBasis&&a.evaluation==="ALL_ATTEMPTS_RISK_REPLAY_V1"&&!Object.hasOwn(a,"budget");
  const legacy=a.selection==="walk-forward-cost-v2"&&!Object.hasOwn(a,"trainingScope")&&finite(a.budget)&&a.budget>=1&&a.budget<=100;
  if(a.schema!==expectedSchema||(!capitalIndependent&&!legacy)||a.status!=="VALIDATED_RESEARCH_CANDIDATE"||!Number.isSafeInteger(a.dataEnd)||a.dataEnd>now||now-a.dataEnd>90*86400000||!a.styles)return {state:"INVALID_OR_STALE",styles:[]};
  const styles=["SCALPING","DAY"].filter(k=>a.styles[k]?.passed===true&&["logistic","xgboost","lightgbm","consensus"].includes(a.styles[k].policy)&&Array.isArray(a.styles[k].symbols)&&a.styles[k].symbols.length>0);

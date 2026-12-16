@@ -30,7 +30,7 @@ test("validated single model can be champion; unseen symbol and old artifact den
 
 test("normalized market-signal artifacts ignore capital but not symbol, style or schema",()=>{
  const a=structuredClone(artifact);delete a.budget;
- Object.assign(a,{selection:"walk-forward-unit-return-v3",trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL"});
+ Object.assign(a,{selection:"walk-forward-unit-return-v4",trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL",evaluation:"ALL_ATTEMPTS_RISK_REPLAY_V1"});
  assert.equal(ensembleStatus(a,now).capitalIndependent,true);
  for(const budget of [1.26,25,100,1000])assert.equal(ensembleReview(features,a,now,budget).decision,"APPROVE");
  assert.equal(ensembleReview({...features,symbol:"PIUSDT"},a,now,25).reason,"SYMBOL_NOT_VALIDATED");
@@ -38,3 +38,5 @@ test("normalized market-signal artifacts ignore capital but not symbol, style or
  assert.equal(ensembleStatus(a,now,"tm-spot-features-v1").state,"INVALID_OR_STALE");
  assert.equal(ensembleStatus({...a,budget:1},now).state,"INVALID_OR_STALE");
 });
+
+test("previous normalized selection that dropped nonfills cannot authorize new strategy",()=>{const a=structuredClone(artifact);delete a.budget;Object.assign(a,{selection:"walk-forward-unit-return-v3",trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL"});assert.equal(ensembleStatus(a,now).state,"INVALID_OR_STALE");});
