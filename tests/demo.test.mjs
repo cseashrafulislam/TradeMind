@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {demoRequest,demoOrder,demoPlan,demoControl,demoTick,demoStatus,demoConnectionTest,transportCode,demoList} from "../apps/worker/demo.mjs";
+import {demoRequest,demoOrder,demoPlan,demoControl,demoTick,demoStatus,demoConnectionTest,transportCode,demoList,demoTestPlan,demoCloseOrder} from "../apps/worker/demo.mjs";
 const env={BITGET_DEMO_KEY:"demo-key",BITGET_DEMO_SECRET:"demo-secret",BITGET_DEMO_PASSPHRASE:"demo-pass"};
 const now=Date.UTC(2026,0,2,12);
 const category="USDT-FUTURES",symbol="BTCUSDT";
@@ -110,4 +110,41 @@ test("observed empty demo positions response passes preflight without ignoring p
  assert.equal((await demoControl(env,storage(),{action:"start",budget:"1",confirm:"DEMO_ONLY"},pending)).error,"DEMO_ACCOUNT_MUST_BE_FLAT");
  const malformed=path=>path.endsWith("current-position")?{}:empty(path);
  assert.equal((await demoControl(env,storage(),{action:"start",budget:"1",confirm:"DEMO_ONLY"},malformed)).error,"DEMO_POSITIONS_UNKNOWN_OBJECT");
+});
+
+test("execution test plan uses smallest legal quantity and no strategy candles",()=>{
+ const i={...instrument,maxMarketOrderQty:"100"};
+ const p=demoTestPlan(ticker,i,"100","100",now);
+ assert.equal(p.side,"buy");assert.ok(Number(p.qty)*Number(p.price)<10);
+ assert.match(demoTestPlan(ticker,i,"1","100",now).reason,/minimum/);
+ const close=demoCloseOrder(p,p.qty,"d123");assert.equal(close.reduceOnly,"yes");assert.equal(close.side,"sell");assert.equal(close.orderType,"market");
+});
+test("demo timed close is signed, reduce-only and cannot become an unrestricted market order",async()=>{
+ const close=demoCloseOrder(plan,".05","d123");
+ await demoRequest(env,"/api/v3/trade/place-order",{},close,async(url,opt)=>{
+  assert.equal(opt.headers.paptrading,"1");assert.equal(JSON.parse(opt.body).reduceOnly,"yes");
+  return Response.json({code:"00000",data:{orderId:"9"}});
+ });
+ await assert.rejects(demoRequest(env,"/api/v3/trade/place-order",{}, {...close,reduceOnly:"no"}),/DEMO_ORDER_NOT_ALLOWED/);
+});
+test("timed test closes after five minutes, confirms fills and flat account before second entry",async()=>{
+ const st=storage(),armed=await demoControl(env,st,{action:"start-test",budget:"100",confirm:"DEMO_ONLY"},snap);assert.equal(armed.mode,"EXECUTION_TEST");
+ let tm=Date.now(),holding=false,orders=[],last;
+ const api=async(path,params,body)=>{
+  if(path.endsWith("instruments"))return [{...instrument,maxMarketOrderQty:"100"}];
+  if(path.endsWith("tickers"))return [{...ticker,ts:tm}];
+  if(path.endsWith("place-order")){orders.push(body);last=body;holding=body.reduceOnly!=="yes";return {orderId:"9"};}
+  if(path.endsWith("order-info"))return {clientOid:last.clientOid,orderId:"9",symbol,category,side:last.side,cumExecQty:last.qty,avgPrice:"100",orderStatus:"filled",reduceOnly:last.reduceOnly};
+  if(path.endsWith("current-position"))return {list:holding?[{symbol,category,holdMode:"one_way_mode",posSide:"long",marginMode:"isolated",leverage:"1",total:last.qty,available:last.qty,unrealisedPnl:"0"}]:[]};
+  if(path.endsWith("unfilled-strategy-orders"))return holding?[{symbol,category,posSide:"long",stopLoss:last.stopLoss,takeProfit:last.takeProfit,status:"pending"}]:[];
+  return snap(path);
+ };
+ const tick=async()=>demoTick(env,st,api,()=>tm);
+ await tick();assert.equal(orders.length,1);tm+=60000;await tick();
+ tm+=240000;await tick();assert.equal(orders.length,1);
+ tm+=60000;await tick();assert.equal(orders.length,2);assert.equal(orders[1].reduceOnly,"yes");
+ tm+=60000;await tick();assert.equal((await demoStatus(env,st)).testCloseConfirmed,true);
+ tm+=60000;await tick();tm+=60000;await tick();
+ assert.equal((await demoStatus(env,st)).testCycles,1);assert.equal(orders.length,2);
+ tm+=60000;await tick();assert.equal(orders.length,3);assert.equal(orders[2].reduceOnly,"no");
 });
