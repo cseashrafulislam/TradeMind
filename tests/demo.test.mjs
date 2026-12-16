@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {demoRequest,demoOrder,demoPlan,demoControl,demoTick,demoStatus,demoConnectionTest,transportCode} from "../apps/worker/demo.mjs";
+import {demoRequest,demoOrder,demoPlan,demoControl,demoTick,demoStatus,demoConnectionTest,transportCode,demoList} from "../apps/worker/demo.mjs";
 const env={BITGET_DEMO_KEY:"demo-key",BITGET_DEMO_SECRET:"demo-secret",BITGET_DEMO_PASSPHRASE:"demo-pass"};
 const now=Date.UTC(2026,0,2,12);
 const category="USDT-FUTURES",symbol="BTCUSDT";
@@ -77,5 +77,23 @@ test("read-only demo diagnostics stop on first rejected settings request",async(
  assert.deepEqual(calls,["/api/v3/account/settings"]);assert.equal(failed.checks.at(-1).ok,false);
  calls=[];
  const passed=await demoConnectionTest(env,async path=>{calls.push(path);return snap(path);});
- assert.deepEqual(calls,["/api/v3/account/settings","/api/v3/account/assets"]);assert.ok(passed.checks.every(c=>c.ok));
+ assert.deepEqual(calls,["/api/v3/account/settings","/api/v3/account/assets","/api/v3/position/current-position","/api/v3/trade/unfilled-orders","/api/v3/trade/unfilled-strategy-orders"]);assert.ok(passed.checks.every(c=>c.ok));
+});
+
+test("demo list accepts explicit array and wrapped list but never guesses null is empty",()=>{
+ for(const kind of ["positions","orders","strategies"]){
+  assert.deepEqual(demoList([],kind),[]);
+  assert.deepEqual(demoList({list:[]},kind),[]);
+  assert.deepEqual(demoList({list:[{symbol:"BTCUSDT"}]},kind),[{symbol:"BTCUSDT"}]);
+  for(const value of [null,undefined,{}, {list:null},{list:""}, {list:[null]}, {list:[],cursor:"next"}])assert.throws(()=>demoList(value,kind),/DEMO_/);
+ }
+});
+test("demo can arm for explicit bare empty lists, but not ambiguous lists",async()=>{
+ const bare=path=>path.endsWith("current-position")||path.endsWith("unfilled-orders")?[]:snap(path);
+ assert.equal((await demoControl(env,storage(),{action:"start",budget:"1",confirm:"DEMO_ONLY"},bare)).enabled,true);
+ const invalid=path=>path.endsWith("unfilled-orders")?{list:null}:snap(path);
+ const blocked=await demoControl(env,storage(),{action:"start",budget:"1",confirm:"DEMO_ONLY"},invalid);
+ assert.equal(blocked.error,"DEMO_OPEN_ORDERS_NULL_LIST");
+ const diagnostic=await demoConnectionTest(env,invalid);
+ assert.equal(diagnostic.checks.find(c=>c.name==="Pending orders").detail,"DEMO_OPEN_ORDERS_NULL_LIST");
 });

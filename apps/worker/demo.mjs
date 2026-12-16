@@ -47,22 +47,37 @@ const initial=()=>({enabled:false,budget:"1",status:"OFF",reason:"Demo automatio
 const read=async storage=>(await storage.get(key))??initial();
 const save=async(storage,s,patch)=>{Object.assign(s,patch,{updatedAt:Date.now()});await storage.put(key,s);return s;};
 const fingerprint=async env=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(env.BITGET_DEMO_KEY)))).map(x=>x.toString(16).padStart(2,"0")).join("");
-const list=(x,field)=>{requireOk(Array.isArray(x?.[field]),"DEMO_INVALID_LIST");return x[field];};
+const listNames={positions:"POSITIONS",orders:"OPEN_ORDERS",strategies:"STRATEGY_ORDERS"};
+// Accept explicit arrays, either bare or in the documented list wrapper.
+// Never interpret absent/null/malformed data as proof of a flat account.
+export function demoList(x,kind){
+ const name=listNames[kind];requireOk(!!name,"DEMO_UNKNOWN_LIST_TYPE");
+ const rows=Array.isArray(x)?x:Array.isArray(x?.list)?x.list:null;
+ const shape=x===null?"NULL_DATA":x===undefined?"MISSING_DATA":x?.list===null?"NULL_LIST":typeof x==="object"?"UNKNOWN_OBJECT":"INVALID_TYPE";
+ requireOk(rows!==null,"DEMO_"+name+"_"+shape);
+ requireOk(rows.every(p=>p!==null&&typeof p==="object"&&!Array.isArray(p)),"DEMO_"+name+"_INVALID_ROW");
+ if(!rows.length&&!Array.isArray(x))requireOk(!x.hasNext&&!x.cursor,"DEMO_"+name+"_INCOMPLETE");
+ return rows;
+}
+async function orderSnapshot(api){
+ const positions=demoList(await api("/api/v3/position/current-position",{category}),"positions");
+ requireOk(positions.every(p=>numeric(p.total)&&D(p.total).gte(0)),"DEMO_POSITION_INVALID");
+ const orders=demoList(await api("/api/v3/trade/unfilled-orders",{category}),"orders");
+ const strategies=demoList(await api("/api/v3/trade/unfilled-strategy-orders",{category}),"strategies");
+ return {positions:positions.filter(p=>D(p.total).gt(0)),orders,strategies};
+}
 async function snapshot(api){
  // Authenticate before issuing other requests.
  const settings=await api("/api/v3/account/settings");
  requireOk(typeof settings?.uid==="string"&&settings.uid.length>0&&Array.isArray(settings.symbolConfigList),"DEMO_ACCOUNT_INVALID");
  const assets=await api("/api/v3/account/assets");
- const [positions,orders,strategies]=await Promise.all([api("/api/v3/position/current-position",{category}),api("/api/v3/trade/unfilled-orders",{category}),api("/api/v3/trade/unfilled-strategy-orders",{category})]);
+ const lists=await orderSnapshot(api);
  requireOk(typeof settings?.uid==="string"&&settings.uid.length>0&&Array.isArray(settings.symbolConfigList)&&Array.isArray(assets?.assets)&&numeric(assets.usdtEquity),"DEMO_ACCOUNT_INVALID");
  const cfg=settings.symbolConfigList.find(x=>x.category===category&&x.symbol===symbol);
  requireOk(settings.holdMode==="one_way_mode"&&cfg?.marginMode==="isolated"&&Number(cfg.leverage)===1,"DEMO_REQUIRE_ONE_WAY_ISOLATED_1X");
  const asset=assets.assets.find(x=>x.coin==="USDT");
  requireOk(numeric(asset?.available)&&numeric(asset?.debt)&&D(asset.debt).eq(0),"DEMO_USDT_BALANCE_OR_DEBT_INVALID");
- const ps=list(positions,"list");
- requireOk(ps.every(p=>numeric(p.total)&&D(p.total).gte(0)),"DEMO_POSITION_INVALID");
- requireOk(Array.isArray(strategies),"DEMO_STRATEGY_LIST_INVALID");
- return {uid:settings.uid,equity:D(assets.usdtEquity),available:D(asset.available),positions:ps.filter(p=>D(p.total).gt(0)),orders:list(orders,"list"),strategies};
+ return {uid:settings.uid,equity:D(assets.usdtEquity),available:D(asset.available),...lists};
 }
 function stepRound(value,step,up=false){const n=D(value).div(step);return (up?n.ceil():n.floor()).times(step);}
 export function demoPlan(ticker,instrument,bars,budget,available,now){
@@ -118,7 +133,15 @@ export async function demoConnectionTest(env,api=(...args)=>demoRequest(env,...a
   const assets=await api("/api/v3/account/assets");
   requireOk(Array.isArray(assets?.assets)&&numeric(assets.usdtEquity),"DEMO_ASSETS_INVALID");
   checks.push({name:"Signed demo account assets",ok:true,detail:"Account assets response received"});
- }catch(e){checks.push({name:"Signed demo account assets",ok:false,detail:safe(e)});}
+ }catch(e){checks.push({name:"Signed demo account assets",ok:false,detail:safe(e)});return {checkedAt:Date.now(),checks};}
+ for(const [name,path,kind] of [["Open positions","/api/v3/position/current-position","positions"],["Pending orders","/api/v3/trade/unfilled-orders","orders"],["Pending strategy orders","/api/v3/trade/unfilled-strategy-orders","strategies"]]){
+  try{
+   const rows=demoList(await api(path,{category}),kind);
+   if(kind==="positions")requireOk(rows.every(p=>numeric(p.total)&&D(p.total).gte(0)),"DEMO_POSITION_INVALID");
+   const count=kind==="positions"?rows.filter(p=>D(p.total).gt(0)).length:rows.length;
+   checks.push({name,ok:count===0,detail:count===0?"No active records":String(count)+" active records; clear before starting a new test"});
+  }catch(e){checks.push({name,ok:false,detail:safe(e)});}
+ }
  return {checkedAt:Date.now(),checks};
 }
 export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,...args)){

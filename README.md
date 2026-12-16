@@ -81,3 +81,5 @@ The main dashboard now opens the exchange Demo Auto controls directly; manual co
 
 ## Demo connection diagnostics
 Test Demo Connection performs signed GET account settings/assets requests only. It does not arm execution or place orders. Account settings is requested first; redirects are not followed; exact redirect status, HTTP errors and sanitized transport classifications are surfaced. Signed headers never follow redirects to another host. If access is denied, resolve with Bitget support or authorized hosting, not a proxy. CI tests cannot certify production connectivity.
+
+Demo preflight now validates current positions, open orders and pending strategy orders independently. Explicit arrays and object list wrappers are accepted; null/missing lists, invalid records and incomplete empty pages fail closed with endpoint-specific errors. Connection test reports each check separately. No order is sent by diagnostics.
