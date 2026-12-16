@@ -80,6 +80,14 @@ export function closedCandles(rows,now){
  }
  return [...map.values()].sort((a,b)=>a.ts-b.ts);
 }
-export const fetchTickers=(symbol,fetcher)=>getMarket("/api/v2/spot/market/tickers",symbol?{symbol}:{},fetcher);
-export const fetchSymbols=fetcher=>getMarket("/api/v2/spot/public/symbols",{},fetcher);
+// Retry one transient upstream failure only. Never retry a denied or rate-limited request here.
+export async function retryMarket(path,params,fetcher=fetch){
+ try{return await getMarket(path,params,fetcher);}
+ catch(e){
+  if(!(e instanceof MarketError)||!/^BITGET_(NETWORK|TIMEOUT|HTTP_5[0-9]{2})$/.test(e.code))throw e;
+  return getMarket(path,params,fetcher);
+ }
+}
+export const fetchTickers=(symbol,fetcher)=>retryMarket("/api/v2/spot/market/tickers",symbol?{symbol}:{},fetcher);
+export const fetchSymbols=fetcher=>retryMarket("/api/v2/spot/public/symbols",{},fetcher);
 export const fetchCandles=async(symbol,now,fetcher)=>closedCandles(await getMarket("/api/v2/spot/market/candles",{symbol,granularity:"1min",limit:360},fetcher),now);

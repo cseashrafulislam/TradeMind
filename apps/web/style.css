@@ -19,3 +19,5 @@ th{letter-spacing:.045em;background:#19283b}tbody tr:hover{background:#15263a}bu
 .analysis-mode{padding:16px 20px}.mode-buttons{display:flex;gap:7px;flex-wrap:wrap}.mode-buttons button{font-size:12px;font-weight:700}.mode-buttons .selected-mode{background:#173e3a;border-color:#4ed0b7;color:#80e9d2}.analysis-mode p{margin:5px 0}@media(max-width:520px){.mode-buttons{width:100%}.mode-buttons button{flex:1;white-space:nowrap;padding:8px 5px}}
 
 .manual-switches{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}.manual-switches button{display:flex;align-items:center;justify-content:space-between;gap:24px;min-width:130px;border-color:#425368}.manual-switches button b{color:#9aadc4}.manual-switches .switch-on{background:#173e3a;border-color:#4ed0b7;color:#80e9d2}.manual-switches .switch-on b{color:#80e9d2}
+
+.setup-grid .pill.bad,.sectionhead .pill.bad{background:#421e29;color:#ffb2bc;border-color:#994453}.sectionhead .mode-buttons{align-items:center}

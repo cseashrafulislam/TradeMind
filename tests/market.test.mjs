@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {getMarket,marketFailure,fetchCandles,rankMarkets,shortlist,assistantPool,rotationBatch} from "../apps/worker/market.mjs";
+import {getMarket,marketFailure,fetchCandles,retryMarket,rankMarkets,shortlist,assistantPool,rotationBatch} from "../apps/worker/market.mjs";
 import {sendTelegram} from "../apps/worker/notify.mjs";
 test("market errors expose only safe status and endpoint, not response bodies",async()=>{
  const path="/api/v2/spot/market/tickers";
@@ -54,4 +54,13 @@ test("rotation covers stable twenty-candidate pool in five scans with at most fi
  cache.preferredSymbol=pool[8].symbol;
  assert.equal(rotationBatch(pool,cache,marketNow+300000)[0].symbol,pool[8].symbol);
  assert.deepEqual(rotationBatch([],cache,marketNow+360000),[]);assert.equal(cache.rotationSeen.size,0);
+});
+
+test("ticker/symbol retry recovers transient errors but never retries permission denial",async()=>{
+ let calls=0;
+ const rows=await retryMarket("/ticker",{},async()=>++calls===1?new Response("error",{status:503}):Response.json({code:"00000",data:[{symbol:"BTCUSDT"}]}));
+ assert.equal(calls,2);assert.equal(rows[0].symbol,"BTCUSDT");
+ calls=0;
+ await assert.rejects(retryMarket("/ticker",{},async()=>{calls++;return new Response("denied",{status:403});}),/BITGET_HTTP_403/);
+ assert.equal(calls,1);
 });

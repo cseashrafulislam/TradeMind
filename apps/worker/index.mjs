@@ -29,6 +29,11 @@ export class Coordinator extends DurableObject{
    if(await this.env.DB.prepare("SELECT id FROM trades WHERE closed_at IS NULL").first())await this.tick(false);
    return json({ok:true});
   });
+  if(path==="/assistant-scan")return this.serial(async()=>{
+   if(!await this.cooldown("assistantManualScanAt",60))return json({error:"Manual scan limited to once per minute"},429);
+   await assistant.tick(this.env,this);
+   return json({ok:true});
+  });
   if(path==="/assistant-change")return this.serial(async()=>{
    const b=await assistant.bounded(req);if(!b)return json({error:"Invalid JSON"},400);
    const r=await assistant.change(this.env.DB,b);
@@ -272,6 +277,11 @@ export default{
    const auth=await authResponse(req,env);
    if(auth)return auth;
    if(url.pathname==="/api/assistant"&&req.method==="GET"){const r=await assistant.state(env,url.searchParams);return json(r,r.status||200);}
+   if(url.pathname==="/api/assistant-scan"&&req.method==="POST"){
+    if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
+    const stub=env.COORDINATOR.get(env.COORDINATOR.idFromName("single-paper-account"));
+    return stub.fetch("https://internal/assistant-scan",{method:"POST"});
+   }
    if(url.pathname==="/api/assistant-change"&&req.method==="POST"){
     if(req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
     const b=await assistant.bounded(req);if(!b)return json({error:"Invalid JSON"},400);

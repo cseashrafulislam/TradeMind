@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import {assess,defaults,isEntryWindow} from "../../packages/strategy/src/index.ts";
 export const manualWindow=now=>isEntryWindow(now,120);
-import {fetchTickers,fetchSymbols,fetchCandles,assistantPool,rankMarkets,rotationBatch,quote} from "./market.mjs";
+import {fetchTickers,fetchSymbols,fetchCandles,assistantPool,rankMarkets,rotationBatch,quote,marketFailure,MarketError} from "./market.mjs";
 import {sendTelegram} from "./notify.mjs";
 import {validSymbol} from "./intelligence.mjs";
 const D=v=>new Decimal(v),rate=b=>D(b).div(10000),uuid=s=>typeof s==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -159,13 +159,16 @@ async function store(db,stamp,status,payload,best=[]){
  await db.batch(rows);
 }
 export async function tick(env,cache){
+ let stage="configuration";const stats={universeCount:0,poolCount:0,analyzedCount:0,successfulCount:0},failures=[];
+ const failure=(err,symbol=null)=>({symbol,stage,detail:marketFailure(err)});
+
  const db=env.DB,c=await config(db),positions=await open(db),now=Date.now(),pre=workPlan(c,positions,now);
  const day=pre.buy?await daily(db,now):null,work=workPlan(c,positions,now,day);
  try{
   const enabled=work.buy,available=enabled?capacity(c,positions,day.net):null,risk=enabled?remainingRisk(c,positions,day.net):null;
-  const tickers=await selectedTickers(work,positions);
+  stage="market tickers";const tickers=await selectedTickers(work,positions);stats.universeCount=work.buy?tickers.length:0;
   const stamp=Date.now(),by=new Map(tickers.map(t=>[t.symbol,quote(t,stamp)]));
-  for(const p of positions){const m=mark(p,by.get(p.symbol),work.sellAnalysis);if(m)await db.prepare("UPDATE manual_positions SET peak_bid=?,last_bid=?,last_size=?,quote_ts=?,state=? WHERE id=? AND sold_at IS NULL AND (quote_ts IS NULL OR quote_ts<?)").bind(m.peak,m.bid,m.size,m.ts,m.state,p.id,m.ts).run();}
+  stage="position monitoring";for(const p of positions){const m=mark(p,by.get(p.symbol),work.sellAnalysis);if(m)await db.prepare("UPDATE manual_positions SET peak_bid=?,last_bid=?,last_size=?,quote_ts=?,state=? WHERE id=? AND sold_at IS NULL AND (quote_ts IS NULL OR quote_ts<?)").bind(m.peak,m.bid,m.size,m.ts,m.state,p.id,m.ts).run();}
   if(!enabled){
    cache.rotationSeen?.clear();cache.preferredSymbol=null;
    const reason=work.reason+(work.protectionOnly?"; emergency exit protection only":work.sell?"; monitoring held coins only":"; no open positions");
@@ -173,15 +176,18 @@ export async function tick(env,cache){
    if(prev?.status!=="WAIT"||JSON.parse(prev.payload).reason!==reason)await store(db,Date.now(),"WAIT",{reason,candidates:[]});
   }
   else{
-   if(!cache.manualSymbols||now-cache.manualSymbolsAt>3600000){cache.manualSymbols=await fetchSymbols();cache.manualSymbolsAt=Date.now();}
-   const held=new Set(positions.map(p=>p.symbol)),pool=assistantPool(tickers,cache.manualSymbols,Date.now(),available.toNumber(),c.fee_bps,held);
-   const markets=rotationBatch(pool,cache,now);
+   stage="market symbols";if(!cache.manualSymbols||now-cache.manualSymbolsAt>3600000){cache.manualSymbols=await fetchSymbols();cache.manualSymbolsAt=Date.now();}
+   stage="market filtering";const held=new Set(positions.map(p=>p.symbol)),pool=assistantPool(tickers,cache.manualSymbols,Date.now(),available.toNumber(),c.fee_bps,held);
+   const markets=rotationBatch(pool,cache,now);stats.poolCount=pool.length;stats.analyzedCount=markets.length;stage="closed candles";
    const result=await Promise.allSettled(markets.map(async m=>({m,bars:await fetchCandles(m.symbol,Date.now())})));
-   const fresh=markets.length?await fetchTickers():[],checked=Date.now(),map=new Map(rankMarkets(fresh,cache.manualSymbols,checked).map(m=>[m.symbol,m]));
-   const analyzed=result.flatMap(r=>{
-    if(r.status!=="fulfilled")return [];
+   stats.successfulCount=result.filter(x=>x.status==="fulfilled").length;result.forEach((x,i)=>{if(x.status==="rejected")failures.push(failure(x.reason,markets[i].symbol));});
+   stage="fresh quote verification";const fresh=stats.successfulCount?await fetchTickers():[],checked=Date.now(),map=new Map(rankMarkets(fresh,cache.manualSymbols,checked).map(m=>[m.symbol,m]));
+   stage="strategy evaluation";
+   const analyzed=result.flatMap((r,i)=>{
+    if(r.status!=="fulfilled")return [{symbol:markets[i].symbol,action:"WAIT",score:null,reason:"Candle request failed",price:markets[i].quote.ask,quoteTs:markets[i].quote.ts}];
+    try{
     const {m,bars}=r.value,rechecked=map.get(m.symbol),q=rechecked?.quote;
-    if(!q)return [{symbol:m.symbol,action:"WAIT",score:0,reason:"Fresh market eligibility or quote unavailable"}];
+    if(!q)return [{symbol:m.symbol,action:"WAIT",score:null,reason:"Fresh market eligibility or quote unavailable",price:null}];
     const feeBps=Math.max(c.fee_bps,Math.ceil(Number(m.rules.takerFeeRate)*10000));
     if(!Number.isFinite(feeBps)||feeBps>100)return [{symbol:m.symbol,action:"WAIT",score:0,reason:"Fee outside supported range"}];
     const a=assess({symbol:m.symbol,candles:bars,quote:q,minOrderUsdt:Number(m.rules.minTradeUSDT),quoteVolume24h:rechecked.volume},checked,{...defaults,capital:Math.min(200,available.toNumber()),feeBps,entryEndMinute:120},{openPosition:false,sessionRealizedPnl:Math.min(0,day.net.toNumber())});
@@ -192,17 +198,23 @@ export async function tick(env,cache){
     const step=D(10).pow(Number(m.rules.quantityPrecision)),qty=D(Math.max(0,budget)).div(D(entryHigh).times(1+slip)).times(step).floor().div(step);
     const ready=a.action==="PAPER_BUY"&&worstLoss>0&&net>=2*worstLoss&&qty.times(entryHigh).gte(m.rules.minTradeUSDT)&&qty.times(stopBid||0).gte(m.rules.minTradeUSDT)&&Math.abs(q.ask/m.quote.ask-1)<=.001;
     return [{...a,action:ready?"BUY_SETUP":"WAIT",reason:ready?a.reason:a.action==="PAPER_BUY"?"Order size, cost or price recheck failed":a.reason,price:q.ask,entryLow,entryHigh,stopBid,targetBid,net,feeBps,notional:ready?qty.times(entryHigh).times(1+slip).times(1+fee).toNumber():null,quoteTs:q.ts,worstLoss,precision:Number(m.rules.quantityPrecision),minimum:Number(m.rules.minTradeUSDT)}];
+    }catch(err){failures.push(failure(err,markets[i].symbol));return [{symbol:markets[i].symbol,action:"WAIT",score:null,reason:"Strategy evaluation failed"}];}
    }).sort((a,b)=>Number(b.action==="BUY_SETUP")-Number(a.action==="BUY_SETUP")||(b.net||0)-(a.net||0)||b.score-a.score);
-   const rows=allocateSetups(analyzed,available,risk,Math.min(3,5-positions.length));
+   stage="shared budget allocation";const rows=allocateSetups(analyzed,available,risk,Math.min(3,5-positions.length));
    const best=rows.filter(a=>a.action==="BUY_SETUP");
    cache.preferredSymbol=best[0]?.symbol??null;
    // Only this scan's newly analyzed and revalidated setups can trigger BUY.
-   const status=best.length?"READY":!pool.length||rows.length?"WAIT":"DEGRADED";
-   const reason=best.length?"Qualified setups share the available budget; confirm live prices":!pool.length?"No affordable eligible market":rows.length?"No qualifying opportunity in this rotating batch":"Fresh market analysis unavailable";
-   await store(db,checked,status,{reason,candidates:rows,poolCount:pool.length,analyzedCount:markets.length,successfulCount:result.filter(x=>x.status==="fulfilled").length,universeCount:tickers.length},best);
+   const valid=rows.filter(x=>x.score!==null).length;
+   const status=best.length?"READY":!pool.length?"WAIT":!valid?"DEGRADED":"WAIT";
+   const reason=best.length?"Qualified setups share the available budget; confirm live prices":!pool.length?"No affordable eligible market":valid?"No qualifying opportunity in this rotating batch":"No valid candle/quote analysis completed";
+   stage="persist scan";await store(db,checked,status,{reason,candidates:rows,...stats,failures:failures.slice(0,5),stage:status==="DEGRADED"?"market/strategy verification":"complete"},best);
   }
- }catch{await store(db,Date.now(),"DEGRADED",{reason:"Market data unavailable; do not rely on stale quotes",candidates:[]});}
- await deliver(env);
+ }catch(err){
+  const detail=marketFailure(err);console.error(JSON.stringify({event:"assistant_scan_failed",stage,detail,errorName:err?.name||"Error"}));
+  await store(db,Date.now(),"DEGRADED",{reason:stage+": "+detail,candidates:[],stage,...stats,failures:[failure(err)]});
+ }
+ try{await deliver(env);}catch(err){console.error(JSON.stringify({event:"assistant_notification_failed",detail:marketFailure(err)}));}
+
 }
 async function deliver(env){
  const db=env.DB,now=Date.now();
