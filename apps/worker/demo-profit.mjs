@@ -36,3 +36,9 @@ export function addProfit(summary,trade){
  const net=D(s.net).plus(trade.net),peak=Decimal.max(D(s.peak),net);
  return {trades:s.trades+1,net:net.toFixed(),gross:D(s.gross).plus(trade.gross).toFixed(),fee:D(s.fee).plus(trade.fee).toFixed(),funding:D(s.funding).plus(trade.funding).toFixed(),wins:s.wins+Number(D(trade.net).gt(0)),losses:s.losses+Number(D(trade.net).lt(0)),peak:peak.toFixed(),drawdown:Decimal.max(D(s.drawdown),peak.minus(net)).toFixed(),lossStreak:D(trade.net).lt(0)?s.lossStreak+1:0};
 }
+
+export function dailyProfit(prior,now,trade=null){
+ const day=new Date(now).toISOString().slice(0,10),s=prior?.day===day?prior:{day,net:"0",lossStreak:0,trades:0};
+ return trade?{day,net:D(s.net).plus(trade.net).toFixed(),lossStreak:D(trade.net).lt(0)?s.lossStreak+1:0,trades:s.trades+1}:s;
+}
+export function profitLocked(s,budget){return s.lossStreak>=2||D(s.net).lte(D(budget).times("-.02"));}

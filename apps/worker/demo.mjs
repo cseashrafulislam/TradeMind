@@ -5,7 +5,7 @@ import {aiModel,reviewFeatures,reviewDemoSetup} from "./demo-ai.mjs";
 import {dailyRisk,riskBlocked} from "./demo-risk.mjs";
 import {marketRegime} from "./demo-regime.mjs";
 import {ensembleStatus,ensembleReview} from "./demo-ensemble.mjs";
-import {costRank,reconcileProfit,addProfit} from "./demo-profit.mjs";
+import {costRank,reconcileProfit,addProfit,dailyProfit,profitLocked} from "./demo-profit.mjs";
 import {validFuture,safeConfig,scanPool,scanBatch,stylePlan,styleChoices,closeDeadline} from "./demo-scan.mjs";
 const D=x=>new Decimal(x),category="USDT-FUTURES",symbol="BTCUSDT",root="https://api.bitget.com",key="demo.auto.v1";
 const readPaths=new Set(["/api/v3/account/settings","/api/v3/account/assets","/api/v3/position/current-position","/api/v3/position/history-position","/api/v3/trade/unfilled-orders","/api/v3/trade/unfilled-strategy-orders","/api/v3/trade/order-info","/api/v3/market/tickers","/api/v3/market/instruments","/api/v3/market/candles"]);
@@ -188,9 +188,10 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
   if(s.uid&&s.uid!==snap.uid)requireOk(!(s.profitTrades||[]).length,"DEMO_PROFIT_ACCOUNT_CHANGED");
   requireOk(testing?safeConfig(snap.configs,symbol):snap.configs.some(c=>validFuture(c.symbol)&&safeConfig(snap.configs,c.symbol)),"DEMO_REQUIRE_ONE_WAY_ISOLATED_1X");
   if(!testing){
+   const today=dailyProfit(s.dailyProfit,Date.now());
    const risk=dailyRisk(s.dailyRisk,Date.now(),snap.equity,b.budget);
-   if(riskBlocked(risk,snap.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true}});throw Error("DEMO_DAILY_RISK_LOCKED");}
-   await save(storage,s,{dailyRisk:risk});
+   if(profitLocked(today,risk.budget)||riskBlocked(risk,snap.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true}});throw Error("DEMO_DAILY_RISK_LOCKED");}
+   await save(storage,s,{dailyRisk:risk,dailyProfit:today});
   }
   await save(storage,s,{enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",autoContinue:!testing,multi:!testing,selectedSymbol:null,selectedStyle:null,mlReview:null,economics:null,profitSummary:null,ensembleRequired:!testing,scan:null,scanSeen:{},protectionSeen:false,regime:null,lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
   return demoStatus(env,storage);
@@ -237,9 +238,9 @@ export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...arg
      const history=await api("/api/v3/position/history-position",{category,symbol:s.position.symbol,startTime:s.position.exchangeCreatedAt-60000,endTime:clock(),limit:100});
      const trade=reconcileProfit(s.position,history,s.flatObservedAt,s.profitIds||[]);
      if(!trade){await save(storage,s,{...balance,status:"RECONCILING",reason:"Waiting for unique verified closed-position net profit",profitUnresolved:true});return;}
-     const summary=addProfit(s.profitSummary,trade);
-     again=again&&summary.lossStreak<2&&D(summary.net).gt(D(s.budget).times("-.02"));
-     profitPatch={profitSummary:summary,profitUnresolved:false,profitIds:[...(s.profitIds||[]),trade.positionId].slice(-1000),profitTrades:[...(s.profitTrades||[]),trade].slice(-100),lastProfit:trade,cooldownUntil:clock()+(D(trade.net).lt(0)?600000:180000)};
+     const summary=addProfit(s.profitSummary,trade),today=dailyProfit(s.dailyProfit,clock(),trade),riskBudget=s.dailyRisk?.day===today.day?s.dailyRisk.budget:s.budget;
+     again=again&&!profitLocked(today,riskBudget)&&summary.lossStreak<2&&D(summary.net).gt(D(s.budget).times("-.02"));
+     profitPatch={dailyProfit:today,profitSummary:summary,profitUnresolved:false,profitIds:[...(s.profitIds||[]),trade.positionId].slice(-1000),profitTrades:[...(s.profitTrades||[]),trade].slice(-100),lastProfit:trade,cooldownUntil:clock()+(D(trade.net).lt(0)?600000:180000)};
     }
     await save(storage,s,{...balance,...profitPatch,pendingProfit:null,position:null,flatObservedAt:null,protectionSeen:false,testCloseConfirmed:false,unrealized:null,events:appendEvent(s,{type:"FLAT_VERIFIED",symbol:s.position.symbol||symbol,style:s.position.style,clientOid:s.position.clientOid,side:s.position.side,qty:s.position.qty,status:"flat confirmed",at:clock()}),enabled:again,status:again?"WAIT":"COMPLETE",reason:again?"Position flat; waiting for next qualifying setup":"Position flat; stopped. Verify exit fills in Bitget Demo."});return;
    }
@@ -270,9 +271,9 @@ export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...arg
   if(!testing&&s.cooldownUntil>clock()){await save(storage,s,{...balance,status:"WAIT",reason:"Post-trade cooldown; avoiding repeated trading costs"});return;}
   requireOk(!snap.positions.length&&!snap.orders.length&&!snap.strategies.length,"DEMO_UNEXPECTED_POSITION_OR_ORDER");
   if(!testing){
-   const risk=dailyRisk(s.dailyRisk,clock(),snap.equity,s.budget);
-   if(riskBlocked(risk,snap.equity)){await save(storage,s,{...balance,dailyRisk:{...risk,locked:true},enabled:false,status:"STOPPED",reason:"UTC daily strategy loss or entry-attempt limit reached"});return;}
-   await save(storage,s,{dailyRisk:risk});
+   const risk=dailyRisk(s.dailyRisk,clock(),snap.equity,s.budget),today=dailyProfit(s.dailyProfit,clock());
+   if(profitLocked(today,risk.budget)||riskBlocked(risk,snap.equity)){await save(storage,s,{...balance,dailyRisk:{...risk,locked:true},enabled:false,status:"STOPPED",reason:"UTC daily strategy loss or entry-attempt limit reached"});return;}
+   await save(storage,s,{dailyRisk:risk,dailyProfit:today});
   }
   if(snap.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||s.rounds>=(testing?4:3)||(testing&&clock()-s.testStartedAt>30*60000)){await save(storage,s,{...balance,enabled:false,status:"STOPPED",reason:"Demo session risk or order-attempt limit reached"});return;}
   if(s.multi&&!testing){
@@ -322,7 +323,7 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
  const instruments=await api("/api/v3/market/instruments",{category}),tickers=await api("/api/v3/market/tickers",{category});
  requireOk(Array.isArray(instruments)&&Array.isArray(tickers),"DEMO_MARKET_RESPONSE_INVALID");
  const pool=scanPool(instruments,tickers,snap.configs,s.budget,snap.available,clock()),batch=scanBatch(pool.ready,s.scanSeen),seen={...s.scanSeen},candidates=[];
- await save(storage,s,{scan:{market:pool.market,affordable:pool.affordable,ready:pool.ready.length,needsConfig:pool.needsConfig,scanned:batch.map(x=>x.symbol)},selectedSymbol:null,selectedStyle:null});
+ await save(storage,s,{scan:{market:pool.market,affordable:pool.affordable,ready:pool.ready.length,needsConfig:pool.needsConfig,scanned:batch.map(x=>x.symbol)},selectedSymbol:null,selectedStyle:null,economics:null,mlReview:null});
  if(!batch.length){await save(storage,s,{...balance,status:"WAIT",reason:pool.affordable?"Affordable symbols require isolated 1x demo configuration":"No liquid symbol meets budget and exchange minimum"});return;}
  if(!isEntryWindow(clock(),120)){await save(storage,s,{...balance,status:"WAIT",reason:"Outside entry window"});return;}
  for(const m of batch){
@@ -362,7 +363,7 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
   await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),status:"WAIT",reason:"Market or account changed after AI review"});return;
  }
  const risk=dailyRisk(s.dailyRisk,checked,verified.equity,s.budget);
- if(riskBlocked(risk,verified.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true},enabled:false,status:"STOPPED",reason:"Daily risk limit reached"});return;}
+ if(profitLocked(dailyProfit(s.dailyProfit,checked),risk.budget)||riskBlocked(risk,verified.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true},enabled:false,status:"STOPPED",reason:"Daily risk limit reached"});return;}
  const body=demoOrder(next,newId());
  await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),pending:body,pendingProfit:{clientOid:body.clientOid,at:checked},economics:next.economics,rounds:s.rounds+1,dailyRisk:{...risk,attempts:risk.attempts+1},status:"SUBMITTING",reason:"Demo order intent persisted"});
  await api("/api/v3/trade/place-order",{},body);

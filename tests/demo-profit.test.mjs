@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {profitProjection,reconcileProfit,addProfit,costRank} from "../apps/worker/demo-profit.mjs";
+import {profitProjection,reconcileProfit,addProfit,costRank,dailyProfit,profitLocked} from "../apps/worker/demo-profit.mjs";
 test("cost model vetoes thin targets and stress losses",()=>{
  assert.equal(profitProjection("100","99.7","100.9",".001",".001",".0005").eligible,false);
  const p=profitProjection("100","98","106",".001",".001",".0005");
@@ -22,3 +22,5 @@ test("profit aggregation uses decimal exact totals and drawdown",()=>{
  const x=addProfit(s,{gross:"-.2",fee:".1",funding:"0",net:"-.3"});
  assert.equal(x.net,"0.6");assert.equal(x.drawdown,"0.3");assert.equal(x.lossStreak,1);
 });
+
+test("realized loss guard survives rearming within UTC day",()=>{const now=Date.UTC(2026,0,2,12);let s=dailyProfit(null,now,{net:"-.004"});s=dailyProfit(s,now,{net:"-.005"});assert.equal(profitLocked(dailyProfit(s,now+60000),"1"),true);assert.equal(profitLocked(dailyProfit(s,now+86400000),"1"),false);});
