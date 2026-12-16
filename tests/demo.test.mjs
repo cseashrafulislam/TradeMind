@@ -48,3 +48,15 @@ test("unresolved persisted order is queried, never submitted again",async()=>{
  await demoTick(env,st,api);await demoTick(env,st,api);
  assert.equal(queries,2);assert.equal(writes,0);assert.equal((await demoStatus(env,st)).enabled,false);assert.equal((await demoStatus(env,st)).pending.clientOid,"d123");
 });
+
+test("filled entry never treats the preceding flat snapshot as a completed position",async()=>{
+ const st=storage();await demoControl(env,st,{action:"start",budget:"10",confirm:"DEMO_ONLY"},snap);
+ const state=await st.get("demo.auto.v1");state.pending=demoOrder(plan,"d123");await st.put("demo.auto.v1",state);
+ const api=async path=>path.endsWith("order-info")?{clientOid:"d123",orderId:"9",symbol,category,side:"buy",cumExecQty:".05",avgPrice:"100",orderStatus:"filled"}:snap(path);
+ await demoTick(env,st,api,()=>now);
+ assert.equal((await demoStatus(env,st)).status,"MONITORING");assert.ok((await demoStatus(env,st)).position);
+ await demoTick(env,st,api,()=>now+60000);
+ assert.equal((await demoStatus(env,st)).status,"RECONCILING");
+ await demoTick(env,st,api,()=>now+120000);
+ assert.equal((await demoStatus(env,st)).status,"COMPLETE");assert.equal((await demoStatus(env,st)).enabled,false);
+});

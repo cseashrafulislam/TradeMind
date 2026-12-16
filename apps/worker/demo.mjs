@@ -90,7 +90,7 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
   const snap=await snapshot(api);
   requireOk(!snap.positions.length&&!snap.orders.length&&!snap.strategies.length,"DEMO_ACCOUNT_MUST_BE_FLAT");
   requireOk(snap.available.gte(b.budget)&&snap.equity.gte(b.budget),"DEMO_INSUFFICIENT_BALANCE");
-  await save(storage,s,{enabled:true,budget:D(b.budget).toFixed(),status:"ARMED",reason:"Demo account verified; waiting for next scan",rounds:0,baseline:snap.equity.toFixed(),identity:await fingerprint(env),uid:snap.uid});
+  await save(storage,s,{enabled:true,budget:D(b.budget).toFixed(),status:"ARMED",reason:"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),identity:await fingerprint(env),uid:snap.uid});
   return demoStatus(env,storage);
  }catch(e){await save(storage,s,{enabled:false,status:"BLOCKED",reason:safe(e)});return {error:safe(e),statusCode:409};}
 }
@@ -110,19 +110,20 @@ export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...arg
    const lastOrder={clientOid:s.pending.clientOid,orderId:String(order.orderId||""),side:order.side,qty:filled.toFixed(),avgPrice:order.avgPrice,status:order.orderStatus};
    if(filled.gt(0)){
     requireOk(positive(order.avgPrice),"DEMO_FILL_PRICE_INVALID");
-    const position={...s.pending,qty:filled.toFixed(),entryPrice:order.avgPrice};
-    await save(storage,s,{...balance,pending:null,position,lastOrder,status:"MONITORING",reason:"Exchange fill confirmed; monitoring exchange-side TP/SL"});
+    const position={...s.pending,qty:filled.toFixed(),entryPrice:order.avgPrice,confirmedAt:clock()};
+    await save(storage,s,{...balance,pending:null,position,lastOrder,status:"MONITORING",reason:"Exchange fill confirmed; checking position on next fresh account snapshot"});return;
    }else{await save(storage,s,{...balance,pending:null,lastOrder,status:s.enabled?"WAIT":"OFF",reason:"FOK order cancelled without fill"});return;}
   }
   if(s.position){
    if(!snap.positions.length){
     if(snap.orders.length||snap.strategies.length){await save(storage,s,{...balance,status:"RECONCILING",reason:"Position flat; waiting for outstanding exchange orders to clear"});return;}
-    await save(storage,s,{...balance,position:null,enabled:false,status:"COMPLETE",reason:"Exchange position is flat; test cycle complete. Review demo fills before starting again."});return;
+    if(!s.flatObservedAt){await save(storage,s,{...balance,flatObservedAt:clock(),status:"RECONCILING",reason:"First flat account snapshot; confirming next scheduled scan"});return;}
+    await save(storage,s,{...balance,position:null,flatObservedAt:null,enabled:false,status:"COMPLETE",reason:"Exchange position is flat; test cycle complete. Review demo fills before starting again."});return;
    }
    const p=snap.positions[0],expected=s.position.side==="buy"?"long":"short";
    requireOk(snap.positions.length===1&&p.symbol===symbol&&p.category===category&&p.posSide===expected&&D(p.total).lte(s.position.qty)&&p.marginMode==="isolated"&&Number(p.leverage)===1,"DEMO_POSITION_RECONCILIATION_REQUIRED");
-   const protectedOrder=snap.strategies.some(x=>x.symbol===symbol&&x.posSide===expected&&positive(x.stopLoss)&&positive(x.takeProfit)&&x.status==="pending");
-   await save(storage,s,{...balance,enabled:protectedOrder&&s.enabled,status:protectedOrder?"MONITORING":"ATTENTION",reason:protectedOrder?"Exchange-side TP/SL verified":"TP/SL not confirmed — inspect and close in Bitget Demo if necessary",unrealized:numeric(p.unrealisedPnl)?String(p.unrealisedPnl):null});return;
+   const protectedOrder=snap.strategies.some(x=>x.symbol===symbol&&x.category===category&&x.posSide===expected&&positive(x.stopLoss)&&positive(x.takeProfit)&&D(x.stopLoss).eq(s.position.stopLoss)&&D(x.takeProfit).eq(s.position.takeProfit)&&x.status==="pending");
+   await save(storage,s,{...balance,flatObservedAt:null,enabled:protectedOrder&&s.enabled,status:protectedOrder?"MONITORING":"ATTENTION",reason:protectedOrder?"Exchange-side TP/SL verified":"TP/SL not confirmed — inspect and close in Bitget Demo if necessary",unrealized:numeric(p.unrealisedPnl)?String(p.unrealisedPnl):null});return;
   }
   if(!s.enabled)return;
   requireOk(!snap.positions.length&&!snap.orders.length&&!snap.strategies.length,"DEMO_UNEXPECTED_POSITION_OR_ORDER");
