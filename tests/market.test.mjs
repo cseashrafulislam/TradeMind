@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {getMarket,marketFailure,fetchCandles} from "../apps/worker/market.mjs";
+import {getMarket,marketFailure,fetchCandles,rankMarkets,shortlist,assistantPool,rotationBatch} from "../apps/worker/market.mjs";
 import {sendTelegram} from "../apps/worker/notify.mjs";
 test("market errors expose only safe status and endpoint, not response bodies",async()=>{
  const path="/api/v2/spot/market/tickers";
@@ -24,4 +24,34 @@ test("Telegram test and delivery use the same transport without logging bot cred
   return Response.json({ok:true});
  });
  await assert.rejects(sendTelegram(env,"test",async()=>Response.json({ok:false},{status:400})),/Telegram delivery failed/);
+});
+
+const marketNow=Date.UTC(2026,0,2,12);
+function fixtures(n=25){
+ const symbols=Array.from({length:n},(_,i)=>({symbol:"COIN"+i+"USDT",baseCoin:"COIN"+i,quoteCoin:"USDT",status:"online",minTradeUSDT:"1",quantityPrecision:"6",maxMarketOrderValue:"200",takerFeeRate:"0.001"}));
+ const tickers=symbols.map((s,i)=>({symbol:s.symbol,ts:marketNow,bidPr:"1",askPr:"1.001",bidSz:"100",askSz:"100",quoteVolume:String(10000000-i*100000),change24h:".04"}));
+ return {symbols,tickers};
+}
+test("expanded assistant pool excludes held and unaffordable instruments before ranking; legacy stays five",()=>{
+ const {symbols,tickers}=fixtures();
+ symbols[0].minTradeUSDT="100";symbols[1].takerFeeRate=".02";
+ const pool=assistantPool(tickers,symbols,marketNow,10,10,new Set([symbols[2].symbol]));
+ assert.equal(rankMarkets(tickers,symbols,marketNow).length,25);
+ assert.equal(shortlist(tickers,symbols,marketNow,20).length,5);
+ assert.equal(pool.length,20);
+ assert.ok(!pool.some(m=>symbols.slice(0,3).some(s=>s.symbol===m.symbol)));
+ assert.equal(assistantPool(tickers,symbols,marketNow,.5,10).length,0);
+});
+test("rotation covers stable twenty-candidate pool in five scans with at most five fresh requests each",()=>{
+ const {symbols,tickers}=fixtures(),pool=assistantPool(tickers,symbols,marketNow,10,10),cache={},visited=new Set();
+ for(let i=0;i<5;i++){
+  const batch=rotationBatch(pool,cache,marketNow+i*60000);
+  assert.equal(batch.length,5);assert.equal(new Set(batch.map(m=>m.symbol)).size,5);
+  assert.equal(batch[0].symbol,pool[0].symbol);
+  batch.forEach(m=>visited.add(m.symbol));
+ }
+ assert.equal(visited.size,20);assert.equal(cache.rotationSeen.size,20);
+ cache.preferredSymbol=pool[8].symbol;
+ assert.equal(rotationBatch(pool,cache,marketNow+300000)[0].symbol,pool[8].symbol);
+ assert.deepEqual(rotationBatch([],cache,marketNow+360000),[]);assert.equal(cache.rotationSeen.size,0);
 });

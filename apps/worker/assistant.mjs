@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import {assess,defaults,isEntryWindow} from "../../packages/strategy/src/index.ts";
 export const manualWindow=now=>isEntryWindow(now,120);
-import {fetchTickers,fetchSymbols,fetchCandles,shortlist,quote} from "./market.mjs";
+import {fetchTickers,fetchSymbols,fetchCandles,assistantPool,rankMarkets,rotationBatch,quote} from "./market.mjs";
 import {sendTelegram} from "./notify.mjs";
 import {validSymbol} from "./intelligence.mjs";
 const D=v=>new Decimal(v),rate=b=>D(b).div(10000),uuid=s=>typeof s==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -167,22 +167,24 @@ export async function tick(env,cache){
   const stamp=Date.now(),by=new Map(tickers.map(t=>[t.symbol,quote(t,stamp)]));
   for(const p of positions){const m=mark(p,by.get(p.symbol),work.sellAnalysis);if(m)await db.prepare("UPDATE manual_positions SET peak_bid=?,last_bid=?,last_size=?,quote_ts=?,state=? WHERE id=? AND sold_at IS NULL AND (quote_ts IS NULL OR quote_ts<?)").bind(m.peak,m.bid,m.size,m.ts,m.state,p.id,m.ts).run();}
   if(!enabled){
+   cache.rotationSeen?.clear();cache.preferredSymbol=null;
    const reason=work.reason+(work.protectionOnly?"; emergency exit protection only":work.sell?"; monitoring held coins only":"; no open positions");
    const prev=await db.prepare("SELECT status,payload FROM assistant_scan WHERE id=1").first();
    if(prev?.status!=="WAIT"||JSON.parse(prev.payload).reason!==reason)await store(db,Date.now(),"WAIT",{reason,candidates:[]});
   }
   else{
    if(!cache.manualSymbols||now-cache.manualSymbolsAt>3600000){cache.manualSymbols=await fetchSymbols();cache.manualSymbolsAt=Date.now();}
-   const held=new Set(positions.map(p=>p.symbol)),markets=shortlist(tickers.filter(t=>!held.has(t.symbol)),cache.manualSymbols,Date.now(),5);
+   const held=new Set(positions.map(p=>p.symbol)),pool=assistantPool(tickers,cache.manualSymbols,Date.now(),available.toNumber(),c.fee_bps,held);
+   const markets=rotationBatch(pool,cache,now);
    const result=await Promise.allSettled(markets.map(async m=>({m,bars:await fetchCandles(m.symbol,Date.now())})));
-   const fresh=await fetchTickers(),checked=Date.now(),map=new Map(fresh.map(t=>[t.symbol,quote(t,checked)]));
+   const fresh=markets.length?await fetchTickers():[],checked=Date.now(),map=new Map(rankMarkets(fresh,cache.manualSymbols,checked).map(m=>[m.symbol,m]));
    const analyzed=result.flatMap(r=>{
     if(r.status!=="fulfilled")return [];
-    const {m,bars}=r.value,q=map.get(m.symbol);
-    if(!q)return [{symbol:m.symbol,action:"WAIT",score:0,reason:"Fresh quote unavailable"}];
+    const {m,bars}=r.value,rechecked=map.get(m.symbol),q=rechecked?.quote;
+    if(!q)return [{symbol:m.symbol,action:"WAIT",score:0,reason:"Fresh market eligibility or quote unavailable"}];
     const feeBps=Math.max(c.fee_bps,Math.ceil(Number(m.rules.takerFeeRate)*10000));
     if(!Number.isFinite(feeBps)||feeBps>100)return [{symbol:m.symbol,action:"WAIT",score:0,reason:"Fee outside supported range"}];
-    const a=assess({symbol:m.symbol,candles:bars,quote:q,minOrderUsdt:Number(m.rules.minTradeUSDT),quoteVolume24h:m.volume},checked,{...defaults,capital:Math.min(200,available.toNumber()),feeBps,entryEndMinute:120},{openPosition:false,sessionRealizedPnl:Math.min(0,day.net.toNumber())});
+    const a=assess({symbol:m.symbol,candles:bars,quote:q,minOrderUsdt:Number(m.rules.minTradeUSDT),quoteVolume24h:rechecked.volume},checked,{...defaults,capital:Math.min(200,available.toNumber()),feeBps,entryEndMinute:120},{openPosition:false,sessionRealizedPnl:Math.min(0,day.net.toNumber())});
     const mid=(q.bid+q.ask)/2,ratio=q.bid/mid,entryLow=q.ask*.999,entryHigh=q.ask*1.001,stopBid=a.stopMid?a.stopMid*ratio:null,targetBid=a.targetMid?a.targetMid*ratio:null,fee=feeBps/10000,slip=defaults.slippageBps/10000;
     const net=targetBid?targetBid*(1-slip)*(1-fee)/(entryHigh*(1+slip)*(1+fee))-1:null;
     const worstLoss=stopBid?1-stopBid*(1-slip)*(1-fee)/(entryHigh*(1+slip)*(1+fee)):1;
@@ -193,7 +195,11 @@ export async function tick(env,cache){
    }).sort((a,b)=>Number(b.action==="BUY_SETUP")-Number(a.action==="BUY_SETUP")||(b.net||0)-(a.net||0)||b.score-a.score);
    const rows=allocateSetups(analyzed,available,risk,Math.min(3,5-positions.length));
    const best=rows.filter(a=>a.action==="BUY_SETUP");
-   await store(db,checked,best.length?"READY":rows.length?"WAIT":"DEGRADED",{reason:best.length?"Qualified setups share the available budget; confirm live prices":rows.length?"No qualifying opportunity after costs and risk filters":"Fresh market analysis unavailable",candidates:rows},best);
+   cache.preferredSymbol=best[0]?.symbol??null;
+   // Only this scan's newly analyzed and revalidated setups can trigger BUY.
+   const status=best.length?"READY":!pool.length||rows.length?"WAIT":"DEGRADED";
+   const reason=best.length?"Qualified setups share the available budget; confirm live prices":!pool.length?"No affordable eligible market":rows.length?"No qualifying opportunity in this rotating batch":"Fresh market analysis unavailable";
+   await store(db,checked,status,{reason,candidates:rows,poolCount:pool.length,analyzedCount:markets.length,successfulCount:result.filter(x=>x.status==="fulfilled").length,universeCount:tickers.length},best);
   }
  }catch{await store(db,Date.now(),"DEGRADED",{reason:"Market data unavailable; do not rely on stale quotes",candidates:[]});}
  await deliver(env);

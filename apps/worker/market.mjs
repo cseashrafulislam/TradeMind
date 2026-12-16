@@ -32,7 +32,7 @@ export function quote(t,now=Date.now()){
  return q;
 }
 const excluded=new Set(["USDC","USDT","DAI","FDUSD","TUSD","USDP","USDD","USD1","USDG","USDGO","PYUSD","USDE","USDS","RLUSD","EURC","EURT","EURS"]);
-export function shortlist(tickers,symbols,now,limit=5){
+export function rankMarkets(tickers,symbols,now){
  const bySymbol=new Map(symbols.map(s=>[s.symbol,s]));
  return tickers.flatMap(t=>{
   const s=bySymbol.get(t.symbol),q=quote(t,now),vol=Number(t.quoteVolume),momentum=Number(t.change24h);
@@ -44,7 +44,32 @@ export function shortlist(tickers,symbols,now,limit=5){
   const mid=(q.bid+q.ask)/2,spread=(q.ask-q.bid)/mid;
   if(spread>0.0025)return [];
   return [{symbol:s.symbol,rules:s,quote:q,volume:vol,momentum,coarse:Math.min(momentum,0.12)*100+Math.log10(vol)-spread*1000}];
- }).sort((a,b)=>b.coarse-a.coarse||a.symbol.localeCompare(b.symbol)).slice(0,Math.max(3,Math.min(5,limit)));
+ }).sort((a,b)=>b.coarse-a.coarse||a.symbol.localeCompare(b.symbol));
+}
+export function shortlist(tickers,symbols,now,limit=5){
+ return rankMarkets(tickers,symbols,now).slice(0,Math.max(3,Math.min(5,limit)));
+}
+// Filter affordability before cutting the ranked list; leave room for round-trip costs.
+export function assistantPool(tickers,symbols,now,available,feeBps,held=new Set()){
+ if(!Number.isFinite(available)||available<=0)return [];
+ return rankMarkets(tickers,symbols,now).filter(m=>{
+  const fee=Math.max(feeBps,Math.ceil(Number(m.rules.takerFeeRate)*10000));
+  return !held.has(m.symbol)&&fee<=100&&Number.isFinite(fee)&&Number(m.rules.minTradeUSDT)*(1+fee/10000)*1.001<=available&&Number(m.rules.maxMarketOrderValue)>=Number(m.rules.minTradeUSDT);
+ }).slice(0,20);
+}
+// Memory is a bounded scheduling hint, not a source of signals. Eviction simply restarts rotation.
+export function rotationBatch(pool,cache,now){
+ const list=pool.slice(0,20),seen=cache.rotationSeen instanceof Map?cache.rotationSeen:new Map();
+ const allowed=new Set(list.map(m=>m.symbol));
+ for(const key of seen.keys())if(!allowed.has(key))seen.delete(key);
+ const priority=list.find(m=>m.symbol===cache.preferredSymbol)||list[0];
+ const rest=list.filter(m=>m.symbol!==priority?.symbol).map((m,i)=>({m,i,last:seen.get(m.symbol)??-1}))
+  .sort((a,b)=>a.last-b.last||a.i-b.i).slice(0,4).map(x=>x.m);
+ const batch=priority?[priority,...rest]:[];
+ for(const m of batch)seen.set(m.symbol,now);
+ cache.rotationSeen=seen;
+ if(!allowed.has(cache.preferredSymbol))cache.preferredSymbol=null;
+ return batch;
 }
 export function closedCandles(rows,now){
  const map=new Map();
