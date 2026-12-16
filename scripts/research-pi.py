@@ -3,14 +3,13 @@ import argparse, json, pathlib, subprocess, sys
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--budget",type=float,required=True)
     p.add_argument("--days",type=int,default=60)
     p.add_argument("--out",required=True)
     args=p.parse_args()
-    if not 1<=args.budget<=100 or round(args.budget,2)!=args.budget or not 2<=args.days<=90: p.error("budget 1–100 with at most two decimals; days 2–90")
+    if not 2<=args.days<=90:p.error("days 2–90")
     out=pathlib.Path(args.out).resolve()
     out.mkdir(parents=True,exist_ok=False)
-    report={"symbol":"PIUSDT","budget":args.budget,"days":args.days,"markets":{}}
+    report={"symbol":"PIUSDT","trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","days":args.days,"markets":{}}
     def run(cmd,log=None):
         if log:
             with log.open("x",encoding="utf8") as fp:
@@ -20,7 +19,7 @@ def main():
         prefix=market.lower();data=out/(prefix+"-candles.json")
         entry={"state":"DATA_UNAVAILABLE"}
         report["markets"][market]=entry
-        result=run(["node","--experimental-strip-types","scripts/download-pi-history.mjs",market,str(args.days),str(args.budget),str(data)])
+        result=run(["node","--experimental-strip-types","scripts/download-pi-history.mjs",market,str(args.days),str(data)])
         (out/(prefix+"-download.log")).write_text(result.stdout+"\n"+result.stderr,encoding="utf8")
         if result.returncode:
             entry["downloadError"]=result.stderr[-2500:].strip() or result.stdout[-1000:].strip() or "Download failed without detail"
@@ -34,7 +33,7 @@ def main():
         entry["styles"]={}
         for style in ("SCALPING","DAY"):
             target=out/(prefix+"-"+style.lower()+".json")
-            result=run(["node","--experimental-strip-types","scripts/demo-research-v2.mjs",str(data),style],target)
+            result=run(["node","--experimental-strip-types","scripts/demo-research-v2.mjs",str(data),style,"--signal"],target)
             (out/(prefix+"-"+style.lower()+".log")).write_text(result.stderr,encoding="utf8")
             if result.returncode:
                 entry["researchError"]=result.stderr[-2500:].strip() or "Research failed without detail"
@@ -44,7 +43,7 @@ def main():
             datasets.append(str(target))
         if len(datasets)!=2:continue
         candidate=out/(prefix+"-candidate.mjs")
-        result=run([sys.executable,"scripts/train-ensemble.py",*datasets,"--market",prefix,"--out",str(candidate)],out/(prefix+"-validation.json"))
+        result=run([sys.executable,"scripts/train-ensemble.py",*datasets,"--market",prefix,"--signal","--out",str(candidate)],out/(prefix+"-validation.json"))
         (out/(prefix+"-training.log")).write_text(result.stderr,encoding="utf8")
         entry["state"]="CANDIDATE_FOR_MANUAL_REVIEW" if result.returncode==0 and candidate.is_file() else "NO_VALIDATED_MODEL" if "NO_VALIDATED_MODEL" in result.stderr else "TRAINING_FAILED"
         validation=out/(prefix+"-validation.json")

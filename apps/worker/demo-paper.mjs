@@ -67,7 +67,7 @@ export async function paperTick(env,p,persist,clock=Date.now,market=publicMarket
   }
   candidates.sort(costRank);
   await update({seen:Object.fromEntries(Object.entries(seen).sort((a,b)=>b[1]-a[1]).slice(0,40)),scan,candidateCount:candidates.length,selectedSymbol:null,selectedStyle:null,economics:null,mlReview:null});
-  if(p.settings.marketType==="AUTO"){const models=paperModels("AUTO",clock());if(models.state!=="CANDIDATE"||models.spot.budget!==Number(p.settings.budget)||models.futures.budget!==Number(p.settings.budget)){await update({status:"WAIT",reason:"Auto requires independently validated Spot and Futures models at the same budget"});return;}}
+  if(p.settings.marketType==="AUTO"){const models=paperModels("AUTO",clock());if(models.state!=="CANDIDATE"||(!models.spot.capitalIndependent&&models.spot.budget!==Number(p.settings.budget))||(!models.futures.capitalIndependent&&models.futures.budget!==Number(p.settings.budget))){await update({status:"WAIT",reason:"Auto requires independently validated Spot and Futures models covering the selected market and legacy budget scope"});return;}}
   const selected=candidates.find(x=>x.ml.decision==="APPROVE");
   if(!selected){await update({status:"WAIT",mlReview:candidates[0]?.ml||null,reason:candidates.length?"Market-specific model not approved":"No affordable qualifying paper setup"});return;}
   const {plan,instrument,bars,ml}=selected,reviewAt=clock();

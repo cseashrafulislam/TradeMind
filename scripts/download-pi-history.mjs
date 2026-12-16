@@ -11,7 +11,7 @@ async function get(path,params,fetcher){
  return j.data;
 }
 export async function downloadPi(market,days,budget,{fetcher=fetch,now=Date.now(),pause=sleep}={}){
- if(!["SPOT","FUTURES"].includes(market)||!Number.isInteger(days)||days<2||days>90||!Number.isFinite(budget)||budget<1||budget>100)throw Error("Invalid market, days (2–90) or virtual budget");
+ if(!["SPOT","FUTURES"].includes(market)||!Number.isInteger(days)||days<2||days>90||(budget!=null&&(!Number.isFinite(budget)||budget<1||budget>100)))throw Error("Invalid market, days (2–90) or virtual budget");
  const spot=market==="SPOT",category=spot?"SPOT":"USDT-FUTURES",end=Math.floor(now/minute)*minute,start=end-days*1440*minute;
  const rows=await get(spot?"/api/v2/spot/public/symbols":"/api/v3/market/instruments",spot?{symbol}:{category,symbol},fetcher);
  const instrument=rows.find(x=>x.symbol===symbol&&x.quoteCoin==="USDT"&&x.status==="online"&&(spot?x.baseCoin==="PI"&&x.areaSymbol==="no":x.category===category&&x.type==="perpetual"&&x.instrumentType==="crypto"));
@@ -23,9 +23,9 @@ export async function downloadPi(market,days,budget,{fetcher=fetch,now=Date.now(
   const raw=await get("/api/v3/market/history-candles",{category,symbol,interval:"1m",type:"market",startTime:at-1,endTime:next,limit:100},fetcher);
   candles.push(...normalizePage(raw,at,next));at=next;await pause(150);
  }
- return {symbol,category,budget,instrument,candles,source:{provider:"Bitget public history-candles",start,end,downloadedAt:now,limitations:"Current instrument metadata; no historical order-book or funding observations"}};
+ return {symbol,category,...(budget==null?{}:{budget}),instrument,candles,source:{provider:"Bitget public history-candles",start,end,downloadedAt:now,limitations:"Current instrument metadata; no historical order-book or funding observations"}};
 }
 if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href){
- const [market,days,budget,out]=process.argv.slice(2);if(!out||fs.existsSync(out))throw Error("Specify new output: SPOT|FUTURES DAYS BUDGET file.json");
- const data=await downloadPi(market,Number(days),Number(budget));fs.writeFileSync(out,JSON.stringify(data),{flag:"wx"});console.log(data.category+" "+data.candles.length+" closed PIUSDT candles");
+ const args=process.argv.slice(2),[market,days]=args,out=args.at(-1),budget=args.length===4?Number(args[2]):null;if(![3,4].includes(args.length)||!out||fs.existsSync(out))throw Error("Specify new output: SPOT|FUTURES DAYS [legacy budget] file.json");
+ const data=await downloadPi(market,Number(days),budget);fs.writeFileSync(out,JSON.stringify(data),{flag:"wx"});console.log(data.category+" "+data.candles.length+" closed PIUSDT candles");
 }

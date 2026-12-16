@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {normalizeReturn} from "../scripts/demo-research-v2.mjs";
 import {simulate,observations} from "../scripts/demo-research.mjs";
 const plan={side:"buy",qty:"1",price:"101",stopLoss:"95",takeProfit:"110"};
 const costs={spreadBps:10,slippageBps:10,feeBps:10,fundingBps:5};
@@ -15,4 +16,11 @@ test("short stop and gaps use conservative prices",()=>{
 test("research rejects spot datasets and inadequate history",()=>{
  assert.throws(()=>observations({symbol:"BTCUSDT",category:"SPOT",candles:[]}),/USDT-FUTURES/);
  assert.throws(()=>observations({symbol:"BTCUSDT",category:"USDT-FUTURES",instrument:{symbol:"BTCUSDT",category:"USDT-FUTURES",takerFeeRate:".001"},candles:[]}),/consecutive/);
+});
+
+test("normalized return is invariant under quantity scaling",()=>{
+ const bars=[{ts:0,open:100,high:111,low:98,close:105}];
+ const small=normalizeReturn(simulate({...plan,qty:"1"},bars,costs),1),large=normalizeReturn(simulate({...plan,qty:"250"},bars,costs),250);
+ for(const field of ["netPnl","fees","funding"])assert.ok(Math.abs(small[field]-large[field])<1e-12);
+ assert.equal(normalizeReturn(null,1),null);
 });

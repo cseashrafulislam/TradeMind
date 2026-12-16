@@ -26,16 +26,19 @@ export function modelScores(models,x,policy="consensus"){
  }
  return scores;
 }
+export const signalScope="MARKET_SIGNAL",signalSelection="walk-forward-unit-return-v3",returnBasis="ENTRY_NOTIONAL";
 export function ensembleStatus(a=artifact,now=Date.now(),expectedSchema=schema){
  if(!a)return {state:"UNTRAINED",styles:[]};
- if(a.schema!==expectedSchema||a.selection!=="walk-forward-cost-v2"||a.status!=="VALIDATED_RESEARCH_CANDIDATE"||!Number.isSafeInteger(a.dataEnd)||a.dataEnd>now||now-a.dataEnd>90*86400000||!finite(a.budget)||a.budget<1||a.budget>100||!a.styles)return {state:"INVALID_OR_STALE",styles:[]};
+ const capitalIndependent=a.selection===signalSelection&&a.trainingScope===signalScope&&a.returnBasis===returnBasis&&!Object.hasOwn(a,"budget");
+ const legacy=a.selection==="walk-forward-cost-v2"&&!Object.hasOwn(a,"trainingScope")&&finite(a.budget)&&a.budget>=1&&a.budget<=100;
+ if(a.schema!==expectedSchema||(!capitalIndependent&&!legacy)||a.status!=="VALIDATED_RESEARCH_CANDIDATE"||!Number.isSafeInteger(a.dataEnd)||a.dataEnd>now||now-a.dataEnd>90*86400000||!a.styles)return {state:"INVALID_OR_STALE",styles:[]};
  const styles=["SCALPING","DAY"].filter(k=>a.styles[k]?.passed===true&&["logistic","xgboost","lightgbm","consensus"].includes(a.styles[k].policy)&&Array.isArray(a.styles[k].symbols)&&a.styles[k].symbols.length>0);
- return {state:styles.length?"CANDIDATE":"UNVALIDATED",styles,dataEnd:a.dataEnd,budget:a.budget,policies:Object.fromEntries(styles.map(k=>[k,a.styles[k].policy]))};
+ return {state:styles.length?"CANDIDATE":"UNVALIDATED",styles,dataEnd:a.dataEnd,capitalIndependent,...(legacy?{budget:a.budget}:{}),policies:Object.fromEntries(styles.map(k=>[k,a.styles[k].policy]))};
 }
 export function ensembleReview(f,a=artifact,now=Date.now(),budget=null,expectedSchema=schema){
  const status=ensembleStatus(a,now,expectedSchema),x=modelVector(f);
  if(!x||!status.styles.includes(f?.style))return {decision:"WAIT",reason:status.state==="CANDIDATE"?"STYLE_UNVALIDATED":status.state};
- if(budget===null||Number(budget)!==a.budget)return {decision:"WAIT",reason:"BUDGET_NOT_VALIDATED"};
+ if(!status.capitalIndependent&&(budget===null||Number(budget)!==a.budget))return {decision:"WAIT",reason:"BUDGET_NOT_VALIDATED"};
  const candidate=a.styles[f.style],policy=candidate.policy;
  if(!candidate.symbols.includes(f.symbol))return {decision:"WAIT",reason:"SYMBOL_NOT_VALIDATED"};
  try{
@@ -45,8 +48,8 @@ export function ensembleReview(f,a=artifact,now=Date.now(),budget=null,expectedS
  }catch{return {decision:"WAIT",reason:"MODEL_INVALID"};}
 }
 
-// Readiness is symbol AND budget specific, not just artifact presence.
+// Legacy models remain exact-budget; market-signal models are symbol/style scoped.
 export function modelCoverage(symbol,budget,a=artifact,now=Date.now(),expectedSchema=schema){
  const status=ensembleStatus(a,now,expectedSchema);
- return {...status,validatedStyles:status.budget===Number(budget)?status.styles.filter(k=>a.styles[k].symbols.includes(symbol)):[]};
+ return {...status,validatedStyles:(status.capitalIndependent||status.budget===Number(budget))?status.styles.filter(k=>a.styles[k].symbols.includes(symbol)):[]};
 }

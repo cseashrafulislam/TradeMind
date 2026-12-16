@@ -109,13 +109,18 @@ def fit(rows):
     return {"passed":ok,"count":n,"dataEnd":rows[-1]["labelEnd"],"policy":champion,"symbols":sorted(set(r["symbol"] for r in train)&set(r["symbol"] for r in holdout)),"comparison":comparison,"folds":folds,"holdout":result,**({"models":models if champion=="consensus" else {champion:models[champion]}} if ok else {})}
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("datasets",nargs="+");p.add_argument("--out",required=True,help="new candidate JS file");p.add_argument("--market",choices=["futures","spot"],default="futures");args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("datasets",nargs="+");p.add_argument("--out",required=True,help="new candidate JS file");p.add_argument("--market",choices=["futures","spot"],default="futures");p.add_argument("--signal",action="store_true");args=p.parse_args()
     schema="tm-spot-features-v1" if args.market=="spot" else SCHEMA
     groups={"SCALPING":[],"DAY":[]};hashes=[];budgets=set()
     for file in args.datasets:
         raw=pathlib.Path(file).read_bytes();data=json.loads(raw)
         if data.get("version")!=schema or data.get("style") not in groups:raise ValueError("incompatible research dataset")
-        hashes.append(hashlib.sha256(raw).hexdigest());budgets.add(float(data["budget"]))
+        hashes.append(hashlib.sha256(raw).hexdigest())
+        if args.signal:
+            if data.get("trainingScope")!="MARKET_SIGNAL" or data.get("returnBasis")!="ENTRY_NOTIONAL" or "budget" in data:raise ValueError("signal mode requires normalized market-signal dataset")
+        else:
+            if "trainingScope" in data:raise ValueError("legacy mode cannot mix signal datasets")
+            budgets.add(float(data["budget"]))
         for row in data["rows"]:
             if args.market=="spot" and (row["features"].get("market")!="SPOT" or row["features"].get("proposedSide")!="LONG"):raise ValueError("invalid spot row")
             if row["style"]!=data["style"] or row["symbol"]!=data["symbol"] or row["features"]["style"]!=row["style"] or row["features"]["symbol"]!=row["symbol"] or not isinstance(row["ts"],int) or not isinstance(row["labelEnd"],int) or row["labelEnd"]<=row["ts"]:raise ValueError("invalid row")
@@ -123,12 +128,19 @@ def main():
                 v=row[s]
                 if v is not None and not math.isfinite(v["netPnl"]):raise ValueError("invalid P&L")
             groups[row["style"]].append(row)
-    if len(budgets)!=1:raise ValueError("Use a single research budget per run")
+    if not args.signal and len(budgets)!=1:raise ValueError("Use a single research budget per run")
     styles={k:fit(v) for k,v in groups.items()}
     report={k:{a:b for a,b in v.items() if a!="models"} for k,v in styles.items()}
+    if args.signal:
+        # Internal metric names are inherited from the legacy scorer; report unit-notional returns explicitly.
+        def rename(v):
+            if isinstance(v,dict):return {k.replace("Usdt","UnitNotionalReturn"):rename(x) for k,x in v.items()}
+            if isinstance(v,list):return [rename(x) for x in v]
+            return v
+        report=rename(report)
     print(json.dumps(report,indent=2,allow_nan=False))
     if not any(v["passed"] for v in styles.values()):sys.exit("NO_VALIDATED_MODEL")
-    candidate={"schema":schema,"selection":"walk-forward-cost-v2","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"budget":budgets.pop(),"datasetHashes":hashes,"styles":styles}
+    candidate={"schema":schema,"selection":"walk-forward-unit-return-v3" if args.signal else "walk-forward-cost-v2","status":"VALIDATED_RESEARCH_CANDIDATE","dataEnd":min(v["dataEnd"] for v in styles.values() if v["passed"]),"datasetHashes":hashes,"styles":rename(styles) if args.signal else styles,**({"trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL"} if args.signal else {"budget":budgets.pop()})}
     out=pathlib.Path(args.out)
     if out.resolve() in {(pathlib.Path(__file__).resolve().parents[1]/"apps/worker"/name).resolve() for name in ("demo-models.mjs","spot-models.mjs")}:sys.exit("Review candidate before manual deployment")
     with out.open("x",encoding="utf8") as fh:fh.write("export default "+json.dumps(candidate,allow_nan=False,separators=(",",":"))+";\n")

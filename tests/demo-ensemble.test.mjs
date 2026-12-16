@@ -27,3 +27,14 @@ test("validated single model can be champion; unseen symbol and old artifact den
  assert.equal(ensembleReview({...features,symbol:"SOLUSDT"},a,now,1).reason,"SYMBOL_NOT_VALIDATED");
  delete a.selection;assert.equal(ensembleReview(features,a,now,1).decision,"WAIT");
 });
+
+test("normalized market-signal artifacts ignore capital but not symbol, style or schema",()=>{
+ const a=structuredClone(artifact);delete a.budget;
+ Object.assign(a,{selection:"walk-forward-unit-return-v3",trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL"});
+ assert.equal(ensembleStatus(a,now).capitalIndependent,true);
+ for(const budget of [1.26,25,100,1000])assert.equal(ensembleReview(features,a,now,budget).decision,"APPROVE");
+ assert.equal(ensembleReview({...features,symbol:"PIUSDT"},a,now,25).reason,"SYMBOL_NOT_VALIDATED");
+ assert.equal(ensembleReview({...features,style:"DAY"},a,now,25).decision,"WAIT");
+ assert.equal(ensembleStatus(a,now,"tm-spot-features-v1").state,"INVALID_OR_STALE");
+ assert.equal(ensembleStatus({...a,budget:1},now).state,"INVALID_OR_STALE");
+});

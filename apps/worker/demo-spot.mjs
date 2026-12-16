@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import {quote,closedCandles,getMarket} from "./market.mjs";
-import {validFuture,stylePlan} from "./demo-scan.mjs";
+import {validFuture,stylePlan,styleSignal} from "./demo-scan.mjs";
 import {ensembleStatus,ensembleReview,modelCoverage} from "./demo-ensemble.mjs";
 import spotArtifact from "./spot-models.mjs";
 const D=x=>new Decimal(x),positive=x=>x!=null&&x!==""&&Number.isFinite(Number(x))&&Number(x)>0,prec=x=>x!=null&&x!==""&&Number.isInteger(Number(x))&&Number(x)>=0&&Number(x)<=18;
@@ -15,6 +15,11 @@ export function spotInputs(t,i,now){
  if(!q||!i||!validFuture(i.symbol)||i.symbol!==t.symbol||i.symbol!==base+"USDT"||i.quoteCoin!=="USDT"||i.status!=="online"||i.areaSymbol!=="no"||excluded.has(base)||/(2L|2S|3L|3S|5L|5S|BULL|BEAR)$/.test(base)||!positive(i.minTradeUSDT)||!positive(i.maxMarketOrderValue)||!positive(i.maxLimitOrderValue)||!prec(i.pricePrecision)||!prec(i.quantityPrecision)||i.takerFeeRate==null||i.takerFeeRate===""||!Number.isFinite(Number(i.takerFeeRate))||Number(i.takerFeeRate)<0||Number(i.takerFeeRate)>.01||!positive(t.quoteVolume))return null;
  const step=D(10).pow(-Number(i.quantityPrecision)),max=Decimal.min(D(i.maxMarketOrderValue),D(i.maxLimitOrderValue)).div(q.ask);
  return {ticker:{symbol:i.symbol,category:"USDT-FUTURES",bid1Price:q.bid,ask1Price:q.ask,bid1Size:q.bidSize,ask1Size:q.askSize,turnover24h:t.quoteVolume,fundingRate:0,ts:q.ts},instrument:{symbol:i.symbol,category:"USDT-FUTURES",status:"online",type:"perpetual",quoteCoin:"USDT",instrumentType:"crypto",minOrderQty:step.toFixed(),minOrderAmount:i.minTradeUSDT,quantityMultiplier:step.toFixed(),priceMultiplier:D(10).pow(-Number(i.pricePrecision)).toFixed(),maxOrderQty:max.toFixed(),maxMarketOrderQty:max.toFixed(),takerFeeRate:i.takerFeeRate}};
+}
+export function spotSignal(t,i,bars,now,style){
+ const n=spotInputs(t,i,now);if(!n)return {reason:"Spot rules or quote invalid"};
+ const p=styleSignal(n.ticker,n.instrument,bars,now,style,true);
+ return p.side?{...p,market:"SPOT",features:{...p.features,market:"SPOT"}}:p;
 }
 export function spotPlan(t,i,bars,budget,available,now,style){
  const n=spotInputs(t,i,now);if(!n)return {reason:"Spot rules or quote invalid"};
