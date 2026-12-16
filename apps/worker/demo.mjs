@@ -4,6 +4,7 @@ import {closedCandles} from "./market.mjs";
 import {aiModel,reviewFeatures,reviewDemoSetup} from "./demo-ai.mjs";
 import {dailyRisk,riskBlocked} from "./demo-risk.mjs";
 import {marketRegime} from "./demo-regime.mjs";
+import {ensembleStatus,ensembleReview} from "./demo-ensemble.mjs";
 import {validFuture,safeConfig,scanPool,scanBatch,stylePlan,styleChoices,closeDeadline} from "./demo-scan.mjs";
 const D=x=>new Decimal(x),category="USDT-FUTURES",symbol="BTCUSDT",root="https://api.bitget.com",key="demo.auto.v1";
 const readPaths=new Set(["/api/v3/account/settings","/api/v3/account/assets","/api/v3/position/current-position","/api/v3/trade/unfilled-orders","/api/v3/trade/unfilled-strategy-orders","/api/v3/trade/order-info","/api/v3/market/tickers","/api/v3/market/instruments","/api/v3/market/candles"]);
@@ -144,7 +145,7 @@ export async function demoStatus(env,storage){
  const s=await read(storage);
  // Neither account UID nor key fingerprint is exposed to browser.
  const {uid,identity,...publicState}=s;
- return {...publicState,configured:configured(env),symbol:s.position?.symbol||s.pending?.symbol||s.selectedSymbol||null,category,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env)};
+ return {...publicState,configured:configured(env),symbol:s.position?.symbol||s.pending?.symbol||s.selectedSymbol||null,category,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env),ml:ensembleStatus()};
 }
 export async function demoConnectionTest(env,api=(...args)=>demoRequest(env,...args)){
  const checks=[];
@@ -189,7 +190,7 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
    if(riskBlocked(risk,snap.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true}});throw Error("DEMO_DAILY_RISK_LOCKED");}
    await save(storage,s,{dailyRisk:risk});
   }
-  await save(storage,s,{enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",autoContinue:!testing,multi:!testing,selectedSymbol:null,selectedStyle:null,scan:null,scanSeen:{},protectionSeen:false,regime:null,lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
+  await save(storage,s,{enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",autoContinue:!testing,multi:!testing,selectedSymbol:null,selectedStyle:null,mlReview:null,ensembleRequired:!testing,scan:null,scanSeen:{},protectionSeen:false,regime:null,lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
   return demoStatus(env,storage);
  }catch(e){await save(storage,s,{enabled:false,status:"BLOCKED",reason:safe(e)});return {error:safe(e),statusCode:409};}
 }
@@ -321,10 +322,15 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
  // Prefer scalping where both styles qualify; choose best modeled net reward/risk in that style.
  candidates.sort((a,b)=>Number(b.plan.style==="SCALPING")-Number(a.plan.style==="SCALPING")||b.plan.score-a.plan.score||a.plan.symbol.localeCompare(b.plan.symbol));
  if(!candidates.length){await save(storage,s,{...balance,status:"WAIT",reason:"No qualifying risk-sized setup in this scan"});return;}
- const {plan,bars,instrument}=candidates[0],now=clock();
+ const now=clock();
+ const reviewed=candidates.map(c=>({...c,ml:ensembleReview(c.plan.features,undefined,now)}));
+ const selected=s.ensembleRequired?reviewed.find(c=>c.ml.decision==="APPROVE"):reviewed[0];
+ if(!selected){await save(storage,s,{...balance,mlReview:reviewed[0].ml,status:"WAIT",reason:"ML ensemble: "+reviewed[0].ml.reason});return;}
+ const {plan,bars,instrument,ml}=selected;
+ await save(storage,s,{mlReview:ml});
  if(s.lastAIAttemptAt&&now-s.lastAIAttemptAt<300000){await save(storage,s,{...balance,status:"WAIT",reason:"AI review cooldown"});return;}
  await save(storage,s,{lastAIAttemptAt:now,selectedSymbol:plan.symbol,selectedStyle:plan.style,regime:{name:plan.side==="buy"?"BULLISH":"BEARISH"},status:"AI_REVIEW",reason:"Reviewing selected demo setup"});
- const review=await reviewDemoSetup(env,plan.features,now);
+ const review=await reviewDemoSetup(env,{...plan.features,ensemble:ml.scores||null},now);
  await save(storage,s,{lastAI:{...review,side:plan.side,symbol:plan.symbol,style:plan.style},aiHistory:[...(s.aiHistory||[]),{...review,features:plan.features}].slice(-20)});
  if(review.decision!=="APPROVE"){await save(storage,s,{...balance,status:"WAIT",reason:"AI review: "+review.decision});return;}
  const verified=await snapshot(api);
@@ -332,7 +338,7 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
  const tick=await api("/api/v3/market/tickers",{category,symbol:plan.symbol}),checked=clock();
  requireOk(Array.isArray(tick),"DEMO_MARKET_RESPONSE_INVALID");
  const next=stylePlan(tick.find(t=>t.symbol===plan.symbol),instrument,bars,s.budget,verified.available,checked,plan.style);
- if(checked-now>60000||verified.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||next.side!==plan.side||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||D(next.qty).gt(plan.qty)){
+ if(checked-now>60000||verified.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||next.side!==plan.side||(s.ensembleRequired&&ensembleReview(next.features,undefined,checked).decision!=="APPROVE")||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||D(next.qty).gt(plan.qty)){
   await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),status:"WAIT",reason:"Market or account changed after AI review"});return;
  }
  const risk=dailyRisk(s.dailyRisk,checked,verified.equity,s.budget);
