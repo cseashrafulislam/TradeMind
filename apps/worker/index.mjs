@@ -50,14 +50,14 @@ export class Coordinator extends DurableObject{
   });
   if(path==="/demo-tick")return this.serial(async()=>{await demo.demoTick(this.env,this.ctx.storage);return json({ok:true});});
   if(path==="/tick")return this.serial(async()=>{
-   if(assistant.manualDiscoveryEnabled(this.env)||await this.env.DB.prepare("SELECT id FROM manual_positions WHERE sold_at IS NULL LIMIT 1").first())await assistant.tick(this.env,this);
+   if(assistant.manualDiscoveryEnabled(this.env)||await this.env.DB.prepare("SELECT id FROM manual_positions WHERE sold_at IS NULL LIMIT 1").first()){if(await this.cooldown("assistantTickAt",50))await assistant.tick(this.env,this);}
    else if(!this.manualBuyExpired){await this.env.DB.prepare("UPDATE assistant_outbox SET status='expired' WHERE kind='BUY' AND status='pending'").run();this.manualBuyExpired=true;}
    if(await this.env.DB.prepare("SELECT id FROM trades WHERE closed_at IS NULL").first())await this.tick(false);
    return json({ok:true});
   });
   if(path==="/assistant-scan")return this.serial(async()=>{
-   if(!assistant.manualDiscoveryEnabled(this.env))return json({error:"Manual discovery retired; use Demo Auto"},409);
-   if(!await this.cooldown("assistantManualScanAt",60))return json({error:"Manual scan limited to once per minute"},429);
+   if(!assistant.manualDiscoveryEnabled(this.env))return json({error:"Manual analysis disabled by server configuration"},409);
+   if(!await this.cooldown("assistantTickAt",50))return json({ok:true,skipped:true});
    await assistant.tick(this.env,this);
    return json({ok:true});
   });

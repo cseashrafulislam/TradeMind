@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import {assess,defaults,isEntryWindow} from "../../packages/strategy/src/index.ts";
+import {assess,defaults,isEntryWindow,ema,rsi,atr} from "../../packages/strategy/src/index.ts";
 export const manualWindow=now=>isEntryWindow(now,120);
 import {assistantPool,rankMarkets,rotationBatch,quote,marketFailure,MarketError} from "./market.mjs";
 import {fetchV3Tickers as fetchTickers,fetchV3Symbols as fetchSymbols,fetchV3Candles as fetchCandles,isDenied} from "./market-v3.mjs";
@@ -36,7 +36,8 @@ const open=db=>db.prepare("SELECT * FROM manual_positions WHERE sold_at IS NULL 
 function describe(p,now){
  const fresh=p.quote_ts!=null&&p.quote_ts<=now&&now-p.quote_ts<=90000;
  const net=fresh&&p.sold_at==null?D(p.last_bid).times(p.quantity).times(D(1).minus(rate(p.fee_bps))).minus(cost(p)):null;
- return {...p,fresh,cost:cost(p).toFixed(),net:net?.toFixed()??null,netPct:net?net.div(cost(p)).times(100).toFixed(4):null,realized:p.sold_at!=null?realized(p).toFixed():null,breakEven:cost(p).div(D(p.quantity).times(D(1).minus(rate(p.fee_bps)))).toFixed(),effectiveStop:p.peak_bid?Decimal.max(D(p.stop_bid),D(p.peak_bid).minus(D(p.entry_price).minus(p.stop_bid))).toFixed():p.stop_bid};
+ const depthEnough=fresh&&p.last_size!=null&&D(p.last_size).gte(p.quantity),exitEstimate=net!==null&&depthEnough?D(p.last_bid).times("0.999").times(p.quantity).times(D(1).minus(rate(p.fee_bps))).minus(cost(p)):null;
+ return {...p,fresh,depthEnough,exitEstimate:exitEstimate?.toFixed()??null,cost:cost(p).toFixed(),net:net?.toFixed()??null,netPct:net?net.div(cost(p)).times(100).toFixed(4):null,realized:p.sold_at!=null?realized(p).toFixed():null,breakEven:cost(p).div(D(p.quantity).times(D(1).minus(rate(p.fee_bps)))).toFixed(),effectiveStop:p.peak_bid?Decimal.max(D(p.stop_bid),D(p.peak_bid).minus(D(p.entry_price).minus(p.stop_bid))).toFixed():p.stop_bid};
 }
 async function daily(db,now){
  const start=Math.floor((now-14400000)/86400000)*86400000+14400000;
@@ -59,13 +60,13 @@ export function allocateSetups(rows,available,risk,slots){
   const a=list[i],remaining=Math.min(slots-accepted.length,list.length-i);
   const factor=D(a.entryHigh).times(D(1).plus(rate(a.feeBps))).times("1.001");
   const step=D(10).pow(a.precision);
-  const minimum=Decimal.max(D(a.minimum).div(a.entryHigh),D(a.minimum).div(a.stopBid)).times(step).ceil().div(step);
+  const minimum=Decimal.max(D(a.minimum).div(a.entryLow??a.entryHigh),D(a.minimum).div(D(a.stopBid).times("0.999"))).times(step).ceil().div(step);
   const maxQty=Decimal.min(D(a.notional).div(factor),cash.div(factor),left.div(a.worstLoss).div(factor)).times(step).floor().div(step);
   const fair=Decimal.min(cash.div(remaining).div(factor),left.div(remaining).div(a.worstLoss).div(factor)).times(step).floor().div(step);
   const qty=Decimal.min(maxQty,Decimal.max(minimum,fair));
   if(qty.lt(minimum)||qty.lte(0))continue;
   const budget=qty.times(factor);cash=cash.minus(budget);left=left.minus(budget.times(a.worstLoss));
-  accepted.push({...a,notional:budget.toNumber(),quantity:qty.toFixed()});
+  accepted.push({...a,notional:budget.toNumber(),quantity:qty.toFixed(),modeledProfit:budget.times(a.net??0).toFixed(),modeledLoss:budget.times(a.worstLoss).toFixed()});
  }
  const chosen=new Map(accepted.map(a=>[a.symbol,a]));
  return [...accepted,...rows.filter(a=>!chosen.has(a.symbol)).map(a=>a.action==="BUY_SETUP"?{...a,action:"WAIT",reason:"Shared budget or risk already allocated",notional:null}:a)];
@@ -79,7 +80,7 @@ export const manualDiscoveryEnabled=env=>env.MANUAL_ASSISTANT_ENABLED==="true";
 export function workPlan(c,positions,now,day=null,allowNew=true){
  const requested=selection(c),sell=positions.length>0,sellAnalysis=sell&&requested.sell;
  let reason=null;
- if(!allowNew)reason="Manual discovery retired; Demo Auto uses its own analysis";
+ if(!allowNew)reason="Manual analysis disabled by server configuration";
  else if(!requested.buy)reason="Manual BUY analysis is OFF";
  else if(c.paused)reason="New BUY suggestions paused";
  else if(!manualWindow(now))reason="Outside entry hours 10:00–02:00 Dhaka";
@@ -103,10 +104,14 @@ export async function state(env,params,now=Date.now()){
  if(!Number.isInteger(offset)||offset<0||offset>100000)return fail("Invalid page");
  const [c,positions,day,scan,hist,alerts]=await Promise.all([config(db),open(db),daily(db,now),db.prepare("SELECT * FROM assistant_scan WHERE id=1").first(),db.prepare("SELECT * FROM manual_positions WHERE sold_at IS NOT NULL ORDER BY sold_at DESC,id DESC LIMIT 51 OFFSET ?").bind(offset).all(),db.prepare("SELECT id,kind,symbol,created_at,status,message FROM assistant_outbox ORDER BY created_at DESC LIMIT 30").all()]);
  const work=workPlan(c,positions,now,day,manualDiscoveryEnabled(env));
- const usable=work.buy&&scan&&scan.status==="READY"&&now>=scan.scanned_at&&now-scan.scanned_at<=90000;
+ const freshScan=!!scan&&now>=scan.scanned_at&&now-scan.scanned_at<=90000;
+ const usable=work.buy&&freshScan&&scan.status==="READY";
  const payload=scan?JSON.parse(scan.payload):null;
- if(payload)payload.candidates=payload.candidates.filter(a=>!positions.some(p=>p.symbol===a.symbol)).map(a=>a.action==="BUY_SETUP"&&(!Number.isFinite(a.notional)||D(a.notional).gt(capacity(c,positions,day.net)))?{...a,action:"WAIT",reason:"Available budget changed"}:a);
- return {now,config:c,work,available:capacity(c,positions,day.net).toFixed(),dailyNet:day.net.toFixed(),dailyTrades:day.count,dailyEstimated:day.estimated,positions:positions.map(p=>describe(p,now)),scan:scan?{...scan,payload,usable:!!usable&&payload.source==="BITGET_V3"&&payload.candidates.some(a=>a.action==="BUY_SETUP"&&a.source==="BITGET_V3")}:null,history:hist.results.slice(0,50).map(p=>describe(p,now)),next:hist.results.length>50?offset+50:null,alerts:alerts.results,telegram:!!(env.TELEGRAM_TOKEN&&env.TELEGRAM_CHAT_ID)};
+ if(payload){
+  payload.candidates=payload.candidates.filter(a=>!positions.some(p=>p.symbol===a.symbol)).map(a=>a.action==="BUY_SETUP"&&(!usable||a.source!=="BITGET_V3"||!Number.isSafeInteger(a.quoteTs)||a.quoteTs>now||now-a.quoteTs>90000||!Number.isFinite(a.notional)||a.notional<=0)?{...a,action:"WAIT",reason:!work.buy?work.reason:"Setup stale or unavailable",notional:null,quantity:null,modeledProfit:null,modeledLoss:null}:a);
+  if(usable)payload.candidates=allocateSetups(payload.candidates,capacity(c,positions,day.net),remainingRisk(c,positions,day.net),Math.min(3,5-positions.length));
+ }
+ return {now,config:c,work,available:capacity(c,positions,day.net).toFixed(),dailyNet:day.net.toFixed(),dailyTrades:day.count,dailyEstimated:day.estimated,positions:positions.map(p=>describe(p,now)),discoveryEnabled:manualDiscoveryEnabled(env),scan:scan?{...scan,payload,fresh:freshScan,usable:!!usable&&payload.source==="BITGET_V3"&&payload.candidates.some(a=>a.action==="BUY_SETUP"&&a.source==="BITGET_V3")}:null,history:hist.results.slice(0,50).map(p=>describe(p,now)),next:hist.results.length>50?offset+50:null,alerts:alerts.results,telegram:!!(env.TELEGRAM_TOKEN&&env.TELEGRAM_CHAT_ID)};
 }
 export async function change(db,b,now=Date.now(),allowNew=true){
  if(b.action==="mode"||b.action==="manual-mode"){
@@ -139,7 +144,7 @@ export async function change(db,b,now=Date.now(),allowNew=true){
   if(!validSymbol(b.symbol)||!qty||price.times(qty).gt(1000000)||price.times(qty).lt(".000001")||fee&&fee.gt(price.times(qty)))return fail("Invalid purchase");
   if(existing)return existing.symbol===b.symbol&&D(existing.entry_price).eq(price)&&D(existing.quantity).eq(qty)&&existing.entry_estimated===Number(!provided)&&(!provided||D(existing.entry_fee).eq(fee))?{ok:true}:fail("Reference already used",409);
   const c=await config(db),scan=await db.prepare("SELECT * FROM assistant_scan WHERE id=1").first();
-  const setup=allowNew&&scan&&scan.status==="READY"&&now-scan.scanned_at<=90000&&manualWindow(now)&&!c.paused&&selection(c).buy?JSON.parse(scan.payload).candidates.find(a=>a.symbol===b.symbol&&a.action==="BUY_SETUP"&&a.source==="BITGET_V3"&&price.gte(a.entryLow)&&price.lte(a.entryHigh)):null;
+  const setup=allowNew&&scan&&scan.status==="READY"&&now>=scan.scanned_at&&now-scan.scanned_at<=90000&&manualWindow(now)&&!c.paused&&selection(c).buy?JSON.parse(scan.payload).candidates.find(a=>a.symbol===b.symbol&&a.action==="BUY_SETUP"&&a.source==="BITGET_V3"&&Number.isSafeInteger(a.quoteTs)&&a.quoteTs<=now&&now-a.quoteTs<=90000&&price.gte(a.entryLow)&&price.lte(a.entryHigh)):null;
   const feeBps=Math.max(c.fee_bps,setup?.feeBps??20),entryFee=fee??estimate(price,qty,feeBps);
   const p=plan(price,qty,entryFee,feeBps,setup);
   const r=await db.prepare("INSERT OR IGNORE INTO manual_positions(id,symbol,bought_at,entry_price,quantity,entry_fee,entry_estimated,fee_bps,stop_bid,target_bid,plan_source) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM manual_positions WHERE sold_at IS NULL)<5").bind(b.id,b.symbol,now,price.toFixed(),qty.toFixed(),entryFee.toFixed(),Number(!provided),feeBps,p.stop_bid,p.target_bid,p.plan_source).run();
@@ -208,10 +213,12 @@ export async function tick(env,cache){
     const mid=(q.bid+q.ask)/2,ratio=q.bid/mid,entryLow=q.ask*.999,entryHigh=q.ask*1.001,stopBid=a.stopMid?a.stopMid*ratio:null,targetBid=a.targetMid?a.targetMid*ratio:null,fee=feeBps/10000,slip=defaults.slippageBps/10000;
     const net=targetBid?targetBid*(1-slip)*(1-fee)/(entryHigh*(1+slip)*(1+fee))-1:null;
     const worstLoss=stopBid?1-stopBid*(1-slip)*(1-fee)/(entryHigh*(1+slip)*(1+fee)):1;
-    const budget=Math.min(a.notional||0,available.toNumber()*.01/Math.max(worstLoss,.000001),risk.toNumber()/Math.max(worstLoss,.000001),available.toNumber()/((1+fee)*(1+slip)),Number(m.rules.maxMarketOrderValue),q.askSize*q.ask/(1+slip),q.bidSize*q.bid);
-    const step=D(10).pow(Number(m.rules.quantityPrecision)),qty=D(Math.max(0,budget)).div(D(entryHigh).times(1+slip)).times(step).floor().div(step);
-    const ready=a.action==="PAPER_BUY"&&worstLoss>0&&net>=2*worstLoss&&qty.times(entryHigh).gte(m.rules.minTradeUSDT)&&qty.times(stopBid||0).gte(m.rules.minTradeUSDT)&&Math.abs(q.ask/m.quote.ask-1)<=.001;
-    return [{...a,action:ready?"BUY_SETUP":"WAIT",reason:ready?a.reason:a.action==="PAPER_BUY"?"Order size, cost or price recheck failed":a.reason,price:q.ask,source:"BITGET_V3",entryLow,entryHigh,stopBid,targetBid,net,feeBps,feeEstimated:!!m.rules.feeEstimated,notional:ready?qty.times(entryHigh).times(1+slip).times(1+fee).toNumber():null,quoteTs:q.ts,worstLoss,precision:Number(m.rules.quantityPrecision),minimum:Number(m.rules.minTradeUSDT)}];
+    const factor=D(entryHigh).times(1+slip).times(1+fee),maxCash=Decimal.min(available,D(a.notional||0),available.times(".01").div(Math.max(worstLoss,.000001)),risk.div(Math.max(worstLoss,.000001)));
+    const maxValue=D(m.rules.maxMarketOrderValue),step=D(10).pow(Number(m.rules.quantityPrecision));
+    const qty=Decimal.max(0,Decimal.min(maxCash.div(factor),maxValue.div(D(entryHigh).times(1+slip)),targetBid?maxValue.div(targetBid):0,D(q.askSize),D(q.bidSize))).times(step).floor().div(step);
+    const ready=a.action==="PAPER_BUY"&&worstLoss>0&&net>=2*worstLoss&&qty.times(entryLow).gte(m.rules.minTradeUSDT)&&qty.times(D(stopBid||0).times(1-slip)).gte(m.rules.minTradeUSDT)&&Math.abs(q.ask/m.quote.ask-1)<=.001;
+    const closes=bars.map(b=>b.close),diagnostics=closes.length>=60&&closes.every(v=>Number.isFinite(v)&&v>0)?{trend:ema(closes,9)>ema(closes,21)?"UP":"DOWN_OR_FLAT",rsi:rsi(closes),atrPct:atr(bars)/closes.at(-1)*100}:null;
+    return [{...a,diagnostics,action:ready?"BUY_SETUP":"WAIT",reason:ready?a.reason:a.action==="PAPER_BUY"?"Order size, cost or price recheck failed":a.reason,price:q.ask,bid:q.bid,spreadBps:(q.ask-q.bid)/q.bid*10000,breakEvenBid:factor.div(D(1-slip).times(1-fee)).toNumber(),source:"BITGET_V3",entryLow,entryHigh,stopBid,targetBid,net,feeBps,feeEstimated:!!m.rules.feeEstimated,notional:ready?qty.times(factor).toNumber():null,quoteTs:q.ts,worstLoss,precision:Number(m.rules.quantityPrecision),minimum:Number(m.rules.minTradeUSDT)}];
     }catch(err){failures.push(failure(err,markets[i].symbol));return [{symbol:markets[i].symbol,action:"WAIT",score:null,reason:"Strategy evaluation failed"}];}
    }).sort((a,b)=>Number(b.action==="BUY_SETUP")-Number(a.action==="BUY_SETUP")||(b.net||0)-(a.net||0)||b.score-a.score);
    stage="shared budget allocation";const rows=allocateSetups(analyzed,available,risk,Math.min(3,5-positions.length));
@@ -243,7 +250,7 @@ async function deliver(env){
   let message;
   if(n.kind==="BUY"){
    const scan=await db.prepare("SELECT * FROM assistant_scan WHERE id=1").first(),c=await config(db),held=await db.prepare("SELECT 1 FROM manual_positions WHERE symbol=? AND sold_at IS NULL").bind(n.symbol).first();
-   const a=manualDiscoveryEnabled(env)&&scan?.status==="READY"&&now-scan.scanned_at<=90000&&!c.paused&&selection(c).buy&&!held&&manualWindow(now)&&now<n.expires_at?JSON.parse(scan.payload).candidates.find(a=>a.symbol===n.symbol&&a.action==="BUY_SETUP"&&a.source==="BITGET_V3"):null;
+   const a=manualDiscoveryEnabled(env)&&scan?.status==="READY"&&now>=scan.scanned_at&&now-scan.scanned_at<=90000&&!c.paused&&selection(c).buy&&!held&&manualWindow(now)&&now<n.expires_at?JSON.parse(scan.payload).candidates.find(a=>a.symbol===n.symbol&&a.action==="BUY_SETUP"&&a.source==="BITGET_V3"&&Number.isSafeInteger(a.quoteTs)&&a.quoteTs<=now&&now-a.quoteTs<=90000):null;
    if(a)message="TradeMind | BUY SETUP (manual)\n"+n.symbol+"\nEntry: "+a.entryLow.toPrecision(7)+" – "+a.entryHigh.toPrecision(7)+"\nTarget bid: "+a.targetBid.toPrecision(7)+"\nStop: "+a.stopBid.toPrecision(7)+"\nModeled net: "+(a.net*100).toFixed(2)+"%\nBudget: "+a.notional.toFixed(4)+" USDT\nCheck fresh price; no guaranteed return.";
   }else{
    const p=await db.prepare("SELECT * FROM manual_positions WHERE id=?").bind(n.position_id).first();

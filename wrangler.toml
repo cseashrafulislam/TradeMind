@@ -35,6 +35,7 @@ new_sqlite_classes = ["Coordinator"]
 binding = "AI"
 
 [vars]
+MANUAL_ASSISTANT_ENABLED = "true"
 INITIAL_CAPITAL = "10"
 SCAN_LIMIT = "5"
 MONITOR_SECONDS = "15"

@@ -98,3 +98,12 @@ test("demo-first deployment suppresses manual discovery without disabling old ho
  await selectedTickers(held,[p],async symbol=>{calls++;assert.equal(symbol,"BTCUSDT");return [{symbol}];});
  assert.equal(calls,1);
 });
+
+test("allocated manual setup reports consistent cash, modeled target and modeled loss",()=>{
+ const rows=[{symbol:"BTCUSDT",action:"BUY_SETUP",entryLow:1,entryHigh:1.001,stopBid:.99,minimum:1,precision:4,feeBps:10,notional:10,worstLoss:.02,net:.04}];
+ const [a]=allocateSetups(rows,new Decimal(10),new Decimal(".2"),3);
+ assert.equal(a.action,"BUY_SETUP");assert.ok(Number(a.notional)<=10);
+ assert.ok(Math.abs(Number(a.modeledProfit)-a.notional*.04)<1e-10);
+ assert.ok(Math.abs(Number(a.modeledLoss)-a.notional*.02)<1e-10);
+ assert.ok(Number(a.quantity)*.99*.999>=1);
+});

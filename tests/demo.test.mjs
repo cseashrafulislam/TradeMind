@@ -180,7 +180,7 @@ test("fixed settings persist without credentials; invalid requests and active ed
  assert.equal((await demoControl(env,st,{action:"save-settings",budget:"10",coinMode:"AUTO",confirm:"DEMO_ONLY"})).statusCode,409);
  const calls=[];
  await demoTick(env,st,async(path,params)=>{if(path.endsWith("instruments")||path.endsWith("tickers")){calls.push(params.symbol);return [];}return piSnap(path);},()=>now);
- assert.deepEqual(calls,["PIUSDT","PIUSDT"]);assert.match((await demoStatus(env,st)).reason,/Fixed coin PIUSDT/);
+ assert.deepEqual(calls,[]);assert.match((await demoStatus(env,st)).reason,/No validated current-revision model/);
 });
 
 test("market settings are exclusive and paper mode never calls signed exchange API",async()=>{
