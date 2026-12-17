@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {ensembleStatus,ensembleReview,modelVector,modelScores} from "../apps/worker/demo-ensemble.mjs";
+import {ensembleStatus,ensembleReview,modelVector,modelScores,scanCoverage} from "../apps/worker/demo-ensemble.mjs";
 const now=Date.UTC(2026,0,2),features={symbol:"ETHUSDT",style:"SCALPING",proposedSide:"LONG",emaSlopes:[.01,.02,.03],rsi:60,atrPct:.5,spreadPct:.1,fundingRate:0,netRewardRisk:2.5};
 const models={logistic:{b:1,w:Array(9).fill(0)},xgboost:{base:0,trees:[{leaf:1}]},lightgbm:{base:0,trees:[{leaf:1}]}};
 const artifact={schema:"tm-futures-features-v2",selection:"walk-forward-cost-v2",status:"VALIDATED_RESEARCH_CANDIDATE",dataEnd:now,budget:1,styles:{SCALPING:{passed:true,policy:"consensus",symbols:["ETHUSDT"],models}}};
@@ -43,3 +43,10 @@ test("normalized market-signal artifacts ignore capital but not symbol, style or
 });
 
 test("previous normalized selection that dropped nonfills cannot authorize new strategy",()=>{const a=structuredClone(artifact);delete a.budget;Object.assign(a,{selection:"walk-forward-unit-return-v3",trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL"});assert.equal(ensembleStatus(a,now).state,"INVALID_OR_STALE");});
+
+test("scan coverage excludes legacy stale and unrelated models",()=>{
+ assert.deepEqual(scanCoverage(1,artifact,now),{});
+ const a=structuredClone(artifact);delete a.budget;Object.assign(a,{selection:"walk-forward-unit-return-v7",trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL",evaluation:"QUOTE_ANCHORED_FOK_V4",strategyRevision:"QUOTE_ANCHORED_RISK_V2"});
+ assert.deepEqual(scanCoverage(10,a,now),{ETHUSDT:["SCALPING"]});
+ assert.deepEqual(scanCoverage(10,a,now+91*86400000),{});
+});

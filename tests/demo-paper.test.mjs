@@ -17,10 +17,10 @@ test("paper spot forbids short and debits entry exactly once; stop still monitor
  assert.equal(closed.position,null);assert.equal(closed.enabled,false);assert.equal(closed.trades.length,1);assert.ok(Number(closed.summary.net)>0);assert.equal(closed.trades[0].funding,"0");
  assert.equal(paperMark(closed,t,now).trades.length,1);
 });
-test("paper auto untrained never orders; only fixed pair scoped public calls",async()=>{
+test("paper auto untrained does not call market or AI",async()=>{
  let p=paperStart(null,{...settings,marketType:"AUTO"},now),calls=[];
  await paperTick({},p,async n=>{p=n;},()=>now,async(m,k,s)=>{calls.push([m,k,s]);return [];});
- assert.equal(p.position,null);assert.match(p.reason,/independently validated/);assert.equal(calls.length,4);assert.ok(calls.every(c=>c[2]==="PIUSDT"));
+ assert.equal(p.position,null);assert.match(p.reason,/independently validated/);assert.equal(calls.length,0);
 });
 
 test("PI spot research metadata is not coupled to order capacity; actual paper capacity fails closed",()=>{
@@ -33,4 +33,11 @@ test("PI spot research metadata is not coupled to order capacity; actual paper c
 test("paper fill cannot exceed bounded limit",()=>{
  const p=paperStart(null,settings,now),plan={market:"SPOT",symbol:"PIUSDT",style:"SCALPING",side:"buy",qty:"2",price:"1.001",stopLoss:".9",takeProfit:"1.1"};
  assert.equal(paperEntry(p,plan,t,".001",now,"x"),null);
+});
+
+test("untrained model never prevents monitoring an existing paper position",async()=>{
+ const p=paperStart(null,settings,now),plan={market:"SPOT",symbol:"PIUSDT",style:"SCALPING",side:"buy",qty:"2",price:"1.003",stopLoss:".9",takeProfit:"1.1"};
+ let state=paperEntry(p,plan,t,".001",now,"x"),calls=[];
+ await paperTick({},state,async n=>{state=n;},()=>now+60000,async(m,k,s)=>{calls.push([m,k,s]);return [{...t,bidPr:"1.2",askPr:"1.201",ts:now+60000}];});
+ assert.deepEqual(calls,[["SPOT","tickers","PIUSDT"]]);assert.equal(state.position,null);
 });

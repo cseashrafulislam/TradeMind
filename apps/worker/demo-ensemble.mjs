@@ -56,3 +56,16 @@ export function modelCoverage(symbol,budget,a=artifact,now=Date.now(),expectedSc
  const status=ensembleStatus(a,now,expectedSchema);
  return {...status,validatedStyles:(status.capitalIndependent||status.budget===Number(budget))?status.styles.filter(k=>a.styles[k].symbols.includes(symbol)):[]};
 }
+
+// Runtime planners always emit the current strategy revision. Legacy exact-budget
+// candidates may remain readable but cannot authorize this planner.
+export function scanCoverage(budget,a=artifact,now=Date.now(),expectedSchema=schema){
+ const status=ensembleStatus(a,now,expectedSchema);
+ if(!status.capitalIndependent||!Number.isFinite(Number(budget))||Number(budget)<=0)return {};
+ const out={};
+ for(const style of status.styles)for(const symbol of a.styles[style].symbols){
+  if(typeof symbol!=="string"||!/^[A-Z0-9]{2,24}USDT$/.test(symbol))continue;
+  (out[symbol]??=[]).push(style);
+ }
+ return out;
+}

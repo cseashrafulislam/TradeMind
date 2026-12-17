@@ -1,10 +1,11 @@
 import Decimal from "decimal.js";
 import {getMarket,closedCandles} from "./market.mjs";
 import {scanPool,stylePlan,closeDeadline,validFuture} from "./demo-scan.mjs";
-import {spotPool,spotPlan,spotMarket,spotBars,spotReview,spotStatus} from "./demo-spot.mjs";
-import {ensembleStatus,ensembleReview} from "./demo-ensemble.mjs";
+import {spotPool,spotPlan,spotMarket,spotBars,spotReview,spotStatus,spotScanCoverage} from "./demo-spot.mjs";
+import {ensembleStatus,ensembleReview,scanCoverage} from "./demo-ensemble.mjs";
 import {costRank,addProfit,dailyProfit,profitLocked} from "./demo-profit.mjs";
 import {reviewDemoSetup} from "./demo-ai.mjs";
+import {isEntryWindow} from "../../packages/strategy/src/index.ts";
 const D=x=>new Decimal(x),cat="USDT-FUTURES",minute=60000;
 export const paperModes=["SPOT","AUTO"];
 export const paperActive=p=>!!(p?.enabled||p?.position);
@@ -51,15 +52,20 @@ export async function paperTick(env,p,persist,clock=Date.now,market=publicMarket
   if(p.daily.attempts>=3||profitLocked(p.daily,p.daily.budget)||D(p.cash).lte(0)){await update({enabled:false,status:"STOPPED",reason:"Paper daily risk limit"});return;}
   if(p.cooldownUntil>now){await update({status:"WAIT",reason:"Paper post-trade cooldown"});return;}
   const fixed=p.settings.fixedSymbol,markets=p.settings.marketType==="SPOT"?["SPOT"]:["SPOT","FUTURES"],candidates=[],seen={...p.seen},scan={};
+  const covered=Object.fromEntries(markets.map(m=>[m,m==="SPOT"?spotScanCoverage(p.settings.budget,now):scanCoverage(p.settings.budget,undefined,now)]));
+  const usable=m=>Object.keys(covered[m]).some(symbol=>!fixed||symbol===fixed);
+  if(!markets.every(usable)){await update({status:"WAIT",scan:{},candidateCount:0,selectedSymbol:null,selectedStyle:null,economics:null,mlReview:null,reason:p.settings.marketType==="AUTO"?"Auto requires independently validated current-revision Spot and Futures coverage for the selected scope":"No validated current-revision model for selected Spot scope"});return;}
+  if(!isEntryWindow(now,120)){await update({status:"WAIT",reason:"Outside entry window"});return;}
+  if(now-p.lastAIAt<300000){await update({status:"WAIT",reason:"AI review cooldown"});return;}
   for(const m of markets){
-   const i=await market(m,"instruments",fixed),t=await market(m,"tickers",fixed),at=clock(),cap=Decimal.min(D(p.cash),D(p.settings.budget)).toFixed();
+   const i=(await market(m,"instruments",fixed)).filter(x=>Object.hasOwn(covered[m],x.symbol)),t=(await market(m,"tickers",fixed)).filter(x=>Object.hasOwn(covered[m],x.symbol)),at=clock(),cap=Decimal.min(D(p.cash),D(p.settings.budget)).toFixed();
    // Paper futures assumes isolated 1x, never touches account configuration.
    const pool=m==="SPOT"?spotPool(i,t,cap,at,fixed):scanPool(i,t,i.map(x=>({category:cat,symbol:x.symbol,marginMode:"isolated",leverage:"1"})),cap,cap,at,fixed).ready.map(x=>({...x,market:m}));
    scan[m]=pool.length;
    const batch=[...pool].sort((a,b)=>(seen[m+":"+a.symbol]||0)-(seen[m+":"+b.symbol]||0)||b.volume-a.volume).slice(0,2);
    for(const item of batch){
     seen[m+":"+item.symbol]=clock();
-    for(const style of ["SCALPING","DAY"]){
+    for(const style of covered[m][item.symbol]){
      const raw=await market(m,"candles",item.symbol,style),ticks=await market(m,"tickers",item.symbol),fresh=clock(),t=ticks.find(x=>x.symbol===item.symbol),bars=spotBars(raw,fresh,style),plan=m==="SPOT"?spotPlan(t,item.instrument,bars,p.settings.budget,cap,fresh,style):{...stylePlan(t,item.instrument,bars,p.settings.budget,cap,fresh,style),market:m};
      if(plan.side)candidates.push({plan,instrument:item.instrument,bars,ml:review(plan,fresh,p.settings.budget)});
     }

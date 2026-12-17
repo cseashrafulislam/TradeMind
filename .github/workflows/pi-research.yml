@@ -18,6 +18,7 @@ on:
       - 'scripts/demo-research-v2.mjs'
       - 'scripts/train-ensemble.py'
       - 'scripts/research-pi.py'
+      - 'scripts/market-cost-diagnostic.mjs'
       - 'scripts/pi-strategy-lab.mjs'
       - 'scripts/pi-strategy-select.py'
 permissions:

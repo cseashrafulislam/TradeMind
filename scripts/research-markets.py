@@ -14,6 +14,11 @@ def main():
             data=json.loads(filename.read_text())
             coin["history"]=data["source"];coin["candles"]=len(data["candles"])
             coin["strategies"]={}
+            try:
+                diagnostic=subprocess.run(["node","--experimental-strip-types","scripts/market-cost-diagnostic.mjs",str(filename)],cwd=ROOT,capture_output=True,text=True,check=True)
+                coin["costDiagnostic"]=json.loads(diagnostic.stdout)
+            except (subprocess.CalledProcessError,ValueError) as e:
+                coin["state"]="RESEARCH_FAILED";coin["error"]=str(getattr(e,"stderr",None) or e)[-1000:];failed=True;continue
             for style in ("SCALPING","DAY"):
                 try:
                     lab=subprocess.run(["node","--experimental-strip-types","scripts/pi-strategy-lab.mjs",str(filename),style],cwd=ROOT,capture_output=True,text=True,check=True)

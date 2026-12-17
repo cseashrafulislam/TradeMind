@@ -41,6 +41,11 @@ def main():
         instrument=downloaded["instrument"]
         entry["instrumentRules"]={k:instrument.get(k) for k in ("symbol","status","areaSymbol","baseCoin","quoteCoin","pricePrecision","priceMultiplier","minTradeUSDT","minOrderAmount","minOrderQty","quantityMultiplier","quantityPrecision","maxLimitOrderValue","maxMarketOrderValue","takerFeeRate") if k in instrument}
         entry["state"]="RESEARCH_FAILED"
+        diagnostic=run(["node","--experimental-strip-types","scripts/market-cost-diagnostic.mjs",str(data)])
+        if diagnostic.returncode:
+            entry["researchError"]=diagnostic.stderr[-2500:].strip() or "Cost diagnostic failed"
+            continue
+        entry["costDiagnostic"]=json.loads(diagnostic.stdout)
         entry["styles"]={}
         for style in ("SCALPING","DAY"):
             target=out/(prefix+"-"+style.lower()+".json")

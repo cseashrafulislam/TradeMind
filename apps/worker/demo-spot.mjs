@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import {quote,closedCandles,getMarket} from "./market.mjs";
 import {validFuture,stylePlan,styleSignal} from "./demo-scan.mjs";
-import {ensembleStatus,ensembleReview,modelCoverage} from "./demo-ensemble.mjs";
+import {ensembleStatus,ensembleReview,modelCoverage,scanCoverage} from "./demo-ensemble.mjs";
 import spotArtifact from "./spot-models.mjs";
 const D=x=>new Decimal(x),positive=x=>x!=null&&x!==""&&Number.isFinite(Number(x))&&Number(x)>0,prec=x=>x!=null&&x!==""&&Number.isInteger(Number(x))&&Number(x)>=0&&Number(x)<=18;
 export const spotSchema="tm-spot-features-v1";
@@ -60,3 +60,5 @@ export async function spotMarket(kind,symbol,style){
 export const spotBars=(raw,now,style)=>closedCandles(raw,now).filter(b=>b.ts+(style==="DAY"?300000:60000)<=now);
 
 export const spotCoverage=(symbol,budget,now=Date.now())=>modelCoverage(symbol,budget,spotArtifact,now,spotSchema);
+
+export const spotScanCoverage=(budget,now=Date.now())=>scanCoverage(budget,spotArtifact,now,spotSchema);

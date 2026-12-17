@@ -4,7 +4,7 @@ import {closedCandles} from "./market.mjs";
 import {aiModel,reviewFeatures,reviewDemoSetup} from "./demo-ai.mjs";
 import {dailyRisk,riskBlocked} from "./demo-risk.mjs";
 import {marketRegime} from "./demo-regime.mjs";
-import {ensembleStatus,ensembleReview} from "./demo-ensemble.mjs";
+import {ensembleStatus,ensembleReview,scanCoverage} from "./demo-ensemble.mjs";
 import {costRank,reconcileProfit,addProfit,dailyProfit,profitLocked} from "./demo-profit.mjs";
 import {paperModes,paperActive,paperModels,paperStart,paperStop,paperTick} from "./demo-paper.mjs";
 import {validFuture,coinSettings,safeConfig,scanPool,scanBatch,stylePlan,styleChoices,closeDeadline} from "./demo-scan.mjs";
@@ -337,16 +337,21 @@ export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...arg
 async function multiTick(env,storage,s,api,clock,snap,balance){
  const fixed=s.runCoin?.coinMode==="FIXED"?s.runCoin.fixedSymbol:null;
  requireOk(fixed===null||validFuture(fixed),"DEMO_INVALID_FIXED_SYMBOL");
+ const nowBefore=clock(),styles=styleChoices(s.budget,s.singlePhase===true);
+ const coverage=scanCoverage(s.budget,undefined,nowBefore),allowed=new Set(Object.keys(coverage).filter(k=>(!fixed||k===fixed)&&coverage[k].some(x=>styles.includes(x))));
+ if(!allowed.size){await save(storage,s,{...balance,scan:null,selectedSymbol:null,selectedStyle:null,economics:null,mlReview:null,status:"WAIT",reason:"No validated current-revision model for selected Futures scope"});return;}
+ if(!isEntryWindow(nowBefore,120)){await save(storage,s,{...balance,status:"WAIT",reason:"Outside entry window"});return;}
+ if(s.lastAIAttemptAt&&nowBefore-s.lastAIAttemptAt<300000){await save(storage,s,{...balance,status:"WAIT",reason:"AI review cooldown"});return;}
  const scope=fixed?{category,symbol:fixed}:{category};
  const instruments=await api("/api/v3/market/instruments",scope),tickers=await api("/api/v3/market/tickers",scope);
  requireOk(Array.isArray(instruments)&&Array.isArray(tickers),"DEMO_MARKET_RESPONSE_INVALID");
- const pool=scanPool(instruments,tickers,snap.configs,s.budget,snap.available,clock(),fixed),batch=scanBatch(pool.ready,s.scanSeen),seen={...s.scanSeen},candidates=[];
+ const pool=scanPool(instruments.filter(x=>allowed.has(x.symbol)),tickers.filter(x=>allowed.has(x.symbol)),snap.configs,s.budget,snap.available,clock(),fixed),batch=scanBatch(pool.ready,s.scanSeen),seen={...s.scanSeen},candidates=[];
  await save(storage,s,{scan:{market:pool.market,affordable:pool.affordable,ready:pool.ready.length,needsConfig:pool.needsConfig,scanned:batch.map(x=>x.symbol)},selectedSymbol:null,selectedStyle:null,economics:null,mlReview:null});
  if(!batch.length){await save(storage,s,{...balance,status:"WAIT",reason:fixed?(pool.affordable?"Fixed coin requires isolated 1x demo configuration":"Fixed coin "+fixed+" does not meet market, liquidity or budget requirements"):pool.affordable?"Affordable symbols require isolated 1x demo configuration":"No liquid symbol meets budget and exchange minimum"});return;}
  if(!isEntryWindow(clock(),120)){await save(storage,s,{...balance,status:"WAIT",reason:"Outside entry window"});return;}
  for(const m of batch){
   seen[m.symbol]=clock();
-  for(const style of styleChoices(s.budget,s.singlePhase===true)){
+  for(const style of styles.filter(k=>coverage[m.symbol].includes(k))){
    const interval=style==="DAY"?"5m":"1m",raw=await api("/api/v3/market/candles",{category,symbol:m.symbol,interval,limit:360,type:"MARKET"});
    requireOk(Array.isArray(raw),"DEMO_MARKET_RESPONSE_INVALID");
    const quotes=await api("/api/v3/market/tickers",{category,symbol:m.symbol});
@@ -363,7 +368,7 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
  if(!candidates.length){await save(storage,s,{...balance,status:"WAIT",reason:"No qualifying risk-sized setup in this scan"});return;}
  const now=clock();
  const reviewed=candidates.map(c=>({...c,ml:ensembleReview(c.plan.features,undefined,now,s.budget)}));
- const selected=s.ensembleRequired?reviewed.find(c=>c.ml.decision==="APPROVE"):reviewed[0];
+ const selected=reviewed.find(c=>c.ml.decision==="APPROVE");
  if(!selected){await save(storage,s,{...balance,mlReview:reviewed[0].ml,status:"WAIT",reason:"ML ensemble: "+reviewed[0].ml.reason});return;}
  const {plan,bars,instrument,ml}=selected;
  await save(storage,s,{mlReview:ml,economics:plan.economics});
@@ -377,7 +382,7 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
  const tick=await api("/api/v3/market/tickers",{category,symbol:plan.symbol}),checked=clock();
  requireOk(Array.isArray(tick),"DEMO_MARKET_RESPONSE_INVALID");
  const next=stylePlan(tick.find(t=>t.symbol===plan.symbol),instrument,bars,s.budget,verified.available,checked,plan.style);
- if(checked-now>60000||verified.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||next.side!==plan.side||(s.ensembleRequired&&ensembleReview(next.features,undefined,checked,s.budget).decision!=="APPROVE")||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||D(next.qty).gt(plan.qty)){
+ if(checked-now>60000||verified.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||next.side!==plan.side||ensembleReview(next.features,undefined,checked,s.budget).decision!=="APPROVE"||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||D(next.qty).gt(plan.qty)){
   await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),status:"WAIT",reason:"Market or account changed after AI review"});return;
  }
  const risk=dailyRisk(s.dailyRisk,checked,verified.equity,s.budget);
