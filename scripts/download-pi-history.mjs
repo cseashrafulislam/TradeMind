@@ -12,11 +12,12 @@ export async function get(path,params,fetcher=fetch){
  const j=await res.json();if(j.code!=="00000"||!Array.isArray(j.data))throw Error("Invalid Bitget public response: "+String(j.code??"UNKNOWN").replace(/[^A-Z0-9_]/gi,"").slice(0,20));
  return j.data;
 }
-export async function piInstrument(market,fetcher=fetch){
+export async function piInstrument(market,fetcher=fetch,symbol="PIUSDT"){
+ if(typeof symbol!=="string"||!/^[A-Z0-9]{2,24}USDT$/.test(symbol))throw Error("Invalid research symbol");
  if(!["SPOT","FUTURES"].includes(market))throw Error("Invalid market");
  const spot=market==="SPOT",category=spot?"SPOT":"USDT-FUTURES";
  const rows=await get(spot?"/api/v2/spot/public/symbols":"/api/v3/market/instruments",spot?{symbol}:{category,symbol},fetcher);
- const instrument=rows.find(x=>x.symbol===symbol&&x.quoteCoin==="USDT"&&x.status==="online"&&(spot?x.baseCoin==="PI":x.category===category&&x.type==="perpetual"&&x.instrumentType==="crypto"));
+ const instrument=rows.find(x=>x.symbol===symbol&&x.quoteCoin==="USDT"&&x.status==="online"&&(spot?x.baseCoin===symbol.slice(0,-4):x.category===category&&x.type==="perpetual"&&x.instrumentType==="crypto"));
  if(!instrument)throw Error("PIUSDT exact market instrument unavailable");
  return instrument;
 }
@@ -36,6 +37,7 @@ export async function downloadPi(market,days,budget,{fetcher=fetch,now=Date.now(
 }
 // Walk backwards from latest closed minute. Never silently bridge a gap.
 export async function downloadAvailable(category,instrument,end,fetcher,pause,now,earliest=null){
+ const symbol=instrument?.symbol;if(typeof symbol!=="string"||!/^[A-Z0-9]{2,24}USDT$/.test(symbol))throw Error("Invalid research symbol");
  const launch=Number(instrument.launchTime),listing=Number.isSafeInteger(launch)&&launch>0&&launch<end?Math.ceil(launch/minute)*minute:null,floor=listing===null?earliest:earliest===null?listing:Math.max(listing,earliest);
  let cursor=end,count=0,boundary=null;const pages=[];
  while(floor===null||cursor>floor){

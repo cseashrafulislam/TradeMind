@@ -12,6 +12,7 @@ import {collectArchive,archiveStatus,archiveData,alerts,alertChange,evaluateAler
 import * as assistant from "./assistant.mjs";
 import * as demo from "./demo.mjs";
 import {piReadiness} from "./pi-readiness.mjs";
+import {discoverOpportunities,opportunityView} from "./opportunity.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
 const int=(value,min,max,fallback)=>{const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback;};
 const initial=env=>Number(env.INITIAL_CAPITAL||10);
@@ -26,6 +27,17 @@ export class Coordinator extends DurableObject{
  async fetch(req){
   const path=new URL(req.url).pathname;
   if(req.method!=="POST")return new Response("Not found",{status:404});
+  if(path==="/opportunity-tick")return this.serial(async()=>{
+   const b=await assistant.bounded(req);if(!b||!["SPOT","FUTURES"].includes(b.market))return json({error:"Invalid market"},400);
+   if(!await this.cooldown("opportunityAt:"+b.market,600))return json({ok:true,skipped:true});
+   try{const snapshot=await discoverOpportunities(b.market);await this.ctx.storage.put("opportunity:"+b.market,snapshot);return json({ok:true,count:snapshot.items.length});}
+   catch(e){console.error("Opportunity scan unavailable",marketFailure(e));return json({error:"Market discovery unavailable"},503);}
+  });
+  if(path==="/opportunity-status")return this.serial(async()=>{
+   const b=await assistant.bounded(req);if(!b||typeof b.budget!=="string"||!/^\\d{1,3}(\\.\\d{1,2})?$/.test(b.budget)||Number(b.budget)<1||Number(b.budget)>100)return json({error:"Invalid virtual budget"},400);
+   const now=Date.now(),markets={};for(const market of ["SPOT","FUTURES"])markets[market]=opportunityView(await this.ctx.storage.get("opportunity:"+market),b.budget,now);
+   return json({budget:b.budget,markets,notice:"Research screening only; no trade authorization. Fresh quotes and risk checks required at execution."});
+  });
   if(path==="/demo-status")return this.serial(async()=>json(await demo.demoStatus(this.env,this.ctx.storage)));
   if(path==="/demo-test")return this.serial(async()=>{
    if(!await this.cooldown("demoTestAt",60))return json({error:"Demo connection test limited to once per minute"},429);
@@ -274,6 +286,9 @@ export default{
  async scheduled(event,env,ctx){
   const stub=env.COORDINATOR.get(env.COORDINATOR.idFromName("single-paper-account"));
   if(event.cron==="*/15 * * * *"){
+   const market=Math.floor((event.scheduledTime||Date.now())/900000)%2===0?"SPOT":"FUTURES";
+   const discovery=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
+   ctx.waitUntil(discovery.fetch("https://internal/opportunity-tick",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({market})}).then(res=>{if(!res.ok)console.error("Opportunity refresh failed",market,res.status);}).catch(()=>console.error("Opportunity coordinator unavailable")));
    if(assistant.manualDiscoveryEnabled(env)&&env.RESEARCH_AUTOMATION==="true")ctx.waitUntil(collectArchive(env.DB,event.scheduledTime||Date.now()).catch(()=>console.error("Research archive failed")));
    return;
   }
@@ -295,6 +310,10 @@ export default{
    }
    const auth=await authResponse(req,env);
    if(auth)return auth;
+   if(url.pathname==="/api/opportunities"&&req.method==="GET"){
+    const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
+    return d.fetch("https://internal/opportunity-status",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({budget:url.searchParams.get("budget")})});
+   }
    if((url.pathname==="/api/demo-status"&&req.method==="GET")||(["/api/demo-control","/api/demo-test"].includes(url.pathname)&&req.method==="POST")){
     if(req.method==="POST"&&req.headers.get("origin")!==url.origin)return json({error:"Origin rejected"},403);
     const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("bitget-demo-only"));

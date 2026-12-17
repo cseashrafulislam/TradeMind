@@ -70,7 +70,7 @@ export function simulateLab(plan,future,cost,stress=false){
 }
 export function researchLab(input,style){
  const spot=input.category==="SPOT",i=input.instrument,bars=input.candles;
- if(!styles.includes(style)||input.symbol!=="PIUSDT"||(!spot&&input.category!=="USDT-FUTURES")||i?.symbol!==input.symbol||i.status!=="online"||i.quoteCoin!=="USDT")throw Error("Invalid lab market");
+ if(!styles.includes(style)||!(/^[A-Z0-9]{2,24}USDT$/.test(input.symbol))||(!spot&&input.category!=="USDT-FUTURES")||i?.symbol!==input.symbol||i.status!=="online"||i.quoteCoin!=="USDT")throw Error("Invalid lab market");
  const tick=spot?D(10).pow(-Number(i.pricePrecision)):D(i.priceMultiplier),fee=Math.max(.001,Number(i.takerFeeRate));
  if(!tick.isFinite()||!tick.gt(0)||!Number.isFinite(fee)||fee>.01||!Array.isArray(bars)||bars.length<2050||bars.length>525600||bars.some((b,j)=>!Number.isSafeInteger(b.ts)||b.ts%minute||j&&b.ts-bars[j-1].ts!==minute||![b.open,b.high,b.low,b.close].every(finitePositive)||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||!Number.isFinite(b.volume)||b.volume<0)||bars.at(-1).ts+minute>Date.now())throw Error("Invalid closed lab history or instrument");
  const normal={spreadBps:10,slippageBps:10,feeBps:fee*10000,fundingBps:spot?0:5},stress={spreadBps:25,slippageBps:25,feeBps:fee*20000,fundingBps:spot?0:10};

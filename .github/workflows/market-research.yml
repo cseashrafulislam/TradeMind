@@ -1,0 +1,55 @@
+name: Multi-coin opportunity research (no orders)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 4 * * 1'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/market-research.yml'
+      - 'scripts/market-opportunity-research.mjs'
+      - 'scripts/research-markets.py'
+      - 'apps/worker/opportunity.mjs'
+permissions:
+  contents: write
+concurrency:
+  group: market-opportunity-research
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm install --no-audit --no-fund
+      - name: Discover and compare eligible markets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/research-markets.py market-research-results
+      - name: Publish read-only research summary
+        if: always()
+        run: |
+          if [ -f market-research-results/summary.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r=json.load(open("market-research-results/summary.json"))
+          print("### Multi-coin research (no order permission)")
+          print("Decision:", r["decision"])
+          for market,entry in r["markets"].items():
+              print("####",market,entry["state"])
+              for coin in entry["coins"]:
+                  print("-",coin["symbol"],coin["state"],"candles",coin.get("candles",0))
+                  for style,v in coin.get("strategies",{}).items():
+                      print("  -",style,v["decision"],"champion",v["champion"])
+          PY
+          else
+            echo 'No complete research summary; inspect logs.' >> "$GITHUB_STEP_SUMMARY"
+          fi
