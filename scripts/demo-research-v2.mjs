@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import {stylePlan,styleSignal,validFuture,closeDeadline} from "../apps/worker/demo-scan.mjs";
+import {stylePlan,styleSignal,validFuture,closeDeadline,strategyRevision} from "../apps/worker/demo-scan.mjs";
 import {spotPlan,spotSignal,spotSchema} from "../apps/worker/demo-spot.mjs";
 import {simulate} from "./demo-research.mjs";
 import {aggregateClosed} from "../packages/strategy/src/index.ts";
@@ -45,7 +45,7 @@ export function researchV2(input,style,marketSignal=false){
   rows.push({symbol:input.symbol,style,ts:now,labelEnd:future.at(-1).ts+minute,features:plan.features,base,stress:worst});
   j+=Math.ceil(length/step)*step-step;
  }
- return {version:spot?spotSchema:"tm-futures-features-v2",symbol:input.symbol,style,...(marketSignal?{trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL",evaluation:"ALIGNED_BOUNDED_FOK_V2"}:{budget}),qualifying,unfilled,rejections,rows,limitations:[...(marketSignal?["Normalized unit-notional outcomes; wallet size, quantity rounding, minimum order and balance excluded from research labels; execution must enforce them independently"]:[]),"Synthetic quote, depth, volume eligibility and funding; current instrument metadata",marketSignal?"All sampled attempts including FOK nonfills; UTC-aligned timeframes; bounded 10 bps FOK limit for signal planner; next-open executable quote; conservative stop-first OHLC":"Only base-filled observations; next-open FOK assumption; conservative stop-first OHLC","No exchange queue, mark-price, actual fee/funding or AI replay; not realized profits"]};
+ return {version:spot?spotSchema:"tm-futures-features-v2",symbol:input.symbol,style,...(marketSignal?{trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL",evaluation:"COST_REACHABILITY_FOK_V3",strategyRevision}:{budget}),qualifying,unfilled,rejections,rows,limitations:[...(marketSignal?["Normalized unit-notional outcomes; wallet size, quantity rounding, minimum order and balance excluded from research labels; execution must enforce them independently"]:[]),"Synthetic quote, depth, volume eligibility and funding; current instrument metadata",marketSignal?"All sampled attempts including FOK nonfills; UTC-aligned timeframes; bounded 25 bps FOK limit for signal planner; cost-qualified historically reachable targets; next-open executable quote; conservative stop-first OHLC":"Only base-filled observations; next-open FOK assumption; conservative stop-first OHLC","No exchange queue, mark-price, actual fee/funding or AI replay; not realized profits"]};
 }
 if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href){
  if(process.argv.length!==4&&(process.argv.length!==5||process.argv[4]!=="--signal"))throw Error("Usage: node --experimental-strip-types scripts/demo-research-v2.mjs candles.json SCALPING|DAY [--signal]");

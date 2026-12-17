@@ -14,6 +14,10 @@ on:
     paths:
       - '.github/workflows/pi-research.yml'
       - 'scripts/pi-history-archive.mjs'
+      - 'apps/worker/demo-scan.mjs'
+      - 'scripts/demo-research-v2.mjs'
+      - 'scripts/train-ensemble.py'
+      - 'scripts/research-pi.py'
 permissions:
   contents: write
 concurrency:
@@ -64,7 +68,7 @@ jobs:
               echo '~~~json'
               cat pi-research-results/summary.json
               echo '~~~'
-              echo 'Private rolling history is saved before training. Candidates are not automatically deployed; no orders.'
+              echo 'Private rolling history is saved before training. A successful run means research completed, not model approval. WAIT_NO_VALIDATED_MODEL means no trade approval. Candidates are not automatically deployed; no orders.'
             } >> "$GITHUB_STEP_SUMMARY"
           else
             echo 'No summary produced; inspect the failed step.' >> "$GITHUB_STEP_SUMMARY"

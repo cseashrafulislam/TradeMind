@@ -14,11 +14,37 @@ export const safeConfig=(configs,symbol)=>configs.some(c=>c.category===cat&&c.sy
 const round=(n,step,up=false)=>D(n).div(step)[up?"ceil":"floor"]().times(step);
 const signalEligible=i=>i&&validFuture(i.symbol)&&i.category===cat&&i.status==="online"&&i.type==="perpetual"&&i.quoteCoin==="USDT"&&i.instrumentType==="crypto"&&pos(i.priceMultiplier)&&num(i.takerFeeRate)&&Number(i.takerFeeRate)>=0&&Number(i.takerFeeRate)<=.01;
 const eligible=i=>signalEligible(i)&&[i.minOrderQty,i.minOrderAmount,i.quantityMultiplier,i.maxOrderQty,i.maxMarketOrderQty].every(pos);
-// Bound a marketable FOK price to 10 bps beyond the visible quote. Round
+export const strategyRevision="COST_REACHABILITY_V1";
+// Bound a marketable FOK price to 25 bps beyond the visible quote. Round
 // inward so the tick increment cannot silently exceed the allowed tolerance.
 export function entryLimit(bid,ask,tick,long){
- const visible=D(long?ask:bid),limit=round(visible.times(long?"1.001":".999"),tick,!long);
+ const visible=D(long?ask:bid),limit=round(visible.times(long?"1.0025":".9975"),tick,!long);
  return limit.gt(0)&&(long?limit.gte(visible):limit.lte(visible))?limit:null;
+}
+// Estimate favorable excursion using only fully observed past horizons.
+export function favorableReach(bars,period,long){
+ if(!Number.isInteger(period)||period<1||bars.length<period*6)return null;
+ const moves=[];
+ for(let end=period;end<bars.length;end+=Math.max(1,Math.floor(period/2))){
+  const start=end-period,anchor=bars[start].open,window=bars.slice(start,end);
+  const extreme=long?Math.max(...window.map(b=>b.high)):Math.min(...window.map(b=>b.low));
+  moves.push(Math.max(0,(long?extreme-anchor:anchor-extreme)/anchor));
+ }
+ moves.sort((a,b)=>a-b);
+ return moves.length>=10?moves[Math.floor((moves.length-1)*.8)]:null;
+}
+// Minimum cost-qualified geometry, not a forecast. Do not increase stop distance
+// or invent a target beyond observed favorable price movement to force eligibility.
+export function costQualifiedTarget(price,stop,distance,tick,long,fee,spread,funding,reach,mid=price){
+ if(!Number.isFinite(reach)||reach<=0)return null;
+ const p=D(price),anchor=D(mid),cap=anchor.times(long?D(1).plus(reach):D(1).minus(reach));
+ for(const multiple of [3,3.5,4,4.5,5]){
+  const target=round(long?p.plus(D(distance).times(multiple)):p.minus(D(distance).times(multiple)),tick,long);
+  if(!target.gt(0)||(long?target.gt(cap):target.lt(cap)))return null;
+  const economics=profitProjection(p,stop,target,fee,spread,funding);
+  if(economics.eligible)return {target,economics,multiple};
+ }
+ return null;
 }
 function quote(t,now){
  if(!t||t.category!==cat||![t.bid1Price,t.ask1Price,t.bid1Size,t.ask1Size,t.turnover24h].every(pos)||!num(t.fundingRate))return null;
@@ -61,17 +87,24 @@ export function styleSignal(t,i,bars,now,style,longOnly=false){
  if(series.some(v=>v.length<22))return wait("Insufficient timeframe history");
  const slopes=series.map(v=>ema(v,9)/ema(v,21)-1),strength=rsi(closes),vol=atr(bars),recent=atr(bars.slice(-60));
  if(!pos(vol)||recent>vol*2.5||recent/closes.at(-1)>.015)return wait("High volatility");
- const long=slopes.every(x=>x>.0002)&&ema(closes,21)>ema(closes,50)&&strength>=52&&strength<=70;
- const short=slopes.every(x=>x<-.0002)&&ema(closes,21)<ema(closes,50)&&strength>=30&&strength<=48;
+ // Confirm higher frames, allow a bounded short-frame pullback only after
+ // momentum turns back toward the trend. No countertrend spot buys or shorts.
+ const up=slopes[1]>.0002&&slopes[2]>.0002,down=slopes[1]<-.0002&&slopes[2]<-.0002;
+ const slow=ema(closes,21),trend=ema(closes,50),last=closes.at(-1),previous=closes.at(-2);
+ const long=up&&slow>trend&&strength>=48&&strength<=70&&(slopes[0]>.0002||(slopes[0]>=-.001&&last>slow&&last>previous));
+ const short=down&&slow<trend&&strength>=30&&strength<=52&&(slopes[0]<-.0002||(slopes[0]<=.001&&last<slow&&last<previous));
  if(!long&&(!short||longOnly))return wait("No aligned eligible trend");
  const fee=Decimal.max(D(i.takerFeeRate),D(".001")),price=entryLimit(q.bid,q.ask,i.priceMultiplier,long);
  if(!price)return wait("No marketable price within entry tolerance");
  const distance=Decimal.max(D(vol).times(style==="DAY"?2.5:1.5),price.times(style==="DAY"?".005":".003"));
- const stop=round(long?price.minus(distance):price.plus(distance),i.priceMultiplier,!long),target=round(long?price.plus(distance.times(3)):price.minus(distance.times(3)),i.priceMultiplier,long);
- if(!stop.gt(0)||!target.gt(0)||(long?stop.gte(q.bid)||target.lte(q.ask):stop.lte(q.ask)||target.gte(q.bid)))return wait("Invalid protective prices");
- const economics=profitProjection(price,stop,target,fee,q.spread,t.fundingRate),{loss,reward}=economics.base;
- if(!economics.eligible)return wait("Net reward or stressed reward below risk threshold");
- return {symbol:i.symbol,side:long?"buy":"sell",style,price:price.toFixed(),stopLoss:stop.toFixed(),takeProfit:target.toFixed(),score:reward.div(loss).toNumber(),features:{symbol:i.symbol,style,proposedSide:long?"LONG":"SHORT",timeframes:frames,emaSlopes:slopes,rsi:strength,atrPct:vol/price.toNumber()*100,spreadPct:q.spread*100,fundingRate:Number(t.fundingRate),netRewardRisk:reward.div(loss).toNumber()},reason:style+" setup"};
+ const stop=round(long?price.minus(distance):price.plus(distance),i.priceMultiplier,!long);
+ if(!stop.gt(0)||(long?stop.gte(q.bid):stop.lte(q.ask)))return wait("Invalid protective prices");
+ const period=style==="DAY"?Math.max(1,Math.floor((closeDeadline(style,now)-now)/span)):15;
+ const reach=favorableReach(bars,period,long);
+ const setup=costQualifiedTarget(price,stop,distance,i.priceMultiplier,long,fee,q.spread,t.fundingRate,reach,(q.bid+q.ask)/2);
+ if(!setup)return wait("No historically reachable target meeting net cost thresholds");
+ const {target,economics}=setup,{loss,reward}=economics.base;
+ return {symbol:i.symbol,side:long?"buy":"sell",style,price:price.toFixed(),stopLoss:stop.toFixed(),takeProfit:target.toFixed(),score:reward.div(loss).toNumber(),features:{strategyRevision,symbol:i.symbol,style,proposedSide:long?"LONG":"SHORT",timeframes:frames,emaSlopes:slopes,rsi:strength,atrPct:vol/price.toNumber()*100,spreadPct:q.spread*100,fundingRate:Number(t.fundingRate),netRewardRisk:reward.div(loss).toNumber()},reason:style+" setup"};
 }
 export function stylePlan(t,i,bars,budget,available,now,style,longOnly=false){
  if(!eligible(i))return {reason:"Instrument order limits invalid"};

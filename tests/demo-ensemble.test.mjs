@@ -30,11 +30,14 @@ test("validated single model can be champion; unseen symbol and old artifact den
 
 test("normalized market-signal artifacts ignore capital but not symbol, style or schema",()=>{
  const a=structuredClone(artifact);delete a.budget;
- Object.assign(a,{selection:"walk-forward-unit-return-v5",trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL",evaluation:"ALIGNED_BOUNDED_FOK_V2"});
+ Object.assign(a,{selection:"walk-forward-unit-return-v6",trainingScope:"MARKET_SIGNAL",returnBasis:"ENTRY_NOTIONAL",evaluation:"COST_REACHABILITY_FOK_V3",strategyRevision:"COST_REACHABILITY_V1"});
  assert.equal(ensembleStatus(a,now).capitalIndependent,true);
- for(const budget of [1.26,25,100,1000])assert.equal(ensembleReview(features,a,now,budget).decision,"APPROVE");
- assert.equal(ensembleReview({...features,symbol:"PIUSDT"},a,now,25).reason,"SYMBOL_NOT_VALIDATED");
- assert.equal(ensembleReview({...features,style:"DAY"},a,now,25).decision,"WAIT");
+ const revised={...features,strategyRevision:"COST_REACHABILITY_V1"};
+ assert.equal(ensembleReview(features,a,now,25).reason,"STRATEGY_NOT_VALIDATED");
+ assert.equal(ensembleReview(revised,artifact,now,1).reason,"STRATEGY_NOT_VALIDATED");
+ for(const budget of [1.26,25,100,1000])assert.equal(ensembleReview(revised,a,now,budget).decision,"APPROVE");
+ assert.equal(ensembleReview({...revised,symbol:"PIUSDT"},a,now,25).reason,"SYMBOL_NOT_VALIDATED");
+ assert.equal(ensembleReview({...revised,style:"DAY"},a,now,25).decision,"WAIT");
  assert.equal(ensembleStatus(a,now,"tm-spot-features-v1").state,"INVALID_OR_STALE");
  assert.equal(ensembleStatus({...a,budget:1},now).state,"INVALID_OR_STALE");
 });

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {entryLimit} from "../apps/worker/demo-scan.mjs";
+import {entryLimit,favorableReach,costQualifiedTarget} from "../apps/worker/demo-scan.mjs";
 import {normalizeReturn,alignedStart,researchV2} from "../scripts/demo-research-v2.mjs";
 import {simulate,observations} from "../scripts/demo-research.mjs";
 const plan={side:"buy",qty:"1",price:"101",stopLoss:"95",takeProfit:"110"};
@@ -34,12 +34,12 @@ test("day samples align even if the first historical minute is not a five-minute
 });
 test("bounded marketable limit uses visible quote and inward tick rounding",()=>{
  const ask=100.05,bid=99.95,tick=".01",buy=entryLimit(bid,ask,tick,true),sell=entryLimit(bid,ask,tick,false);
- assert.ok(buy.gte(ask)&&buy.lte(ask*1.001));assert.ok(sell.lte(bid)&&sell.gte(bid*.999));
+ assert.ok(buy.gte(ask)&&buy.lte(ask*1.0025));assert.ok(sell.lte(bid)&&sell.gte(bid*.9975));
  const candle={ts:0,open:100,high:101,low:99,close:100};
  const p={side:"buy",qty:"1",price:buy.toFixed(),stopLoss:"95",takeProfit:"110"};
- // A 10 bps adverse entry can still fail if quote plus price tick exceeds the limit.
- assert.equal(simulate(p,[candle],{...costs,slippageBps:25}),null);
- assert.ok(simulate(p,[candle],{...costs,slippageBps:5}));
+ // Normal unchanged quote fits, higher spread/slippage still rejects.
+ assert.equal(simulate(p,[candle],{...costs,spreadBps:25,slippageBps:25}),null);
+ assert.ok(simulate(p,[candle],costs));
 });
 test("unaligned PI futures history evaluates day samples instead of skipping all",()=>{
  const start=Date.UTC(2026,0,1,0,1),symbol="PIUSDT",category="USDT-FUTURES";
@@ -47,4 +47,12 @@ test("unaligned PI futures history evaluates day samples instead of skipping all
  const instrument={symbol,category,status:"online",type:"perpetual",quoteCoin:"USDT",instrumentType:"crypto",priceMultiplier:".00001",takerFeeRate:".0006"};
  const d=researchV2({symbol,category,instrument,candles},"DAY",true);
  assert.ok(d.qualifying+Object.values(d.rejections).reduce((a,b)=>a+b,0)>0);
+});
+
+test("cost target remains inside historical reach and preserves minimum net reward/risk",()=>{
+ assert.equal(costQualifiedTarget("100","99","1",".01",true,".001",.001,0,.01,100),null);
+ const p=costQualifiedTarget("100","99","1",".01",true,".001",.001,0,.10,100);
+ assert.ok(p);assert.ok(p.economics.base.reward.gte(p.economics.base.loss.times(2)));assert.ok(p.economics.stress.reward.gte(p.economics.stress.loss));assert.ok(p.target.lte(110));
+ const bars=Array.from({length:360},()=>({open:100,high:102,low:99,close:100}));
+ assert.equal(favorableReach(bars,15,true),.02);assert.equal(favorableReach(bars,15,false),.01);
 });

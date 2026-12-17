@@ -13,7 +13,7 @@ def main():
     if args.sync_only and not args.persistent:p.error("sync-only requires persistent history")
     out=pathlib.Path(args.out).resolve()
     out.mkdir(parents=True,exist_ok=False)
-    report={"symbol":"PIUSDT","trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","evaluation":"ALIGNED_BOUNDED_FOK_V2","historyMode":"PERSISTENT_ROLLING" if args.persistent else "AUTO_AVAILABLE" if args.days is None else "BOUNDED","syncOnly":args.sync_only,"requestedDays":args.days,"markets":{}}
+    report={"symbol":"PIUSDT","trainingScope":"MARKET_SIGNAL","returnBasis":"ENTRY_NOTIONAL","evaluation":"COST_REACHABILITY_FOK_V3","strategyRevision":"COST_REACHABILITY_V1","historyMode":"PERSISTENT_ROLLING" if args.persistent else "AUTO_AVAILABLE" if args.days is None else "BOUNDED","syncOnly":args.sync_only,"requestedDays":args.days,"markets":{}}
     def run(cmd,log=None):
         if log:
             with log.open("x",encoding="utf8") as fp:
@@ -63,9 +63,11 @@ def main():
             entry["validation"]={k:{"passed":v.get("passed"),"reason":v.get("reason"),"count":v.get("count"),"policy":v.get("policy"),"historyPolicy":v.get("historyPolicy"),"holdout":v.get("holdout")} for k,v in validated.items()}
         except (OSError,ValueError):
             entry["trainingError"]=result.stderr[-2500:].strip() or "No validation report"
-    report["autoCandidate"]=all(m["state"]=="CANDIDATE_FOR_MANUAL_REVIEW" for m in report["markets"].values())
+    report["autoCandidate"]=not args.sync_only and all(m["state"]=="CANDIDATE_FOR_MANUAL_REVIEW" for m in report["markets"].values())
+    expected={"HISTORY_SYNCED"} if args.sync_only else {"NO_VALIDATED_MODEL","CANDIDATE_FOR_MANUAL_REVIEW"}
+    report["researchCompleted"]=all(m["state"] in expected for m in report["markets"].values())
+    report["decision"]="SYNCED" if args.sync_only and report["researchCompleted"] else "REVIEW_CANDIDATE" if report["autoCandidate"] else "WAIT_NO_VALIDATED_MODEL" if report["researchCompleted"] else "OPERATIONAL_FAILURE"
     (out/"summary.json").write_text(json.dumps(report,indent=2),encoding="utf8")
     print(json.dumps(report,indent=2))
-    if args.sync_only:return 0 if all(m["state"]=="HISTORY_SYNCED" for m in report["markets"].values()) else 2
-    return 0 if report["autoCandidate"] else 2
+    return 0 if report["researchCompleted"] else 2
 if __name__=="__main__":sys.exit(main())
