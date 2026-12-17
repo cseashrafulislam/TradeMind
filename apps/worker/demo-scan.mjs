@@ -14,7 +14,7 @@ export const safeConfig=(configs,symbol)=>configs.some(c=>c.category===cat&&c.sy
 const round=(n,step,up=false)=>D(n).div(step)[up?"ceil":"floor"]().times(step);
 const signalEligible=i=>i&&validFuture(i.symbol)&&i.category===cat&&i.status==="online"&&i.type==="perpetual"&&i.quoteCoin==="USDT"&&i.instrumentType==="crypto"&&pos(i.priceMultiplier)&&num(i.takerFeeRate)&&Number(i.takerFeeRate)>=0&&Number(i.takerFeeRate)<=.01;
 const eligible=i=>signalEligible(i)&&[i.minOrderQty,i.minOrderAmount,i.quantityMultiplier,i.maxOrderQty,i.maxMarketOrderQty].every(pos);
-export const strategyRevision="COST_REACHABILITY_V1";
+export const strategyRevision="QUOTE_ANCHORED_RISK_V2";
 // Bound a marketable FOK price to 25 bps beyond the visible quote. Round
 // inward so the tick increment cannot silently exceed the allowed tolerance.
 export function entryLimit(bid,ask,tick,long){
@@ -33,8 +33,15 @@ export function favorableReach(bars,period,long){
  moves.sort((a,b)=>a-b);
  return moves.length>=10?moves[Math.floor((moves.length-1)*.8)]:null;
 }
-// Minimum cost-qualified geometry, not a forecast. Do not increase stop distance
-// or invent a target beyond observed favorable price movement to force eligibility.
+// Stop is placed beyond the executable exit quote, not inside the entry buffer.
+// Round away from the quote; all sizing and target tests use the actual distance.
+export function protectiveStop(bid,ask,vol,tick,long,style){
+ const exitQuote=D(long?bid:ask),buffer=Decimal.max(D(vol).times(style==="DAY"?2.5:1.5),exitQuote.times(style==="DAY"?".005":".003"),D(tick));
+ const stop=round(long?exitQuote.minus(buffer):exitQuote.plus(buffer),tick,!long);
+ return stop.gt(0)&&(long?stop.lt(exitQuote):stop.gt(exitQuote))?stop:null;
+}
+// Minimum cost-qualified geometry, not a forecast. Never invent a target
+// beyond observed favorable price movement to force eligibility.
 export function costQualifiedTarget(price,stop,distance,tick,long,fee,spread,funding,reach,mid=price){
  if(!Number.isFinite(reach)||reach<=0)return null;
  const p=D(price),anchor=D(mid),cap=anchor.times(long?D(1).plus(reach):D(1).minus(reach));
@@ -96,9 +103,9 @@ export function styleSignal(t,i,bars,now,style,longOnly=false){
  if(!long&&(!short||longOnly))return wait("No aligned eligible trend");
  const fee=Decimal.max(D(i.takerFeeRate),D(".001")),price=entryLimit(q.bid,q.ask,i.priceMultiplier,long);
  if(!price)return wait("No marketable price within entry tolerance");
- const distance=Decimal.max(D(vol).times(style==="DAY"?2.5:1.5),price.times(style==="DAY"?".005":".003"));
- const stop=round(long?price.minus(distance):price.plus(distance),i.priceMultiplier,!long);
- if(!stop.gt(0)||(long?stop.gte(q.bid):stop.lte(q.ask)))return wait("Invalid protective prices");
+ const stop=protectiveStop(q.bid,q.ask,vol,i.priceMultiplier,long,style);
+ if(!stop)return wait("Invalid protective prices");
+ const distance=price.minus(stop).abs();
  const period=style==="DAY"?Math.max(1,Math.floor((closeDeadline(style,now)-now)/span)):15;
  const reach=favorableReach(bars,period,long);
  const setup=costQualifiedTarget(price,stop,distance,i.priceMultiplier,long,fee,q.spread,t.fundingRate,reach,(q.bid+q.ask)/2);

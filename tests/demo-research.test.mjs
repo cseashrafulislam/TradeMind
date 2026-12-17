@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {entryLimit,favorableReach,costQualifiedTarget} from "../apps/worker/demo-scan.mjs";
+import {entryLimit,favorableReach,costQualifiedTarget,protectiveStop} from "../apps/worker/demo-scan.mjs";
 import {normalizeReturn,alignedStart,researchV2} from "../scripts/demo-research-v2.mjs";
 import {simulate,observations} from "../scripts/demo-research.mjs";
 const plan={side:"buy",qty:"1",price:"101",stopLoss:"95",takeProfit:"110"};
@@ -55,4 +55,15 @@ test("cost target remains inside historical reach and preserves minimum net rewa
  assert.ok(p);assert.ok(p.economics.base.reward.gte(p.economics.base.loss.times(2)));assert.ok(p.economics.stress.reward.gte(p.economics.stress.loss));assert.ok(p.target.lte(110));
  const bars=Array.from({length:360},()=>({open:100,high:102,low:99,close:100}));
  assert.equal(favorableReach(bars,15,true),.02);assert.equal(favorableReach(bars,15,false),.01);
+});
+
+test("protective stop stays outside executable quote despite FOK buffer and tick rounding",()=>{
+ const bid=99.95,ask=100.05,tick=".01";
+ for(const long of [true,false]){
+  const price=entryLimit(bid,ask,tick,long),stop=protectiveStop(bid,ask,.01,tick,long,"SCALPING");
+  assert.ok(stop);assert.ok(long?stop.lt(bid):stop.gt(ask));
+  assert.ok(price.minus(stop).abs().gte(.3));
+  const target=costQualifiedTarget(price,stop,price.minus(stop).abs(),tick,long,".001",.001,0,.10,100);
+  if(target){assert.ok(target.economics.base.reward.gte(target.economics.base.loss.times(2)));assert.ok(target.economics.stress.reward.gte(target.economics.stress.loss));}
+ }
 });
