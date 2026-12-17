@@ -53,6 +53,19 @@ def main():
             entry["styles"][style]={"evaluated":dataset["qualifying"]+sum(dataset.get("rejections",{}).values()),"qualifying":dataset["qualifying"],"unfilled":dataset["unfilled"],"observations":len(dataset["rows"]),"baseFilled":len(dataset["rows"])-dataset["unfilled"],"stressFilled":sum(row["stress"] is not None for row in dataset["rows"]),"rejections":dataset.get("rejections",{})}
             datasets.append(str(target))
         if len(datasets)!=2:continue
+        entry["strategyLab"]={}
+        for style in ("SCALPING","DAY"):
+            lab=out/(prefix+"-"+style.lower()+"-lab.json")
+            result=run(["node","--experimental-strip-types","scripts/pi-strategy-lab.mjs",str(data),style],lab)
+            if result.returncode:
+                entry["researchError"]=result.stderr[-2500:].strip() or "Strategy lab failed"
+                break
+            result=run([sys.executable,"scripts/pi-strategy-select.py",str(lab)])
+            if result.returncode:
+                entry["researchError"]=result.stderr[-2500:].strip() or "Strategy selection failed"
+                break
+            entry["strategyLab"][style]=json.loads(result.stdout)
+        if len(entry["strategyLab"])!=2:continue
         candidate=out/(prefix+"-candidate.mjs")
         result=run([sys.executable,"scripts/train-ensemble.py",*datasets,"--market",prefix,"--signal","--out",str(candidate)],out/(prefix+"-validation.json"))
         (out/(prefix+"-training.log")).write_text(result.stderr,encoding="utf8")

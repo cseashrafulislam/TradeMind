@@ -21,5 +21,7 @@ jobs:
       - run: npx wrangler deploy --dry-run --outdir .wrangler/dry-run
       - run: python3 -c "import sqlite3; db=sqlite3.connect(':memory:'); [db.executescript(open(f).read()) for f in sorted(__import__('glob').glob('migrations/*.sql'))]; print('D1 schema syntax OK')"
 
-      - run: python3 -m py_compile scripts/train-demo-ml.py scripts/train-ensemble.py scripts/research-pi.py scripts/signal-replay.py
+      - run: python3 -m py_compile scripts/train-demo-ml.py scripts/train-ensemble.py scripts/research-pi.py scripts/signal-replay.py scripts/pi-strategy-select.py
       - run: python3 scripts/test-signal-replay.py
+
+      - run: python3 scripts/test-pi-strategy-select.py
