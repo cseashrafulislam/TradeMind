@@ -1,0 +1,7523 @@
+{
+  "budget": "100",
+  "prefixDigest": "dc106ac70b816f87d40bdbf60c6e05dfedcfa63f92ced8e8fcccb9306b530c4f",
+  "priorDigest": "3d4180b180f3488ca48dbe1cd65e9399861719008e4e3c8ca460102104b36d7e",
+  "decision": "NO APPROVED STRATEGY",
+  "basis": [
+    {
+      "symbol": "ETHUSDT",
+      "observations": 359,
+      "maxProxyBps": 9.566005,
+      "costBps": 107,
+      "eligible": 0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "observations": 359,
+      "maxProxyBps": 11.336641,
+      "costBps": 107,
+      "eligible": 0
+    },
+    {
+      "symbol": "XRPUSDT",
+      "observations": 359,
+      "maxProxyBps": 13.60703,
+      "costBps": 107,
+      "eligible": 0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "observations": 359,
+      "maxProxyBps": 8.4,
+      "costBps": 107,
+      "eligible": 0
+    },
+    {
+      "symbol": "ADAUSDT",
+      "observations": 359,
+      "maxProxyBps": 11.15,
+      "costBps": 107,
+      "eligible": 0
+    },
+    {
+      "symbol": "LINKUSDT",
+      "observations": 359,
+      "maxProxyBps": 17.962172,
+      "costBps": 107,
+      "eligible": 0
+    },
+    {
+      "symbol": "LTCUSDT",
+      "observations": 359,
+      "maxProxyBps": 23.107925,
+      "costBps": 107,
+      "eligible": 0
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "observations": 359,
+      "maxProxyBps": 15.390825,
+      "costBps": 107,
+      "eligible": 0
+    },
+    {
+      "symbol": "BNBUSDT",
+      "observations": 359,
+      "maxProxyBps": 13.636053,
+      "costBps": 107,
+      "eligible": 0
+    },
+    {
+      "symbol": "DOTUSDT",
+      "observations": 359,
+      "maxProxyBps": 40.585524,
+      "costBps": 107,
+      "eligible": 0
+    }
+  ],
+  "original": [
+    {
+      "scenario": "BASE",
+      "trades": 4,
+      "net": "0.253888658975",
+      "fees": "0.083793633225",
+      "funding": "-0.0034468328",
+      "halt": "2026-10-22T11:00:00.000Z"
+    },
+    {
+      "scenario": "STRESS",
+      "trades": 3,
+      "net": "0.06371667",
+      "fees": "0.1327652505",
+      "funding": "-0.0034208295",
+      "halt": "2026-10-21T19:00:00.000Z"
+    }
+  ],
+  "capacity": [
+    {
+      "budget": "7.5",
+      "market": "SPOT_EARLY",
+      "policy": "TREND",
+      "BASE": [
+        9,
+        -0.171796,
+        1.375531
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        4,
+        0.151535,
+        0.626414
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_EARLY",
+      "policy": "BREAK",
+      "BASE": [
+        33,
+        0.137861,
+        2.529598
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        18,
+        -0.82088,
+        1.205543
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_EARLY",
+      "policy": "RECLAIM",
+      "BASE": [
+        22,
+        -1.494896,
+        1.823658
+      ],
+      "STRESS": [
+        1,
+        -0.435247,
+        0.435247
+      ],
+      "DELAY": [
+        15,
+        -0.919663,
+        1.532032
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_EARLY",
+      "policy": "RECLAIM_TREND",
+      "BASE": [
+        1,
+        -0.335854,
+        0.335854
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_EARLY",
+      "policy": "RECLAIM_12",
+      "BASE": [
+        22,
+        -0.967752,
+        1.345664
+      ],
+      "STRESS": [
+        1,
+        -0.435247,
+        0.435247
+      ],
+      "DELAY": [
+        15,
+        -0.657947,
+        1.306546
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_EARLY",
+      "policy": "RECLAIM_TIME",
+      "BASE": [
+        22,
+        -1.581603,
+        1.910075
+      ],
+      "STRESS": [
+        1,
+        -0.435247,
+        0.435247
+      ],
+      "DELAY": [
+        15,
+        -1.603104,
+        2.216685
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_EARLY",
+      "policy": "SLOW",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_EARLY",
+      "policy": "SLOW_VOLUME",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT",
+      "policy": "TREND",
+      "BASE": [
+        52,
+        -3.448099,
+        3.976911
+      ],
+      "STRESS": [
+        5,
+        -0.937461,
+        1.111398
+      ],
+      "DELAY": [
+        43,
+        -3.473991,
+        3.967971
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT",
+      "policy": "BREAK",
+      "BASE": [
+        66,
+        -7.965224,
+        8.07366
+      ],
+      "STRESS": [
+        9,
+        -2.645288,
+        2.668659
+      ],
+      "DELAY": [
+        64,
+        -7.94738,
+        8.113916
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT",
+      "policy": "RECLAIM",
+      "BASE": [
+        81,
+        -8.034223,
+        8.034223
+      ],
+      "STRESS": [
+        9,
+        -2.316102,
+        2.316102
+      ],
+      "DELAY": [
+        73,
+        -5.529015,
+        5.774338
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT",
+      "policy": "RECLAIM_TREND",
+      "BASE": [
+        8,
+        -0.921294,
+        0.921294
+      ],
+      "STRESS": [
+        1,
+        -0.186108,
+        0.186108
+      ],
+      "DELAY": [
+        6,
+        -0.294083,
+        0.362425
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT",
+      "policy": "RECLAIM_12",
+      "BASE": [
+        83,
+        -8.072068,
+        8.072068
+      ],
+      "STRESS": [
+        8,
+        -2.114386,
+        2.114386
+      ],
+      "DELAY": [
+        66,
+        -5.918517,
+        5.918517
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT",
+      "policy": "RECLAIM_TIME",
+      "BASE": [
+        82,
+        -8.193564,
+        8.193564
+      ],
+      "STRESS": [
+        9,
+        -2.137444,
+        2.137444
+      ],
+      "DELAY": [
+        72,
+        -5.375536,
+        5.411344
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT",
+      "policy": "SLOW",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT",
+      "policy": "SLOW_VOLUME",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES",
+      "policy": "TREND",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES",
+      "policy": "BREAK",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES",
+      "policy": "RECLAIM",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES",
+      "policy": "RECLAIM_TREND",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES",
+      "policy": "RECLAIM_12",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES",
+      "policy": "RECLAIM_TIME",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES",
+      "policy": "SLOW",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES",
+      "policy": "SLOW_VOLUME",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_MATCHED",
+      "policy": "TREND",
+      "BASE": [
+        25,
+        -3.75316,
+        4.108613
+      ],
+      "STRESS": [
+        1,
+        -0.203139,
+        0.238704
+      ],
+      "DELAY": [
+        20,
+        -3.348565,
+        3.715462
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_MATCHED",
+      "policy": "BREAK",
+      "BASE": [
+        63,
+        -7.96585,
+        8.252835
+      ],
+      "STRESS": [
+        6,
+        -1.984458,
+        2.007987
+      ],
+      "DELAY": [
+        53,
+        -6.089063,
+        6.910356
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_MATCHED",
+      "policy": "RECLAIM",
+      "BASE": [
+        51,
+        -7.950489,
+        8.09153
+      ],
+      "STRESS": [
+        5,
+        -1.677812,
+        1.677812
+      ],
+      "DELAY": [
+        60,
+        -7.789507,
+        7.789507
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_MATCHED",
+      "policy": "RECLAIM_TREND",
+      "BASE": [
+        6,
+        -0.606509,
+        0.755846
+      ],
+      "STRESS": [
+        1,
+        -0.186108,
+        0.186108
+      ],
+      "DELAY": [
+        5,
+        -0.042933,
+        0.350775
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_MATCHED",
+      "policy": "RECLAIM_12",
+      "BASE": [
+        52,
+        -7.820791,
+        8.039366
+      ],
+      "STRESS": [
+        6,
+        -2.018519,
+        2.018519
+      ],
+      "DELAY": [
+        55,
+        -8.019803,
+        8.019803
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_MATCHED",
+      "policy": "RECLAIM_TIME",
+      "BASE": [
+        51,
+        -7.958474,
+        8.099514
+      ],
+      "STRESS": [
+        5,
+        -1.677812,
+        1.677812
+      ],
+      "DELAY": [
+        59,
+        -7.672981,
+        7.672981
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_MATCHED",
+      "policy": "SLOW",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "SPOT_MATCHED",
+      "policy": "SLOW_VOLUME",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES_EARLY",
+      "policy": "TREND",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES_EARLY",
+      "policy": "BREAK",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES_EARLY",
+      "policy": "RECLAIM",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES_EARLY",
+      "policy": "RECLAIM_TREND",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES_EARLY",
+      "policy": "RECLAIM_12",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES_EARLY",
+      "policy": "RECLAIM_TIME",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES_EARLY",
+      "policy": "SLOW",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "7.5",
+      "market": "FUTURES_EARLY",
+      "policy": "SLOW_VOLUME",
+      "BASE": [
+        0,
+        0,
+        0
+      ],
+      "STRESS": [
+        0,
+        0,
+        0
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_EARLY",
+      "policy": "TREND",
+      "BASE": [
+        40,
+        -1.444196,
+        3.891371
+      ],
+      "STRESS": [
+        40,
+        -5.303944,
+        6.093266
+      ],
+      "DELAY": [
+        26,
+        -0.740415,
+        2.223984
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_EARLY",
+      "policy": "BREAK",
+      "BASE": [
+        90,
+        -5.835047,
+        8.14255
+      ],
+      "STRESS": [
+        44,
+        -7.169043,
+        8.183581
+      ],
+      "DELAY": [
+        68,
+        -3.165112,
+        4.114394
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_EARLY",
+      "policy": "RECLAIM",
+      "BASE": [
+        89,
+        -5.553374,
+        6.710167
+      ],
+      "STRESS": [
+        49,
+        -8.183433,
+        8.183433
+      ],
+      "DELAY": [
+        58,
+        -2.894596,
+        5.138453
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_EARLY",
+      "policy": "RECLAIM_TREND",
+      "BASE": [
+        3,
+        -0.208883,
+        0.710283
+      ],
+      "STRESS": [
+        3,
+        -0.680696,
+        1.028936
+      ],
+      "DELAY": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_EARLY",
+      "policy": "RECLAIM_12",
+      "BASE": [
+        80,
+        -5.191743,
+        6.622545
+      ],
+      "STRESS": [
+        43,
+        -8.28139,
+        8.334185
+      ],
+      "DELAY": [
+        56,
+        -2.292025,
+        4.89595
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_EARLY",
+      "policy": "RECLAIM_TIME",
+      "BASE": [
+        89,
+        -5.283179,
+        6.647572
+      ],
+      "STRESS": [
+        49,
+        -8.359432,
+        8.359432
+      ],
+      "DELAY": [
+        58,
+        -3.177682,
+        5.747202
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_EARLY",
+      "policy": "SLOW",
+      "BASE": [
+        18,
+        1.276205,
+        2.342991
+      ],
+      "STRESS": [
+        18,
+        -0.122502,
+        2.852281
+      ],
+      "DELAY": [
+        16,
+        1.063016,
+        1.899478
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_EARLY",
+      "policy": "SLOW_VOLUME",
+      "BASE": [
+        15,
+        2.046576,
+        1.448547
+      ],
+      "STRESS": [
+        15,
+        0.820384,
+        1.800609
+      ],
+      "DELAY": [
+        13,
+        1.330459,
+        1.31695
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT",
+      "policy": "TREND",
+      "BASE": [
+        244,
+        -7.041062,
+        7.041062
+      ],
+      "STRESS": [
+        101,
+        -7.958252,
+        8.036789
+      ],
+      "DELAY": [
+        172,
+        -4.154894,
+        4.154894
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT",
+      "policy": "BREAK",
+      "BASE": [
+        145,
+        -7.450488,
+        8.35087
+      ],
+      "STRESS": [
+        64,
+        -7.467132,
+        8.024659
+      ],
+      "DELAY": [
+        183,
+        -5.509236,
+        6.361039
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT",
+      "policy": "RECLAIM",
+      "BASE": [
+        148,
+        -8.081935,
+        8.179358
+      ],
+      "STRESS": [
+        49,
+        -8.128249,
+        8.170769
+      ],
+      "DELAY": [
+        216,
+        -8.04952,
+        8.091039
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT",
+      "policy": "RECLAIM_TREND",
+      "BASE": [
+        24,
+        -0.569027,
+        0.920565
+      ],
+      "STRESS": [
+        24,
+        -1.57863,
+        1.72409
+      ],
+      "DELAY": [
+        13,
+        -0.196442,
+        0.45695
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT",
+      "policy": "RECLAIM_12",
+      "BASE": [
+        133,
+        -7.969176,
+        8.066718
+      ],
+      "STRESS": [
+        44,
+        -8.154011,
+        8.196518
+      ],
+      "DELAY": [
+        153,
+        -7.963424,
+        8.009166
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT",
+      "policy": "RECLAIM_TIME",
+      "BASE": [
+        142,
+        -7.93204,
+        8.029622
+      ],
+      "STRESS": [
+        49,
+        -8.217264,
+        8.259742
+      ],
+      "DELAY": [
+        224,
+        -8.19549,
+        8.236943
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT",
+      "policy": "SLOW",
+      "BASE": [
+        49,
+        -0.724426,
+        3.633069
+      ],
+      "STRESS": [
+        49,
+        -3.254123,
+        5.564877
+      ],
+      "DELAY": [
+        32,
+        0.521604,
+        2.065596
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT",
+      "policy": "SLOW_VOLUME",
+      "BASE": [
+        48,
+        -1.479142,
+        3.610319
+      ],
+      "STRESS": [
+        48,
+        -3.688898,
+        5.45623
+      ],
+      "DELAY": [
+        31,
+        1.003545,
+        1.950172
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES",
+      "policy": "TREND",
+      "BASE": [
+        120,
+        -0.077132,
+        0.501589
+      ],
+      "STRESS": [
+        120,
+        -0.891114,
+        0.902396
+      ],
+      "DELAY": [
+        98,
+        -0.562998,
+        0.667977
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES",
+      "policy": "BREAK",
+      "BASE": [
+        175,
+        -2.430992,
+        2.468889
+      ],
+      "STRESS": [
+        175,
+        -5.545737,
+        5.554603
+      ],
+      "DELAY": [
+        136,
+        -2.200087,
+        2.798983
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES",
+      "policy": "RECLAIM",
+      "BASE": [
+        202,
+        -3.437151,
+        3.441255
+      ],
+      "STRESS": [
+        202,
+        -6.584991,
+        6.588052
+      ],
+      "DELAY": [
+        154,
+        -1.484379,
+        1.60087
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES",
+      "policy": "RECLAIM_TREND",
+      "BASE": [
+        20,
+        -0.835789,
+        0.90526
+      ],
+      "STRESS": [
+        20,
+        -1.39589,
+        1.434156
+      ],
+      "DELAY": [
+        15,
+        -0.299056,
+        0.35759
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES",
+      "policy": "RECLAIM_12",
+      "BASE": [
+        150,
+        -3.579518,
+        3.659781
+      ],
+      "STRESS": [
+        150,
+        -6.203891,
+        6.206243
+      ],
+      "DELAY": [
+        123,
+        -2.163661,
+        2.166481
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES",
+      "policy": "RECLAIM_TIME",
+      "BASE": [
+        200,
+        -3.400653,
+        3.403563
+      ],
+      "STRESS": [
+        200,
+        -6.638217,
+        6.640079
+      ],
+      "DELAY": [
+        153,
+        -1.697727,
+        1.796057
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES",
+      "policy": "SLOW",
+      "BASE": [
+        6,
+        -0.042557,
+        0.105272
+      ],
+      "STRESS": [
+        6,
+        -0.099938,
+        0.158289
+      ],
+      "DELAY": [
+        6,
+        -0.040899,
+        0.104682
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES",
+      "policy": "SLOW_VOLUME",
+      "BASE": [
+        6,
+        -0.042557,
+        0.105272
+      ],
+      "STRESS": [
+        6,
+        -0.099938,
+        0.158289
+      ],
+      "DELAY": [
+        6,
+        -0.040899,
+        0.104682
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_MATCHED",
+      "policy": "TREND",
+      "BASE": [
+        90,
+        -5.421258,
+        5.453267
+      ],
+      "STRESS": [
+        57,
+        -8.071696,
+        8.071696
+      ],
+      "DELAY": [
+        66,
+        -3.961508,
+        3.961508
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_MATCHED",
+      "policy": "BREAK",
+      "BASE": [
+        104,
+        -7.571926,
+        8.057928
+      ],
+      "STRESS": [
+        39,
+        -7.986965,
+        8.123138
+      ],
+      "DELAY": [
+        111,
+        -7.586728,
+        8.009171
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_MATCHED",
+      "policy": "RECLAIM",
+      "BASE": [
+        82,
+        -7.927651,
+        8.025238
+      ],
+      "STRESS": [
+        30,
+        -8.048669,
+        8.091225
+      ],
+      "DELAY": [
+        91,
+        -8.053675,
+        8.150013
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_MATCHED",
+      "policy": "RECLAIM_TREND",
+      "BASE": [
+        10,
+        -1.025045,
+        1.025045
+      ],
+      "STRESS": [
+        10,
+        -1.784975,
+        1.784975
+      ],
+      "DELAY": [
+        7,
+        -0.142782,
+        0.456949
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_MATCHED",
+      "policy": "RECLAIM_12",
+      "BASE": [
+        69,
+        -8.251111,
+        8.348354
+      ],
+      "STRESS": [
+        28,
+        -8.323371,
+        8.3658
+      ],
+      "DELAY": [
+        65,
+        -8.150267,
+        8.19174
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_MATCHED",
+      "policy": "RECLAIM_TIME",
+      "BASE": [
+        82,
+        -8.042829,
+        8.140294
+      ],
+      "STRESS": [
+        29,
+        -7.963144,
+        8.005739
+      ],
+      "DELAY": [
+        94,
+        -7.968657,
+        8.010212
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_MATCHED",
+      "policy": "SLOW",
+      "BASE": [
+        27,
+        -2.500387,
+        3.604666
+      ],
+      "STRESS": [
+        27,
+        -4.910298,
+        5.250829
+      ],
+      "DELAY": [
+        22,
+        -0.729349,
+        3.137055
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "SPOT_MATCHED",
+      "policy": "SLOW_VOLUME",
+      "BASE": [
+        27,
+        -2.573657,
+        3.606498
+      ],
+      "STRESS": [
+        27,
+        -5.013919,
+        5.289923
+      ],
+      "DELAY": [
+        22,
+        -0.823571,
+        3.111844
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES_EARLY",
+      "policy": "TREND",
+      "BASE": [
+        64,
+        0.134066,
+        0.516632
+      ],
+      "STRESS": [
+        64,
+        -0.49821,
+        0.822656
+      ],
+      "DELAY": [
+        52,
+        -0.295204,
+        0.990482
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES_EARLY",
+      "policy": "BREAK",
+      "BASE": [
+        87,
+        -1.134737,
+        1.287963
+      ],
+      "STRESS": [
+        87,
+        -2.236396,
+        2.346991
+      ],
+      "DELAY": [
+        61,
+        -0.774699,
+        0.939378
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES_EARLY",
+      "policy": "RECLAIM",
+      "BASE": [
+        94,
+        -1.933937,
+        1.959728
+      ],
+      "STRESS": [
+        94,
+        -4.319996,
+        4.329115
+      ],
+      "DELAY": [
+        75,
+        -1.590964,
+        1.590964
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES_EARLY",
+      "policy": "RECLAIM_TREND",
+      "BASE": [
+        6,
+        -0.089598,
+        0.12873
+      ],
+      "STRESS": [
+        6,
+        -0.134033,
+        0.168331
+      ],
+      "DELAY": [
+        4,
+        -0.023607,
+        0.057499
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES_EARLY",
+      "policy": "RECLAIM_12",
+      "BASE": [
+        66,
+        -1.099809,
+        1.112706
+      ],
+      "STRESS": [
+        66,
+        -2.909744,
+        2.910138
+      ],
+      "DELAY": [
+        56,
+        -1.417529,
+        1.419785
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES_EARLY",
+      "policy": "RECLAIM_TIME",
+      "BASE": [
+        91,
+        -2.356128,
+        2.370064
+      ],
+      "STRESS": [
+        91,
+        -4.613719,
+        4.615204
+      ],
+      "DELAY": [
+        79,
+        -1.509498,
+        1.839109
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES_EARLY",
+      "policy": "SLOW",
+      "BASE": [
+        3,
+        -0.473869,
+        0.886089
+      ],
+      "STRESS": [
+        3,
+        -0.527018,
+        0.883514
+      ],
+      "DELAY": [
+        3,
+        -0.419001,
+        0.780139
+      ]
+    },
+    {
+      "budget": "100000",
+      "market": "FUTURES_EARLY",
+      "policy": "SLOW_VOLUME",
+      "BASE": [
+        3,
+        -0.473869,
+        0.886089
+      ],
+      "STRESS": [
+        3,
+        -0.527018,
+        0.883514
+      ],
+      "DELAY": [
+        3,
+        -0.419001,
+        0.780139
+      ]
+    }
+  ],
+  "results": [
+    {
+      "market": "SPOT_EARLY",
+      "start": "2023-12-27T04:00:00.000Z",
+      "endExclusive": "2024-12-19T00:00:00.000Z",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "benchmark": {
+        "cashPct": 0,
+        "approximate20pctBtcSpotHoldPct": 27.13054
+      },
+      "runs": [
+        {
+          "policy": "TREND",
+          "base": {
+            "trades": 40,
+            "winPct": 42.5,
+            "gains": 6.323549,
+            "losses": -4.049996,
+            "spread": 0.521956,
+            "slippage": 1.043911,
+            "rounding": 0.000862,
+            "fees": 2.087815,
+            "funding": 0,
+            "costs": 3.654544,
+            "net": -1.380991,
+            "returnPct": -1.380991,
+            "pf": 0.770499,
+            "ddPct": 3.9151,
+            "sharpe": -0.720902,
+            "expectancy": -0.034525,
+            "ci95": [
+              -0.126657,
+              0.064721
+            ],
+            "adjustedLower": -0.188887,
+            "firstEntry": "2023-12-28T00:00:00.000Z",
+            "lastExit": "2024-12-13T16:00:00.000Z",
+            "withoutBest": -1.927808,
+            "folds": [
+              1.421588,
+              -1.383139,
+              -1.378576,
+              -0.021232
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  40,
+                  2.273553,
+                  -1.380991
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  24,
+                  1.948211,
+                  -0.350224
+                ],
+                "RANGE_NORMAL": [
+                  12,
+                  0.514581,
+                  -0.5705
+                ],
+                "RANGE_HIGH": [
+                  1,
+                  -0.043666,
+                  -0.107077
+                ],
+                "UP_HIGH": [
+                  3,
+                  -0.145572,
+                  -0.35319
+                ]
+              },
+              "symbol": {
+                "ETHUSDT": [
+                  18,
+                  0.795511,
+                  -0.83127
+                ],
+                "BTCUSDT": [
+                  22,
+                  1.478042,
+                  -0.54972
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  19,
+                  0.677334,
+                  -0.962019
+                ],
+                "TARGET": [
+                  9,
+                  4.729253,
+                  3.854833
+                ],
+                "STOP": [
+                  12,
+                  -3.133033,
+                  -4.273805
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -5.328138,
+            "returnPct": -5.328138,
+            "trades": 40,
+            "ddPct": 6.116716,
+            "halt": false
+          },
+          "delay": {
+            "net": -0.699658,
+            "returnPct": -0.699658,
+            "trades": 26,
+            "ddPct": 2.26042,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "BREAK",
+          "base": {
+            "trades": 90,
+            "winPct": 41.111111,
+            "gains": 12.473276,
+            "losses": -10.43087,
+            "spread": 1.127582,
+            "slippage": 2.255164,
+            "rounding": 0.001525,
+            "fees": 4.510323,
+            "funding": 0,
+            "costs": 7.894594,
+            "net": -5.852189,
+            "returnPct": -5.852189,
+            "pf": 0.60114,
+            "ddPct": 8.165821,
+            "sharpe": -2.087164,
+            "expectancy": -0.065024,
+            "ci95": [
+              -0.118158,
+              -0.007772
+            ],
+            "adjustedLower": -0.165376,
+            "firstEntry": "2023-12-27T16:00:00.000Z",
+            "lastExit": "2024-11-18T20:00:00.000Z",
+            "withoutBest": -6.389025,
+            "folds": [
+              1.39925,
+              -3.079746,
+              -2.886437,
+              -1.353643
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  90,
+                  2.042406,
+                  -5.852189
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  68,
+                  3.644271,
+                  -2.699657
+                ],
+                "UP_HIGH": [
+                  11,
+                  -1.479532,
+                  -2.159327
+                ],
+                "RANGE_NORMAL": [
+                  7,
+                  -0.216241,
+                  -0.844618
+                ],
+                "RANGE_HIGH": [
+                  4,
+                  0.093907,
+                  -0.148588
+                ]
+              },
+              "symbol": {
+                "ETHUSDT": [
+                  37,
+                  -2.290959,
+                  -5.278687
+                ],
+                "BTCUSDT": [
+                  53,
+                  4.333365,
+                  -0.573501
+                ]
+              },
+              "reason": {
+                "TARGET": [
+                  15,
+                  7.62174,
+                  6.117292
+                ],
+                "TIME": [
+                  42,
+                  3.401197,
+                  -0.103249
+                ],
+                "STOP": [
+                  33,
+                  -8.980531,
+                  -11.866232
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -6.997605,
+            "returnPct": -6.997605,
+            "trades": 44,
+            "ddPct": 8.010858,
+            "halt": true
+          },
+          "delay": {
+            "net": -3.20926,
+            "returnPct": -3.20926,
+            "trades": 68,
+            "ddPct": 4.15598,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM",
+          "base": {
+            "trades": 89,
+            "winPct": 46.067416,
+            "gains": 12.213678,
+            "losses": -9.871029,
+            "spread": 1.089409,
+            "slippage": 2.178817,
+            "rounding": 0.001344,
+            "fees": 4.357627,
+            "funding": 0,
+            "costs": 7.627196,
+            "net": -5.284547,
+            "returnPct": -5.284547,
+            "pf": 0.615011,
+            "ddPct": 6.419805,
+            "sharpe": -1.852925,
+            "expectancy": -0.059377,
+            "ci95": [
+              -0.124778,
+              0.011738
+            ],
+            "adjustedLower": -0.175057,
+            "firstEntry": "2023-12-30T00:00:00.000Z",
+            "lastExit": "2024-12-10T20:00:00.000Z",
+            "withoutBest": -5.831313,
+            "folds": [
+              -1.75167,
+              -0.072915,
+              -3.288541,
+              -0.245038
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  89,
+                  2.342649,
+                  -5.284547
+                ]
+              },
+              "regime": {
+                "DOWN_NORMAL": [
+                  44,
+                  1.208196,
+                  -2.837394
+                ],
+                "RANGE_NORMAL": [
+                  27,
+                  0.392911,
+                  -2.026224
+                ],
+                "UP_NORMAL": [
+                  2,
+                  0.354376,
+                  0.167963
+                ],
+                "DOWN_HIGH": [
+                  14,
+                  -0.118402,
+                  -0.985345
+                ],
+                "RANGE_HIGH": [
+                  2,
+                  0.505568,
+                  0.396453
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  60,
+                  2.66664,
+                  -2.606112
+                ],
+                "ETHUSDT": [
+                  29,
+                  -0.323991,
+                  -2.678435
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  43,
+                  5.874587,
+                  2.277
+                ],
+                "STOP": [
+                  35,
+                  -9.37805,
+                  -12.423502
+                ],
+                "TARGET": [
+                  11,
+                  5.846112,
+                  4.861954
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.155193,
+            "returnPct": -8.155193,
+            "trades": 49,
+            "ddPct": 8.155193,
+            "halt": true
+          },
+          "delay": {
+            "net": -2.432597,
+            "returnPct": -2.432597,
+            "trades": 58,
+            "ddPct": 4.670892,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_TREND",
+          "base": {
+            "trades": 3,
+            "winPct": 33.333333,
+            "gains": 0.57237,
+            "losses": -0.514796,
+            "spread": 0.040118,
+            "slippage": 0.080237,
+            "rounding": 0.000039,
+            "fees": 0.160473,
+            "funding": 0,
+            "costs": 0.280868,
+            "net": -0.223294,
+            "returnPct": -0.223294,
+            "pf": 0.686568,
+            "ddPct": 0.70895,
+            "sharpe": -0.317886,
+            "expectancy": -0.074431,
+            "ci95": [
+              -0.372365,
+              0.489123
+            ],
+            "adjustedLower": -0.372365,
+            "firstEntry": "2024-03-11T04:00:00.000Z",
+            "lastExit": "2024-12-02T20:00:00.000Z",
+            "withoutBest": -0.712417,
+            "folds": [
+              0.489123,
+              -0.370553,
+              0,
+              -0.339656
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  3,
+                  0.057574,
+                  -0.223294
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  3,
+                  0.057574,
+                  -0.223294
+                ]
+              },
+              "symbol": {
+                "ETHUSDT": [
+                  1,
+                  0.57237,
+                  0.489123
+                ],
+                "BTCUSDT": [
+                  2,
+                  -0.514796,
+                  -0.712417
+                ]
+              },
+              "reason": {
+                "TARGET": [
+                  1,
+                  0.57237,
+                  0.489123
+                ],
+                "STOP": [
+                  2,
+                  -0.514796,
+                  -0.712417
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -0.685924,
+            "returnPct": -0.685924,
+            "trades": 3,
+            "ddPct": 1.024824,
+            "halt": false
+          },
+          "delay": {
+            "net": 0,
+            "returnPct": 0,
+            "trades": 0,
+            "ddPct": 0,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_12",
+          "base": {
+            "trades": 80,
+            "winPct": 36.25,
+            "gains": 12.072828,
+            "losses": -10.647689,
+            "spread": 0.982106,
+            "slippage": 1.964212,
+            "rounding": 0.001171,
+            "fees": 3.92842,
+            "funding": 0,
+            "costs": 6.875909,
+            "net": -5.45077,
+            "returnPct": -5.45077,
+            "pf": 0.631726,
+            "ddPct": 6.849434,
+            "sharpe": -1.708222,
+            "expectancy": -0.068135,
+            "ci95": [
+              -0.141739,
+              0.013435
+            ],
+            "adjustedLower": -0.186357,
+            "firstEntry": "2023-12-30T00:00:00.000Z",
+            "lastExit": "2024-12-10T20:00:00.000Z",
+            "withoutBest": -6.015583,
+            "folds": [
+              -2.362106,
+              -0.731851,
+              -2.756544,
+              0.315787
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  80,
+                  1.425139,
+                  -5.45077
+                ]
+              },
+              "regime": {
+                "DOWN_NORMAL": [
+                  40,
+                  1.285761,
+                  -2.390316
+                ],
+                "RANGE_NORMAL": [
+                  25,
+                  -0.485004,
+                  -2.707053
+                ],
+                "UP_NORMAL": [
+                  2,
+                  0.354376,
+                  0.167963
+                ],
+                "DOWN_HIGH": [
+                  11,
+                  -0.573522,
+                  -1.254624
+                ],
+                "RANGE_HIGH": [
+                  2,
+                  0.843528,
+                  0.73326
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  55,
+                  1.740826,
+                  -3.077505
+                ],
+                "ETHUSDT": [
+                  25,
+                  -0.315687,
+                  -2.373265
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  27,
+                  3.527168,
+                  1.289411
+                ],
+                "STOP": [
+                  38,
+                  -10.054942,
+                  -13.365098
+                ],
+                "TARGET": [
+                  15,
+                  7.952913,
+                  6.624916
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -7.995204,
+            "returnPct": -7.995204,
+            "trades": 37,
+            "ddPct": 8.048084,
+            "halt": true
+          },
+          "delay": {
+            "net": -1.841682,
+            "returnPct": -1.841682,
+            "trades": 56,
+            "ddPct": 4.43107,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_TIME",
+          "base": {
+            "trades": 89,
+            "winPct": 46.067416,
+            "gains": 12.179787,
+            "losses": -9.833656,
+            "spread": 1.087,
+            "slippage": 2.174,
+            "rounding": 0.00137,
+            "fees": 4.347994,
+            "funding": 0,
+            "costs": 7.610365,
+            "net": -5.264234,
+            "returnPct": -5.264234,
+            "pf": 0.615102,
+            "ddPct": 6.602148,
+            "sharpe": -1.761922,
+            "expectancy": -0.059149,
+            "ci95": [
+              -0.126885,
+              0.016372
+            ],
+            "adjustedLower": -0.175679,
+            "firstEntry": "2023-12-30T00:00:00.000Z",
+            "lastExit": "2024-12-10T20:00:00.000Z",
+            "withoutBest": -6.092863,
+            "folds": [
+              -1.56034,
+              -0.684826,
+              -3.078659,
+              -0.020987
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  89,
+                  2.346131,
+                  -5.264234
+                ]
+              },
+              "regime": {
+                "DOWN_NORMAL": [
+                  44,
+                  0.211807,
+                  -3.817441
+                ],
+                "RANGE_NORMAL": [
+                  27,
+                  1.17246,
+                  -1.246581
+                ],
+                "UP_NORMAL": [
+                  2,
+                  0.267346,
+                  0.081226
+                ],
+                "DOWN_HIGH": [
+                  14,
+                  0.188951,
+                  -0.677891
+                ],
+                "RANGE_HIGH": [
+                  2,
+                  0.505568,
+                  0.396453
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  60,
+                  2.544372,
+                  -2.717471
+                ],
+                "ETHUSDT": [
+                  29,
+                  -0.198241,
+                  -2.546763
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  54,
+                  11.687884,
+                  7.112599
+                ],
+                "STOP": [
+                  35,
+                  -9.341753,
+                  -12.376833
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.533515,
+            "returnPct": -8.533515,
+            "trades": 49,
+            "ddPct": 8.533515,
+            "halt": true
+          },
+          "delay": {
+            "net": -2.873906,
+            "returnPct": -2.873906,
+            "trades": 58,
+            "ddPct": 5.42519,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "SLOW",
+          "base": {
+            "trades": 18,
+            "winPct": 38.888889,
+            "gains": 5.18116,
+            "losses": -3.301811,
+            "spread": 0.118902,
+            "slippage": 0.237803,
+            "rounding": 0.000108,
+            "fees": 0.475601,
+            "funding": 0,
+            "costs": 0.832415,
+            "net": 1.046934,
+            "returnPct": 1.046934,
+            "pf": 1.277445,
+            "ddPct": 2.532031,
+            "sharpe": 0.510122,
+            "expectancy": 0.058163,
+            "ci95": [
+              -0.215673,
+              0.381789
+            ],
+            "adjustedLower": -0.383339,
+            "firstEntry": "2024-01-08T20:00:00.000Z",
+            "lastExit": "2024-12-10T00:00:00.000Z",
+            "withoutBest": -0.568466,
+            "folds": [
+              1.283857,
+              -0.572564,
+              -0.612667,
+              0.959139
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  18,
+                  1.879349,
+                  1.046934
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  15,
+                  2.493446,
+                  1.748302
+                ],
+                "UP_HIGH": [
+                  3,
+                  -0.614097,
+                  -0.701368
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  12,
+                  2.180518,
+                  1.5654
+                ],
+                "ETHUSDT": [
+                  6,
+                  -0.301169,
+                  -0.518466
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  8,
+                  -3.076099,
+                  -3.44111
+                ],
+                "TIME": [
+                  10,
+                  4.955448,
+                  4.488045
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -0.267094,
+            "returnPct": -0.267094,
+            "trades": 18,
+            "ddPct": 2.995714,
+            "halt": false
+          },
+          "delay": {
+            "net": 1.065697,
+            "returnPct": 1.065697,
+            "trades": 16,
+            "ddPct": 1.871546,
+            "halt": false
+          },
+          "reject": [
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "SLOW_VOLUME",
+          "base": {
+            "trades": 15,
+            "winPct": 40,
+            "gains": 5.501197,
+            "losses": -2.196705,
+            "spread": 0.100023,
+            "slippage": 0.200046,
+            "rounding": 0.000121,
+            "fees": 0.400082,
+            "funding": 0,
+            "costs": 0.700272,
+            "net": 2.60422,
+            "returnPct": 2.60422,
+            "pf": 2.012832,
+            "ddPct": 1.094186,
+            "sharpe": 1.26732,
+            "expectancy": 0.173615,
+            "ci95": [
+              -0.15803,
+              0.536182
+            ],
+            "adjustedLower": -0.338761,
+            "firstEntry": "2024-01-08T20:00:00.000Z",
+            "lastExit": "2024-12-10T00:00:00.000Z",
+            "withoutBest": 0.956186,
+            "folds": [
+              1.283857,
+              0.677259,
+              -0.194505,
+              0.818251
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  15,
+                  3.304492,
+                  2.60422
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  12,
+                  3.918589,
+                  3.305588
+                ],
+                "UP_HIGH": [
+                  3,
+                  -0.614097,
+                  -0.701368
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  9,
+                  2.471406,
+                  2.003375
+                ],
+                "ETHUSDT": [
+                  6,
+                  0.833086,
+                  0.600845
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  5,
+                  -1.943321,
+                  -2.166241
+                ],
+                "TIME": [
+                  10,
+                  5.247813,
+                  4.770461
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": 1.290666,
+            "returnPct": 1.290666,
+            "trades": 15,
+            "ddPct": 1.420144,
+            "halt": false
+          },
+          "delay": {
+            "net": 1.415022,
+            "returnPct": 1.415022,
+            "trades": 13,
+            "ddPct": 1.222617,
+            "halt": false
+          },
+          "reject": [
+            "SHARPE",
+            "UNCERTAIN",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        }
+      ]
+    },
+    {
+      "market": "SPOT",
+      "start": "2024-12-19T00:00:00.000Z",
+      "endExclusive": "2026-12-18T08:00:00.000Z",
+      "symbols": [
+        "PIUSDT",
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "BNBUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "DOTUSDT",
+        "LTCUSDT"
+      ],
+      "benchmark": {
+        "cashPct": 0,
+        "approximate20pctBtcSpotHoldPct": -11.11582
+      },
+      "runs": [
+        {
+          "policy": "TREND",
+          "base": {
+            "trades": 122,
+            "winPct": 35.245902,
+            "gains": 16.686033,
+            "losses": -15.984501,
+            "spread": 1.270624,
+            "slippage": 2.541247,
+            "rounding": 0.047415,
+            "fees": 5.082496,
+            "funding": 0,
+            "costs": 8.941783,
+            "net": -8.240251,
+            "returnPct": -8.240251,
+            "pf": 0.615247,
+            "ddPct": 8.240251,
+            "sharpe": -1.686747,
+            "expectancy": -0.067543,
+            "ci95": [
+              -0.121132,
+              -0.012598
+            ],
+            "adjustedLower": -0.163189,
+            "firstEntry": "2024-12-26T04:00:00.000Z",
+            "lastExit": "2025-12-23T16:00:00.000Z",
+            "withoutBest": -8.893307,
+            "folds": [
+              -5.216753,
+              -2.828197,
+              -0.372238,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  122,
+                  0.701532,
+                  -8.240251
+                ]
+              },
+              "regime": {
+                "RANGE_HIGH": [
+                  32,
+                  -3.599138,
+                  -5.445788
+                ],
+                "UP_HIGH": [
+                  29,
+                  1.006469,
+                  -0.763622
+                ],
+                "UP_NORMAL": [
+                  32,
+                  0.629385,
+                  -2.23055
+                ],
+                "RANGE_NORMAL": [
+                  26,
+                  2.191262,
+                  -0.063218
+                ],
+                "DOWN_NORMAL": [
+                  1,
+                  0.099419,
+                  0.012406
+                ],
+                "DOWN_HIGH": [
+                  2,
+                  0.374136,
+                  0.250521
+                ]
+              },
+              "symbol": {
+                "ETHUSDT": [
+                  15,
+                  1.608967,
+                  0.546168
+                ],
+                "SOLUSDT": [
+                  12,
+                  0.120397,
+                  -0.669904
+                ],
+                "DOGEUSDT": [
+                  4,
+                  -0.388975,
+                  -0.669443
+                ],
+                "AVAXUSDT": [
+                  9,
+                  0.873515,
+                  0.264107
+                ],
+                "XRPUSDT": [
+                  10,
+                  -1.813128,
+                  -2.47496
+                ],
+                "BNBUSDT": [
+                  12,
+                  -1.408093,
+                  -2.514861
+                ],
+                "ADAUSDT": [
+                  9,
+                  1.206788,
+                  0.637717
+                ],
+                "LINKUSDT": [
+                  5,
+                  -0.365134,
+                  -0.669449
+                ],
+                "BTCUSDT": [
+                  14,
+                  -0.696339,
+                  -2.007506
+                ],
+                "LTCUSDT": [
+                  13,
+                  -0.064994,
+                  -1.012953
+                ],
+                "DOTUSDT": [
+                  8,
+                  -0.212064,
+                  -0.758345
+                ],
+                "PIUSDT": [
+                  11,
+                  1.840592,
+                  1.089178
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  45,
+                  -13.265887,
+                  -16.62637
+                ],
+                "TARGET": [
+                  18,
+                  10.595347,
+                  9.211738
+                ],
+                "TIME": [
+                  59,
+                  3.372071,
+                  -0.825618
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.199076,
+            "returnPct": -8.199076,
+            "trades": 39,
+            "ddPct": 8.199076,
+            "halt": true
+          },
+          "delay": {
+            "net": -8.008821,
+            "returnPct": -8.008821,
+            "trades": 63,
+            "ddPct": 8.008821,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "BREAK",
+          "base": {
+            "trades": 76,
+            "winPct": 34.210526,
+            "gains": 11.14901,
+            "losses": -12.513688,
+            "spread": 0.799867,
+            "slippage": 1.599733,
+            "rounding": 0.022205,
+            "fees": 3.199471,
+            "funding": 0,
+            "costs": 5.621277,
+            "net": -6.985955,
+            "returnPct": -6.985955,
+            "pf": 0.564234,
+            "ddPct": 8.045085,
+            "sharpe": -1.51892,
+            "expectancy": -0.09192,
+            "ci95": [
+              -0.176564,
+              -0.014652
+            ],
+            "adjustedLower": -0.252428,
+            "firstEntry": "2024-12-28T16:00:00.000Z",
+            "lastExit": "2025-05-23T12:00:00.000Z",
+            "withoutBest": -7.730708,
+            "folds": [
+              -6.985955,
+              0,
+              0,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  76,
+                  -1.364678,
+                  -6.985955
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  31,
+                  0.646489,
+                  -2.279198
+                ],
+                "UP_HIGH": [
+                  31,
+                  -1.023563,
+                  -2.825914
+                ],
+                "RANGE_HIGH": [
+                  10,
+                  -1.448266,
+                  -2.008254
+                ],
+                "RANGE_NORMAL": [
+                  3,
+                  0.817359,
+                  0.529253
+                ],
+                "DOWN_HIGH": [
+                  1,
+                  -0.356698,
+                  -0.401842
+                ]
+              },
+              "symbol": {
+                "BNBUSDT": [
+                  9,
+                  0.11596,
+                  -0.720659
+                ],
+                "SOLUSDT": [
+                  10,
+                  -2.481815,
+                  -3.086716
+                ],
+                "XRPUSDT": [
+                  8,
+                  1.095015,
+                  0.560927
+                ],
+                "AVAXUSDT": [
+                  4,
+                  1.020436,
+                  0.784293
+                ],
+                "BTCUSDT": [
+                  17,
+                  -0.513038,
+                  -2.235307
+                ],
+                "LTCUSDT": [
+                  6,
+                  1.336695,
+                  0.947624
+                ],
+                "ETHUSDT": [
+                  6,
+                  -1.56207,
+                  -1.930704
+                ],
+                "DOGEUSDT": [
+                  4,
+                  -0.261326,
+                  -0.514849
+                ],
+                "DOTUSDT": [
+                  3,
+                  -0.793379,
+                  -0.975015
+                ],
+                "LINKUSDT": [
+                  3,
+                  -0.019935,
+                  -0.180997
+                ],
+                "PIUSDT": [
+                  4,
+                  0.615321,
+                  0.428998
+                ],
+                "ADAUSDT": [
+                  2,
+                  0.083457,
+                  -0.063551
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  25,
+                  1.490513,
+                  -0.447212
+                ],
+                "STOP": [
+                  37,
+                  -11.411449,
+                  -14.035111
+                ],
+                "TARGET": [
+                  14,
+                  8.556258,
+                  7.496368
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.236458,
+            "returnPct": -8.236458,
+            "trades": 39,
+            "ddPct": 8.279349,
+            "halt": true
+          },
+          "delay": {
+            "net": -6.803639,
+            "returnPct": -6.803639,
+            "trades": 152,
+            "ddPct": 8.154217,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM",
+          "base": {
+            "trades": 73,
+            "winPct": 31.506849,
+            "gains": 8.734976,
+            "losses": -11.590979,
+            "spread": 0.718523,
+            "slippage": 1.437046,
+            "rounding": 0.02366,
+            "fees": 2.874103,
+            "funding": 0,
+            "costs": 5.053333,
+            "net": -7.909335,
+            "returnPct": -7.909335,
+            "pf": 0.469853,
+            "ddPct": 8.006223,
+            "sharpe": -1.766226,
+            "expectancy": -0.108347,
+            "ci95": [
+              -0.174397,
+              -0.037737
+            ],
+            "adjustedLower": -0.220604,
+            "firstEntry": "2024-12-19T04:00:00.000Z",
+            "lastExit": "2025-05-05T00:00:00.000Z",
+            "withoutBest": -8.649169,
+            "folds": [
+              -7.909335,
+              0,
+              0,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  73,
+                  -2.856003,
+                  -7.909335
+                ]
+              },
+              "regime": {
+                "RANGE_NORMAL": [
+                  3,
+                  -0.349015,
+                  -0.63183
+                ],
+                "DOWN_HIGH": [
+                  32,
+                  0.17093,
+                  -1.538099
+                ],
+                "DOWN_NORMAL": [
+                  25,
+                  -1.877238,
+                  -4.15396
+                ],
+                "RANGE_HIGH": [
+                  10,
+                  -0.518842,
+                  -1.027094
+                ],
+                "UP_HIGH": [
+                  1,
+                  0.180647,
+                  0.110494
+                ],
+                "UP_NORMAL": [
+                  2,
+                  -0.462485,
+                  -0.668847
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  20,
+                  -2.356995,
+                  -4.17144
+                ],
+                "XRPUSDT": [
+                  4,
+                  -0.317196,
+                  -0.61524
+                ],
+                "LTCUSDT": [
+                  4,
+                  -0.514723,
+                  -0.726842
+                ],
+                "ADAUSDT": [
+                  9,
+                  0.357217,
+                  -0.156778
+                ],
+                "LINKUSDT": [
+                  1,
+                  0.645183,
+                  0.589548
+                ],
+                "BNBUSDT": [
+                  5,
+                  0.554808,
+                  0.067489
+                ],
+                "ETHUSDT": [
+                  6,
+                  -0.545374,
+                  -0.901637
+                ],
+                "AVAXUSDT": [
+                  3,
+                  -0.424913,
+                  -0.586269
+                ],
+                "DOGEUSDT": [
+                  4,
+                  0.816782,
+                  0.568708
+                ],
+                "SOLUSDT": [
+                  7,
+                  0.149342,
+                  -0.258872
+                ],
+                "DOTUSDT": [
+                  3,
+                  -0.399432,
+                  -0.573291
+                ],
+                "PIUSDT": [
+                  7,
+                  -0.820701,
+                  -1.144711
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  37,
+                  -11.052919,
+                  -13.780284
+                ],
+                "TIME": [
+                  29,
+                  3.829322,
+                  1.984288
+                ],
+                "TARGET": [
+                  7,
+                  4.367594,
+                  3.886661
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.083765,
+            "returnPct": -8.083765,
+            "trades": 37,
+            "ddPct": 8.126245,
+            "halt": true
+          },
+          "delay": {
+            "net": -8.028732,
+            "returnPct": -8.028732,
+            "trades": 95,
+            "ddPct": 8.069955,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_TREND",
+          "base": {
+            "trades": 24,
+            "winPct": 25,
+            "gains": 1.784026,
+            "losses": -3.529064,
+            "spread": 0.274109,
+            "slippage": 0.548218,
+            "rounding": 0.017495,
+            "fees": 1.096437,
+            "funding": 0,
+            "costs": 1.936259,
+            "net": -3.681296,
+            "returnPct": -3.681296,
+            "pf": 0.242937,
+            "ddPct": 3.907581,
+            "sharpe": -1.883923,
+            "expectancy": -0.153387,
+            "ci95": [
+              -0.239746,
+              -0.058709
+            ],
+            "adjustedLower": -0.312395,
+            "firstEntry": "2025-01-05T12:00:00.000Z",
+            "lastExit": "2026-11-30T00:00:00.000Z",
+            "withoutBest": -4.119357,
+            "folds": [
+              -0.018127,
+              -1.289435,
+              -0.397216,
+              -2.016207
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  24,
+                  -1.745038,
+                  -3.681296
+                ]
+              },
+              "regime": {
+                "UP_HIGH": [
+                  11,
+                  -0.564409,
+                  -1.210157
+                ],
+                "UP_NORMAL": [
+                  13,
+                  -1.180629,
+                  -2.47114
+                ]
+              },
+              "symbol": {
+                "XRPUSDT": [
+                  3,
+                  -0.176348,
+                  -0.370179
+                ],
+                "BTCUSDT": [
+                  5,
+                  0.00984,
+                  -0.552839
+                ],
+                "SOLUSDT": [
+                  2,
+                  0.709598,
+                  0.59253
+                ],
+                "DOGEUSDT": [
+                  1,
+                  0.029275,
+                  -0.034144
+                ],
+                "ETHUSDT": [
+                  3,
+                  -0.399697,
+                  -0.646546
+                ],
+                "LTCUSDT": [
+                  5,
+                  -1.242764,
+                  -1.678824
+                ],
+                "DOTUSDT": [
+                  1,
+                  -0.375829,
+                  -0.423614
+                ],
+                "BNBUSDT": [
+                  1,
+                  0.10335,
+                  0.003756
+                ],
+                "AVAXUSDT": [
+                  2,
+                  -0.048706,
+                  -0.162027
+                ],
+                "ADAUSDT": [
+                  1,
+                  -0.353756,
+                  -0.409408
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  13,
+                  1.506109,
+                  0.450281
+                ],
+                "STOP": [
+                  11,
+                  -3.251147,
+                  -4.131577
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -5.418182,
+            "returnPct": -5.418182,
+            "trades": 24,
+            "ddPct": 5.557967,
+            "halt": false
+          },
+          "delay": {
+            "net": -2.001058,
+            "returnPct": -2.001058,
+            "trades": 13,
+            "ddPct": 2.210863,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_12",
+          "base": {
+            "trades": 78,
+            "winPct": 33.333333,
+            "gains": 10.711094,
+            "losses": -13.196625,
+            "spread": 0.774853,
+            "slippage": 1.549707,
+            "rounding": 0.024275,
+            "fees": 3.099427,
+            "funding": 0,
+            "costs": 5.448262,
+            "net": -7.933794,
+            "returnPct": -7.933794,
+            "pf": 0.529154,
+            "ddPct": 8.046306,
+            "sharpe": -1.629537,
+            "expectancy": -0.101715,
+            "ci95": [
+              -0.168381,
+              -0.027033
+            ],
+            "adjustedLower": -0.214389,
+            "firstEntry": "2024-12-19T04:00:00.000Z",
+            "lastExit": "2025-06-19T20:00:00.000Z",
+            "withoutBest": -8.688021,
+            "folds": [
+              -7.822086,
+              -0.121187,
+              0,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  78,
+                  -2.485532,
+                  -7.933794
+                ]
+              },
+              "regime": {
+                "RANGE_NORMAL": [
+                  6,
+                  -0.600024,
+                  -1.133851
+                ],
+                "DOWN_HIGH": [
+                  32,
+                  1.289548,
+                  -0.527581
+                ],
+                "DOWN_NORMAL": [
+                  25,
+                  -2.396164,
+                  -4.621936
+                ],
+                "RANGE_HIGH": [
+                  12,
+                  -0.264829,
+                  -0.874346
+                ],
+                "UP_NORMAL": [
+                  2,
+                  -0.464139,
+                  -0.671027
+                ],
+                "UP_HIGH": [
+                  1,
+                  -0.049922,
+                  -0.105053
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  21,
+                  -1.742865,
+                  -3.594198
+                ],
+                "XRPUSDT": [
+                  5,
+                  -0.897302,
+                  -1.275932
+                ],
+                "ADAUSDT": [
+                  9,
+                  0.073189,
+                  -0.411657
+                ],
+                "BNBUSDT": [
+                  4,
+                  0.399108,
+                  0.009393
+                ],
+                "ETHUSDT": [
+                  6,
+                  -0.555679,
+                  -0.942084
+                ],
+                "AVAXUSDT": [
+                  3,
+                  -0.665121,
+                  -0.825935
+                ],
+                "LTCUSDT": [
+                  3,
+                  0.260028,
+                  0.093427
+                ],
+                "SOLUSDT": [
+                  10,
+                  1.544631,
+                  0.938722
+                ],
+                "DOTUSDT": [
+                  2,
+                  -0.087901,
+                  -0.20037
+                ],
+                "DOGEUSDT": [
+                  5,
+                  -0.238585,
+                  -0.586012
+                ],
+                "PIUSDT": [
+                  9,
+                  -0.565662,
+                  -1.078213
+                ],
+                "LINKUSDT": [
+                  1,
+                  -0.009372,
+                  -0.060937
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  43,
+                  -12.612116,
+                  -15.844636
+                ],
+                "TIME": [
+                  25,
+                  4.014843,
+                  2.515379
+                ],
+                "TARGET": [
+                  10,
+                  6.111741,
+                  5.395463
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.482978,
+            "returnPct": -8.482978,
+            "trades": 30,
+            "ddPct": 8.525273,
+            "halt": true
+          },
+          "delay": {
+            "net": -8.01405,
+            "returnPct": -8.01405,
+            "trades": 85,
+            "ddPct": 8.055278,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_TIME",
+          "base": {
+            "trades": 70,
+            "winPct": 31.428571,
+            "gains": 7.995483,
+            "losses": -11.177315,
+            "spread": 0.681965,
+            "slippage": 1.36393,
+            "rounding": 0.022355,
+            "fees": 2.727872,
+            "funding": 0,
+            "costs": 4.796122,
+            "net": -7.977954,
+            "returnPct": -7.977954,
+            "pf": 0.441532,
+            "ddPct": 8.074769,
+            "sharpe": -1.72448,
+            "expectancy": -0.113971,
+            "ci95": [
+              -0.181002,
+              -0.038063
+            ],
+            "adjustedLower": -0.235011,
+            "firstEntry": "2024-12-19T04:00:00.000Z",
+            "lastExit": "2025-04-29T12:00:00.000Z",
+            "withoutBest": -8.670925,
+            "folds": [
+              -7.977954,
+              0,
+              0,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  70,
+                  -3.181832,
+                  -7.977954
+                ]
+              },
+              "regime": {
+                "RANGE_NORMAL": [
+                  3,
+                  -0.349015,
+                  -0.63183
+                ],
+                "DOWN_HIGH": [
+                  32,
+                  -1.215398,
+                  -2.918398
+                ],
+                "DOWN_NORMAL": [
+                  24,
+                  -1.363415,
+                  -3.552014
+                ],
+                "RANGE_HIGH": [
+                  9,
+                  -0.211149,
+                  -0.651697
+                ],
+                "UP_HIGH": [
+                  1,
+                  0.180647,
+                  0.110494
+                ],
+                "UP_NORMAL": [
+                  1,
+                  -0.223502,
+                  -0.334509
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  19,
+                  -1.996117,
+                  -3.716929
+                ],
+                "XRPUSDT": [
+                  4,
+                  -0.360598,
+                  -0.64605
+                ],
+                "LTCUSDT": [
+                  4,
+                  -0.514424,
+                  -0.726626
+                ],
+                "ADAUSDT": [
+                  9,
+                  0.367488,
+                  -0.145894
+                ],
+                "LINKUSDT": [
+                  1,
+                  0.645183,
+                  0.589548
+                ],
+                "BNBUSDT": [
+                  5,
+                  0.614122,
+                  0.128264
+                ],
+                "ETHUSDT": [
+                  6,
+                  -0.558191,
+                  -0.911194
+                ],
+                "AVAXUSDT": [
+                  3,
+                  -0.421072,
+                  -0.581831
+                ],
+                "DOGEUSDT": [
+                  3,
+                  1.193617,
+                  1.012253
+                ],
+                "SOLUSDT": [
+                  7,
+                  -0.063807,
+                  -0.471336
+                ],
+                "DOTUSDT": [
+                  2,
+                  -0.112657,
+                  -0.215049
+                ],
+                "PIUSDT": [
+                  7,
+                  -1.975377,
+                  -2.293109
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  35,
+                  -10.642142,
+                  -13.151581
+                ],
+                "TIME": [
+                  35,
+                  7.460311,
+                  5.173627
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -7.986971,
+            "returnPct": -7.986971,
+            "trades": 37,
+            "ddPct": 8.029495,
+            "halt": true
+          },
+          "delay": {
+            "net": -7.799023,
+            "returnPct": -7.799023,
+            "trades": 92,
+            "ddPct": 8.002906,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "SLOW",
+          "base": {
+            "trades": 38,
+            "winPct": 23.684211,
+            "gains": 5.735406,
+            "losses": -10.442447,
+            "spread": 0.221256,
+            "slippage": 0.442511,
+            "rounding": 0.003486,
+            "fees": 0.885036,
+            "funding": 0,
+            "costs": 1.552289,
+            "net": -6.25933,
+            "returnPct": -6.25933,
+            "pf": 0.457241,
+            "ddPct": 8.047189,
+            "sharpe": -1.303522,
+            "expectancy": -0.164719,
+            "ci95": [
+              -0.296099,
+              -0.022286
+            ],
+            "adjustedLower": -0.371517,
+            "firstEntry": "2025-01-11T20:00:00.000Z",
+            "lastExit": "2026-06-02T16:00:00.000Z",
+            "withoutBest": -7.338246,
+            "folds": [
+              -1.045663,
+              -1.774458,
+              -3.557427,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  38,
+                  -4.70704,
+                  -6.25933
+                ]
+              },
+              "regime": {
+                "UP_HIGH": [
+                  13,
+                  -3.022973,
+                  -3.368502
+                ],
+                "UP_NORMAL": [
+                  25,
+                  -1.684068,
+                  -2.890827
+                ]
+              },
+              "symbol": {
+                "XRPUSDT": [
+                  2,
+                  0.74702,
+                  0.670745
+                ],
+                "BNBUSDT": [
+                  6,
+                  -1.817398,
+                  -2.09484
+                ],
+                "ADAUSDT": [
+                  1,
+                  -0.429103,
+                  -0.457805
+                ],
+                "DOTUSDT": [
+                  2,
+                  -0.839645,
+                  -0.899767
+                ],
+                "SOLUSDT": [
+                  3,
+                  0.893721,
+                  0.781021
+                ],
+                "BTCUSDT": [
+                  7,
+                  -0.044463,
+                  -0.467464
+                ],
+                "PIUSDT": [
+                  6,
+                  -2.502991,
+                  -2.66855
+                ],
+                "ETHUSDT": [
+                  8,
+                  -0.056749,
+                  -0.349574
+                ],
+                "LTCUSDT": [
+                  1,
+                  -0.418953,
+                  -0.450075
+                ],
+                "AVAXUSDT": [
+                  1,
+                  0.15885,
+                  0.107616
+                ],
+                "LINKUSDT": [
+                  1,
+                  -0.397329,
+                  -0.430637
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  13,
+                  5.117322,
+                  4.503164
+                ],
+                "STOP": [
+                  25,
+                  -9.824362,
+                  -10.762493
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -6.482219,
+            "returnPct": -6.482219,
+            "trades": 28,
+            "ddPct": 8.042651,
+            "halt": true
+          },
+          "delay": {
+            "net": 1.735201,
+            "returnPct": 1.735201,
+            "trades": 32,
+            "ddPct": 4.238012,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "SLOW_VOLUME",
+          "base": {
+            "trades": 37,
+            "winPct": 24.324324,
+            "gains": 5.062507,
+            "losses": -9.872798,
+            "spread": 0.225159,
+            "slippage": 0.450317,
+            "rounding": 0.003542,
+            "fees": 0.900648,
+            "funding": 0,
+            "costs": 1.579666,
+            "net": -6.389957,
+            "returnPct": -6.389957,
+            "pf": 0.418565,
+            "ddPct": 8.175324,
+            "sharpe": -1.345451,
+            "expectancy": -0.172702,
+            "ci95": [
+              -0.296363,
+              -0.038906
+            ],
+            "adjustedLower": -0.370752,
+            "firstEntry": "2025-01-11T20:00:00.000Z",
+            "lastExit": "2026-06-02T16:00:00.000Z",
+            "withoutBest": -7.468873,
+            "folds": [
+              -0.426289,
+              -2.523236,
+              -3.555681,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  37,
+                  -4.810291,
+                  -6.389957
+                ]
+              },
+              "regime": {
+                "UP_HIGH": [
+                  11,
+                  -2.135719,
+                  -2.441514
+                ],
+                "UP_NORMAL": [
+                  26,
+                  -2.674572,
+                  -3.948443
+                ]
+              },
+              "symbol": {
+                "XRPUSDT": [
+                  2,
+                  0.747533,
+                  0.671318
+                ],
+                "BNBUSDT": [
+                  6,
+                  -1.809285,
+                  -2.085697
+                ],
+                "ADAUSDT": [
+                  1,
+                  -0.429103,
+                  -0.457805
+                ],
+                "DOTUSDT": [
+                  2,
+                  -0.839063,
+                  -0.899154
+                ],
+                "BTCUSDT": [
+                  8,
+                  -0.445679,
+                  -0.941274
+                ],
+                "LTCUSDT": [
+                  2,
+                  0.042991,
+                  -0.027378
+                ],
+                "ETHUSDT": [
+                  6,
+                  -0.689183,
+                  -0.915754
+                ],
+                "AVAXUSDT": [
+                  2,
+                  0.434366,
+                  0.35325
+                ],
+                "SOLUSDT": [
+                  2,
+                  0.609329,
+                  0.530052
+                ],
+                "PIUSDT": [
+                  5,
+                  -2.035391,
+                  -2.187445
+                ],
+                "LINKUSDT": [
+                  1,
+                  -0.396806,
+                  -0.43007
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  13,
+                  4.445347,
+                  3.831175
+                ],
+                "STOP": [
+                  24,
+                  -9.255638,
+                  -10.221131
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -6.477255,
+            "returnPct": -6.477255,
+            "trades": 27,
+            "ddPct": 8.037769,
+            "halt": true
+          },
+          "delay": {
+            "net": 2.15052,
+            "returnPct": 2.15052,
+            "trades": 31,
+            "ddPct": 4.212963,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        }
+      ]
+    },
+    {
+      "market": "FUTURES",
+      "start": "2026-10-19T15:00:00.000Z",
+      "endExclusive": "2026-12-18T15:00:00.000Z",
+      "symbols": [
+        "ETHUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "DOGEUSDT",
+        "ADAUSDT",
+        "LINKUSDT",
+        "LTCUSDT",
+        "AVAXUSDT",
+        "BNBUSDT",
+        "DOTUSDT",
+        "BCHUSDT",
+        "TRXUSDT"
+      ],
+      "benchmark": {
+        "cashPct": 0,
+        "approximate20pctBtcSpotHoldPct": null
+      },
+      "runs": [
+        {
+          "policy": "TREND",
+          "base": {
+            "trades": 107,
+            "winPct": 28.037383,
+            "gains": 7.39695,
+            "losses": -9.53608,
+            "spread": 0.750894,
+            "slippage": 3.003576,
+            "rounding": 0.39605,
+            "fees": 1.802146,
+            "funding": -0.013414,
+            "costs": 5.96608,
+            "net": -8.10521,
+            "returnPct": -8.10521,
+            "pf": 0.401371,
+            "ddPct": 8.196114,
+            "sharpe": -9.011513,
+            "expectancy": -0.07575,
+            "ci95": [
+              -0.119998,
+              -0.030868
+            ],
+            "adjustedLower": -0.146227,
+            "firstEntry": "2026-10-19T17:00:00.000Z",
+            "lastExit": "2026-12-14T09:00:00.000Z",
+            "withoutBest": -8.606344,
+            "folds": [
+              -2.659693,
+              -3.989557,
+              0.420052,
+              -2.082738
+            ],
+            "halt": true,
+            "skips": 29,
+            "subsets": {
+              "side": {
+                "sell": [
+                  58,
+                  1.0782,
+                  -2.139898
+                ],
+                "buy": [
+                  49,
+                  -3.21733,
+                  -5.965311
+                ]
+              },
+              "regime": {
+                "DOWN_NORMAL": [
+                  28,
+                  0.12978,
+                  -1.431603
+                ],
+                "RANGE_NORMAL": [
+                  56,
+                  -0.50223,
+                  -3.595534
+                ],
+                "UP_NORMAL": [
+                  22,
+                  -1.82308,
+                  -3.102485
+                ],
+                "RANGE_HIGH": [
+                  1,
+                  0.0564,
+                  0.024413
+                ]
+              },
+              "symbol": {
+                "AVAXUSDT": [
+                  12,
+                  -1.0722,
+                  -1.780063
+                ],
+                "LINKUSDT": [
+                  10,
+                  0.093,
+                  -0.299263
+                ],
+                "ADAUSDT": [
+                  17,
+                  -1.4995,
+                  -2.65088
+                ],
+                "DOTUSDT": [
+                  10,
+                  -0.727,
+                  -1.338974
+                ],
+                "DOGEUSDT": [
+                  8,
+                  0.05209,
+                  -0.476416
+                ],
+                "BCHUSDT": [
+                  15,
+                  -0.2526,
+                  -0.96813
+                ],
+                "XRPUSDT": [
+                  8,
+                  0.6793,
+                  0.148734
+                ],
+                "BNBUSDT": [
+                  7,
+                  -0.0642,
+                  -0.413021
+                ],
+                "SOLUSDT": [
+                  9,
+                  0.1121,
+                  -0.274168
+                ],
+                "LTCUSDT": [
+                  9,
+                  0.732,
+                  0.254729
+                ],
+                "ETHUSDT": [
+                  1,
+                  -0.2337,
+                  -0.296293
+                ],
+                "TRXUSDT": [
+                  1,
+                  0.04158,
+                  -0.011466
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  64,
+                  2.23137,
+                  -1.262395
+                ],
+                "STOP": [
+                  35,
+                  -7.7026,
+                  -9.730149
+                ],
+                "TARGET": [
+                  8,
+                  3.3321,
+                  2.887334
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -7.945767,
+            "returnPct": -7.945767,
+            "trades": 51,
+            "ddPct": 8.001668,
+            "halt": true
+          },
+          "delay": {
+            "net": -4.698916,
+            "returnPct": -4.698916,
+            "trades": 95,
+            "ddPct": 4.7282,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "BREAK",
+          "base": {
+            "trades": 106,
+            "winPct": 31.132075,
+            "gains": 8.32694,
+            "losses": -10.55404,
+            "spread": 0.747343,
+            "slippage": 2.989372,
+            "rounding": 0.273995,
+            "fees": 1.793626,
+            "funding": -0.029363,
+            "costs": 5.833699,
+            "net": -8.060799,
+            "returnPct": -8.060799,
+            "pf": 0.437902,
+            "ddPct": 8.060799,
+            "sharpe": -8.647445,
+            "expectancy": -0.076045,
+            "ci95": [
+              -0.110203,
+              -0.044015
+            ],
+            "adjustedLower": -0.139391,
+            "firstEntry": "2026-10-19T17:00:00.000Z",
+            "lastExit": "2026-11-29T02:00:00.000Z",
+            "withoutBest": -8.503417,
+            "folds": [
+              -3.095035,
+              -3.650349,
+              -1.529862,
+              0
+            ],
+            "halt": true,
+            "skips": 61,
+            "subsets": {
+              "side": {
+                "buy": [
+                  54,
+                  -3.1757,
+                  -6.177803
+                ],
+                "sell": [
+                  52,
+                  0.9486,
+                  -1.882996
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  37,
+                  -2.01783,
+                  -4.18294
+                ],
+                "DOWN_NORMAL": [
+                  50,
+                  0.49098,
+                  -2.189298
+                ],
+                "RANGE_NORMAL": [
+                  17,
+                  -0.57175,
+                  -1.49097
+                ],
+                "UP_HIGH": [
+                  1,
+                  -0.111,
+                  -0.143666
+                ],
+                "RANGE_HIGH": [
+                  1,
+                  -0.0175,
+                  -0.053925
+                ]
+              },
+              "symbol": {
+                "DOTUSDT": [
+                  6,
+                  -0.215,
+                  -0.595907
+                ],
+                "BNBUSDT": [
+                  11,
+                  -0.3902,
+                  -0.965865
+                ],
+                "BCHUSDT": [
+                  12,
+                  -0.1283,
+                  -0.736948
+                ],
+                "LTCUSDT": [
+                  8,
+                  0.426,
+                  -0.049374
+                ],
+                "XRPUSDT": [
+                  15,
+                  -1.0228,
+                  -1.914665
+                ],
+                "DOGEUSDT": [
+                  5,
+                  -0.29357,
+                  -0.633021
+                ],
+                "ADAUSDT": [
+                  11,
+                  -0.8146,
+                  -1.54273
+                ],
+                "SOLUSDT": [
+                  17,
+                  -0.41,
+                  -1.161025
+                ],
+                "AVAXUSDT": [
+                  5,
+                  -0.4883,
+                  -0.777138
+                ],
+                "LINKUSDT": [
+                  8,
+                  0.059,
+                  -0.290228
+                ],
+                "TRXUSDT": [
+                  7,
+                  0.83267,
+                  0.453313
+                ],
+                "ETHUSDT": [
+                  1,
+                  0.218,
+                  0.152788
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  46,
+                  -9.2828,
+                  -11.821512
+                ],
+                "TIME": [
+                  47,
+                  2.29448,
+                  -0.294362
+                ],
+                "TARGET": [
+                  13,
+                  4.76122,
+                  4.055075
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.398441,
+            "returnPct": -8.398441,
+            "trades": 57,
+            "ddPct": 8.398441,
+            "halt": true
+          },
+          "delay": {
+            "net": -7.074275,
+            "returnPct": -7.074275,
+            "trades": 119,
+            "ddPct": 7.452958,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM",
+          "base": {
+            "trades": 143,
+            "winPct": 41.258741,
+            "gains": 13.47917,
+            "losses": -13.2432,
+            "spread": 1.016952,
+            "slippage": 4.067808,
+            "rounding": 0.336131,
+            "fees": 2.440685,
+            "funding": 0.012453,
+            "costs": 7.849122,
+            "net": -7.613152,
+            "returnPct": -7.613152,
+            "pf": 0.569982,
+            "ddPct": 8.297575,
+            "sharpe": -7.462872,
+            "expectancy": -0.053239,
+            "ci95": [
+              -0.076257,
+              -0.029134
+            ],
+            "adjustedLower": -0.099382,
+            "firstEntry": "2026-10-19T15:00:00.000Z",
+            "lastExit": "2026-12-04T23:00:00.000Z",
+            "withoutBest": -8.125791,
+            "folds": [
+              -2.871178,
+              -1.548632,
+              -2.922457,
+              -0.477449
+            ],
+            "halt": true,
+            "skips": 52,
+            "subsets": {
+              "side": {
+                "sell": [
+                  60,
+                  0.93077,
+                  -2.461886
+                ],
+                "buy": [
+                  83,
+                  -0.6948,
+                  -5.151266
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  36,
+                  0.33657,
+                  -1.794435
+                ],
+                "RANGE_NORMAL": [
+                  37,
+                  1.8943,
+                  -0.051221
+                ],
+                "DOWN_NORMAL": [
+                  69,
+                  -1.794,
+                  -5.541858
+                ],
+                "DOWN_HIGH": [
+                  1,
+                  -0.2009,
+                  -0.225637
+                ]
+              },
+              "symbol": {
+                "BNBUSDT": [
+                  12,
+                  0.7372,
+                  0.113436
+                ],
+                "BCHUSDT": [
+                  15,
+                  1.8735,
+                  1.062614
+                ],
+                "DOGEUSDT": [
+                  10,
+                  -0.19155,
+                  -0.849114
+                ],
+                "XRPUSDT": [
+                  25,
+                  -0.5155,
+                  -2.06716
+                ],
+                "DOTUSDT": [
+                  9,
+                  0.937,
+                  0.355258
+                ],
+                "AVAXUSDT": [
+                  6,
+                  -0.2033,
+                  -0.555728
+                ],
+                "ADAUSDT": [
+                  10,
+                  -0.5744,
+                  -1.231287
+                ],
+                "SOLUSDT": [
+                  27,
+                  -0.8886,
+                  -2.144224
+                ],
+                "LTCUSDT": [
+                  8,
+                  -0.301,
+                  -0.742225
+                ],
+                "LINKUSDT": [
+                  12,
+                  0.017,
+                  -0.460817
+                ],
+                "TRXUSDT": [
+                  8,
+                  -0.95468,
+                  -1.333842
+                ],
+                "ETHUSDT": [
+                  1,
+                  0.3003,
+                  0.239937
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  73,
+                  5.32967,
+                  1.365968
+                ],
+                "TARGET": [
+                  15,
+                  6.5248,
+                  5.663223
+                ],
+                "STOP": [
+                  55,
+                  -11.6185,
+                  -14.642342
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -7.427757,
+            "returnPct": -7.427757,
+            "trades": 55,
+            "ddPct": 8.076774,
+            "halt": true
+          },
+          "delay": {
+            "net": -7.392751,
+            "returnPct": -7.392751,
+            "trades": 123,
+            "ddPct": 8.010209,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_TREND",
+          "base": {
+            "trades": 16,
+            "winPct": 31.25,
+            "gains": 0.8908,
+            "losses": -1.82579,
+            "spread": 0.121483,
+            "slippage": 0.485932,
+            "rounding": 0.023455,
+            "fees": 0.291562,
+            "funding": 0.004747,
+            "costs": 0.917685,
+            "net": -1.852675,
+            "returnPct": -1.852675,
+            "pf": 0.239038,
+            "ddPct": 2.059953,
+            "sharpe": -5.152425,
+            "expectancy": -0.115792,
+            "ci95": [
+              -0.206596,
+              -0.036531
+            ],
+            "adjustedLower": -0.279275,
+            "firstEntry": "2026-10-23T02:00:00.000Z",
+            "lastExit": "2026-12-16T01:00:00.000Z",
+            "withoutBest": -2.062265,
+            "folds": [
+              -0.269849,
+              -0.48386,
+              -0.181603,
+              -0.928696
+            ],
+            "halt": false,
+            "skips": 7,
+            "subsets": {
+              "side": {
+                "sell": [
+                  12,
+                  -0.66559,
+                  -1.367343
+                ],
+                "buy": [
+                  4,
+                  -0.2694,
+                  -0.485332
+                ]
+              },
+              "regime": {
+                "DOWN_NORMAL": [
+                  11,
+                  -0.35909,
+                  -1.029304
+                ],
+                "UP_NORMAL": [
+                  4,
+                  -0.2694,
+                  -0.485332
+                ],
+                "DOWN_HIGH": [
+                  1,
+                  -0.3065,
+                  -0.338039
+                ]
+              },
+              "symbol": {
+                "BCHUSDT": [
+                  2,
+                  -0.5214,
+                  -0.626187
+                ],
+                "DOGEUSDT": [
+                  2,
+                  -0.23579,
+                  -0.376667
+                ],
+                "LTCUSDT": [
+                  1,
+                  0.261,
+                  0.193915
+                ],
+                "XRPUSDT": [
+                  1,
+                  0.088,
+                  0.01811
+                ],
+                "SOLUSDT": [
+                  4,
+                  -0.2728,
+                  -0.485347
+                ],
+                "BNBUSDT": [
+                  1,
+                  -0.0444,
+                  -0.085187
+                ],
+                "ETHUSDT": [
+                  2,
+                  0.0284,
+                  -0.090006
+                ],
+                "AVAXUSDT": [
+                  2,
+                  -0.044,
+                  -0.178247
+                ],
+                "LINKUSDT": [
+                  1,
+                  -0.194,
+                  -0.223058
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  6,
+                  -1.4088,
+                  -1.727082
+                ],
+                "TIME": [
+                  9,
+                  0.21221,
+                  -0.335183
+                ],
+                "TARGET": [
+                  1,
+                  0.2616,
+                  0.20959
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -2.964802,
+            "returnPct": -2.964802,
+            "trades": 16,
+            "ddPct": 3.124069,
+            "halt": false
+          },
+          "delay": {
+            "net": -1.290898,
+            "returnPct": -1.290898,
+            "trades": 13,
+            "ddPct": 1.491853,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_12",
+          "base": {
+            "trades": 132,
+            "winPct": 33.333333,
+            "gains": 14.43153,
+            "losses": -15.22967,
+            "spread": 0.929165,
+            "slippage": 3.716658,
+            "rounding": 0.336837,
+            "fees": 2.229996,
+            "funding": -0.006097,
+            "costs": 7.218753,
+            "net": -8.016893,
+            "returnPct": -8.016893,
+            "pf": 0.595035,
+            "ddPct": 8.049505,
+            "sharpe": -6.710506,
+            "expectancy": -0.060734,
+            "ci95": [
+              -0.103166,
+              -0.019095
+            ],
+            "adjustedLower": -0.132102,
+            "firstEntry": "2026-10-19T15:00:00.000Z",
+            "lastExit": "2026-12-14T22:00:00.000Z",
+            "withoutBest": -8.517922,
+            "folds": [
+              -3.141844,
+              -0.447437,
+              -2.327168,
+              -2.333493
+            ],
+            "halt": true,
+            "skips": 43,
+            "subsets": {
+              "side": {
+                "sell": [
+                  68,
+                  3.33533,
+                  -0.523098
+                ],
+                "buy": [
+                  64,
+                  -4.13347,
+                  -7.493796
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  47,
+                  2.14094,
+                  -0.60861
+                ],
+                "DOWN_NORMAL": [
+                  57,
+                  -3.33061,
+                  -6.409892
+                ],
+                "RANGE_NORMAL": [
+                  27,
+                  0.72153,
+                  -0.63109
+                ],
+                "DOWN_HIGH": [
+                  1,
+                  -0.33,
+                  -0.367302
+                ]
+              },
+              "symbol": {
+                "BNBUSDT": [
+                  13,
+                  0.5841,
+                  -0.058149
+                ],
+                "DOGEUSDT": [
+                  14,
+                  -0.33493,
+                  -1.283907
+                ],
+                "ADAUSDT": [
+                  9,
+                  -0.1312,
+                  -0.704649
+                ],
+                "DOTUSDT": [
+                  7,
+                  0.003,
+                  -0.445994
+                ],
+                "BCHUSDT": [
+                  15,
+                  2.2235,
+                  1.405142
+                ],
+                "XRPUSDT": [
+                  23,
+                  -0.7883,
+                  -2.104251
+                ],
+                "LTCUSDT": [
+                  11,
+                  -0.282,
+                  -0.885128
+                ],
+                "SOLUSDT": [
+                  13,
+                  -0.5462,
+                  -1.037199
+                ],
+                "LINKUSDT": [
+                  8,
+                  -0.357,
+                  -0.684344
+                ],
+                "AVAXUSDT": [
+                  6,
+                  -0.094,
+                  -0.451163
+                ],
+                "TRXUSDT": [
+                  8,
+                  -0.60621,
+                  -1.007646
+                ],
+                "ETHUSDT": [
+                  5,
+                  -0.4689,
+                  -0.759604
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  65,
+                  -14.29072,
+                  -17.869266
+                ],
+                "TIME": [
+                  42,
+                  2.77585,
+                  0.592659
+                ],
+                "TARGET": [
+                  25,
+                  10.71673,
+                  9.259714
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.471897,
+            "returnPct": -8.471897,
+            "trades": 49,
+            "ddPct": 8.479742,
+            "halt": true
+          },
+          "delay": {
+            "net": -8.006668,
+            "returnPct": -8.006668,
+            "trades": 99,
+            "ddPct": 8.006668,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_TIME",
+          "base": {
+            "trades": 115,
+            "winPct": 40.869565,
+            "gains": 9.64158,
+            "losses": -10.57668,
+            "spread": 0.822386,
+            "slippage": 3.289545,
+            "rounding": 0.321719,
+            "fees": 1.973729,
+            "funding": 0.009541,
+            "costs": 6.397838,
+            "net": -7.332938,
+            "returnPct": -7.332938,
+            "pf": 0.486557,
+            "ddPct": 8.037312,
+            "sharpe": -8.274237,
+            "expectancy": -0.063765,
+            "ci95": [
+              -0.091173,
+              -0.035788
+            ],
+            "adjustedLower": -0.117745,
+            "firstEntry": "2026-10-19T15:00:00.000Z",
+            "lastExit": "2026-11-25T19:00:00.000Z",
+            "withoutBest": -7.84401,
+            "folds": [
+              -3.271788,
+              -2.894562,
+              -1.342824,
+              0
+            ],
+            "halt": true,
+            "skips": 38,
+            "subsets": {
+              "side": {
+                "sell": [
+                  44,
+                  0.19545,
+                  -2.302728
+                ],
+                "buy": [
+                  71,
+                  -1.13055,
+                  -5.03021
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  22,
+                  -0.39638,
+                  -1.765206
+                ],
+                "RANGE_NORMAL": [
+                  34,
+                  1.9698,
+                  0.201019
+                ],
+                "DOWN_NORMAL": [
+                  59,
+                  -2.50852,
+                  -5.76875
+                ]
+              },
+              "symbol": {
+                "BNBUSDT": [
+                  10,
+                  0.9234,
+                  0.405661
+                ],
+                "BCHUSDT": [
+                  11,
+                  0.6739,
+                  0.073915
+                ],
+                "DOGEUSDT": [
+                  8,
+                  -0.00166,
+                  -0.543578
+                ],
+                "XRPUSDT": [
+                  17,
+                  -0.4276,
+                  -1.501204
+                ],
+                "DOTUSDT": [
+                  9,
+                  0.694,
+                  0.095181
+                ],
+                "AVAXUSDT": [
+                  5,
+                  -0.2177,
+                  -0.514479
+                ],
+                "ADAUSDT": [
+                  9,
+                  -0.7636,
+                  -1.383212
+                ],
+                "SOLUSDT": [
+                  21,
+                  -0.365,
+                  -1.308934
+                ],
+                "LTCUSDT": [
+                  4,
+                  -0.273,
+                  -0.523949
+                ],
+                "LINKUSDT": [
+                  8,
+                  -0.067,
+                  -0.370298
+                ],
+                "TRXUSDT": [
+                  13,
+                  -1.11084,
+                  -1.762041
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  72,
+                  8.20633,
+                  4.318026
+                ],
+                "STOP": [
+                  43,
+                  -9.14143,
+                  -11.650964
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -7.888327,
+            "returnPct": -7.888327,
+            "trades": 52,
+            "ddPct": 8.090567,
+            "halt": true
+          },
+          "delay": {
+            "net": -7.57174,
+            "returnPct": -7.57174,
+            "trades": 112,
+            "ddPct": 8.08668,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "SLOW",
+          "base": {
+            "trades": 6,
+            "winPct": 50,
+            "gains": 2.802,
+            "losses": -0.74515,
+            "spread": 0.024423,
+            "slippage": 0.09769,
+            "rounding": 0.005207,
+            "fees": 0.058613,
+            "funding": -0.00192,
+            "costs": 0.187853,
+            "net": 1.868997,
+            "returnPct": 1.868997,
+            "pf": 3.201595,
+            "ddPct": 1.25141,
+            "sharpe": 2.630427,
+            "expectancy": 0.3115,
+            "ci95": [
+              -0.223757,
+              1.148806
+            ],
+            "adjustedLower": -0.387466,
+            "firstEntry": "2026-10-22T09:00:00.000Z",
+            "lastExit": "2026-12-10T14:00:00.000Z",
+            "withoutBest": -0.008301,
+            "folds": [
+              0.133493,
+              1.627154,
+              -0.181828,
+              0.286689
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "sell": [
+                  6,
+                  2.05685,
+                  1.868997
+                ]
+              },
+              "regime": {
+                "DOWN_NORMAL": [
+                  6,
+                  2.05685,
+                  1.868997
+                ]
+              },
+              "symbol": {
+                "AVAXUSDT": [
+                  1,
+                  0.2952,
+                  0.272987
+                ],
+                "SOLUSDT": [
+                  1,
+                  -0.3559,
+                  -0.387466
+                ],
+                "DOGEUSDT": [
+                  1,
+                  1.908,
+                  1.877298
+                ],
+                "LTCUSDT": [
+                  1,
+                  -0.322,
+                  -0.365181
+                ],
+                "TRXUSDT": [
+                  2,
+                  0.53155,
+                  0.47136
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  3,
+                  2.802,
+                  2.717927
+                ],
+                "STOP": [
+                  3,
+                  -0.74515,
+                  -0.848929
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": 1.706014,
+            "returnPct": 1.706014,
+            "trades": 6,
+            "ddPct": 1.327084,
+            "halt": false
+          },
+          "delay": {
+            "net": 1.899461,
+            "returnPct": 1.899461,
+            "trades": 6,
+            "ddPct": 1.240785,
+            "halt": false
+          },
+          "reject": [
+            "UNCERTAIN",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "SLOW_VOLUME",
+          "base": {
+            "trades": 6,
+            "winPct": 50,
+            "gains": 2.802,
+            "losses": -0.74515,
+            "spread": 0.024423,
+            "slippage": 0.09769,
+            "rounding": 0.005207,
+            "fees": 0.058613,
+            "funding": -0.00192,
+            "costs": 0.187853,
+            "net": 1.868997,
+            "returnPct": 1.868997,
+            "pf": 3.201595,
+            "ddPct": 1.25141,
+            "sharpe": 2.630427,
+            "expectancy": 0.3115,
+            "ci95": [
+              -0.223757,
+              1.148806
+            ],
+            "adjustedLower": -0.387466,
+            "firstEntry": "2026-10-22T09:00:00.000Z",
+            "lastExit": "2026-12-10T14:00:00.000Z",
+            "withoutBest": -0.008301,
+            "folds": [
+              0.133493,
+              1.627154,
+              -0.181828,
+              0.286689
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "sell": [
+                  6,
+                  2.05685,
+                  1.868997
+                ]
+              },
+              "regime": {
+                "DOWN_NORMAL": [
+                  6,
+                  2.05685,
+                  1.868997
+                ]
+              },
+              "symbol": {
+                "AVAXUSDT": [
+                  1,
+                  0.2952,
+                  0.272987
+                ],
+                "SOLUSDT": [
+                  1,
+                  -0.3559,
+                  -0.387466
+                ],
+                "DOGEUSDT": [
+                  1,
+                  1.908,
+                  1.877298
+                ],
+                "LTCUSDT": [
+                  1,
+                  -0.322,
+                  -0.365181
+                ],
+                "TRXUSDT": [
+                  2,
+                  0.53155,
+                  0.47136
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  3,
+                  2.802,
+                  2.717927
+                ],
+                "STOP": [
+                  3,
+                  -0.74515,
+                  -0.848929
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": 1.706014,
+            "returnPct": 1.706014,
+            "trades": 6,
+            "ddPct": 1.327084,
+            "halt": false
+          },
+          "delay": {
+            "net": 1.899461,
+            "returnPct": 1.899461,
+            "trades": 6,
+            "ddPct": 1.240785,
+            "halt": false
+          },
+          "reject": [
+            "UNCERTAIN",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        }
+      ]
+    },
+    {
+      "market": "SPOT_MATCHED",
+      "start": "2024-12-19T00:00:00.000Z",
+      "endExclusive": "2026-12-18T08:00:00.000Z",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "benchmark": {
+        "cashPct": 0,
+        "approximate20pctBtcSpotHoldPct": -11.11582
+      },
+      "runs": [
+        {
+          "policy": "TREND",
+          "base": {
+            "trades": 90,
+            "winPct": 32.222222,
+            "gains": 9.486782,
+            "losses": -9.358829,
+            "spread": 1.121296,
+            "slippage": 2.242592,
+            "rounding": 0.001753,
+            "fees": 4.485184,
+            "funding": 0,
+            "costs": 7.850825,
+            "net": -7.722871,
+            "returnPct": -7.722871,
+            "pf": 0.4618,
+            "ddPct": 7.753961,
+            "sharpe": -2.189182,
+            "expectancy": -0.08581,
+            "ci95": [
+              -0.138952,
+              -0.029665
+            ],
+            "adjustedLower": -0.175479,
+            "firstEntry": "2024-12-26T04:00:00.000Z",
+            "lastExit": "2026-12-11T20:00:00.000Z",
+            "withoutBest": -8.238594,
+            "folds": [
+              -1.164221,
+              -0.339577,
+              -3.454876,
+              -2.965358
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  90,
+                  0.127954,
+                  -7.722871
+                ]
+              },
+              "regime": {
+                "RANGE_HIGH": [
+                  12,
+                  -0.038642,
+                  -0.785804
+                ],
+                "RANGE_NORMAL": [
+                  27,
+                  1.225219,
+                  -1.22604
+                ],
+                "UP_NORMAL": [
+                  40,
+                  -0.95528,
+                  -4.845014
+                ],
+                "UP_HIGH": [
+                  8,
+                  -0.544733,
+                  -1.042922
+                ],
+                "DOWN_NORMAL": [
+                  3,
+                  0.441391,
+                  0.176908
+                ]
+              },
+              "symbol": {
+                "ETHUSDT": [
+                  44,
+                  1.511966,
+                  -1.979685
+                ],
+                "BTCUSDT": [
+                  46,
+                  -1.384012,
+                  -5.743186
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  31,
+                  -7.90137,
+                  -10.741939
+                ],
+                "TIME": [
+                  49,
+                  2.818583,
+                  -1.25938
+                ],
+                "TARGET": [
+                  10,
+                  5.210741,
+                  4.278448
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.34262,
+            "returnPct": -8.34262,
+            "trades": 56,
+            "ddPct": 8.34262,
+            "halt": true
+          },
+          "delay": {
+            "net": -5.59067,
+            "returnPct": -5.59067,
+            "trades": 66,
+            "ddPct": 5.59067,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "BREAK",
+          "base": {
+            "trades": 89,
+            "winPct": 35.955056,
+            "gains": 10.797327,
+            "losses": -9.972393,
+            "spread": 1.182773,
+            "slippage": 2.365546,
+            "rounding": 0.001313,
+            "fees": 4.73109,
+            "funding": 0,
+            "costs": 8.280723,
+            "net": -7.455789,
+            "returnPct": -7.455789,
+            "pf": 0.505016,
+            "ddPct": 8.010611,
+            "sharpe": -1.869523,
+            "expectancy": -0.083773,
+            "ci95": [
+              -0.143203,
+              -0.024003
+            ],
+            "adjustedLower": -0.192608,
+            "firstEntry": "2025-01-02T12:00:00.000Z",
+            "lastExit": "2026-01-02T16:00:00.000Z",
+            "withoutBest": -8.022674,
+            "folds": [
+              -4.473331,
+              -2.298562,
+              -0.842934,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  89,
+                  0.824934,
+                  -7.455789
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  63,
+                  0.981116,
+                  -5.323685
+                ],
+                "RANGE_NORMAL": [
+                  10,
+                  -0.606104,
+                  -1.534696
+                ],
+                "RANGE_HIGH": [
+                  5,
+                  0.503845,
+                  0.1599
+                ],
+                "UP_HIGH": [
+                  11,
+                  -0.053923,
+                  -0.757309
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  55,
+                  -0.217266,
+                  -5.904208
+                ],
+                "ETHUSDT": [
+                  34,
+                  1.0422,
+                  -1.551581
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  40,
+                  3.314016,
+                  -0.254869
+                ],
+                "TARGET": [
+                  13,
+                  6.388826,
+                  5.109015
+                ],
+                "STOP": [
+                  36,
+                  -8.877909,
+                  -12.309935
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.364456,
+            "returnPct": -8.364456,
+            "trades": 38,
+            "ddPct": 8.364456,
+            "halt": true
+          },
+          "delay": {
+            "net": -7.204384,
+            "returnPct": -7.204384,
+            "trades": 89,
+            "ddPct": 8.011418,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM",
+          "base": {
+            "trades": 81,
+            "winPct": 29.62963,
+            "gains": 8.744491,
+            "losses": -9.756729,
+            "spread": 1.019407,
+            "slippage": 2.038815,
+            "rounding": 0.00115,
+            "fees": 4.077632,
+            "funding": 0,
+            "costs": 7.137004,
+            "net": -8.149242,
+            "returnPct": -8.149242,
+            "pf": 0.427866,
+            "ddPct": 8.245877,
+            "sharpe": -2.103159,
+            "expectancy": -0.100608,
+            "ci95": [
+              -0.156663,
+              -0.038918
+            ],
+            "adjustedLower": -0.192016,
+            "firstEntry": "2024-12-19T04:00:00.000Z",
+            "lastExit": "2025-10-16T16:00:00.000Z",
+            "withoutBest": -8.857946,
+            "folds": [
+              -4.742629,
+              -3.57622,
+              0,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  81,
+                  -1.012238,
+                  -8.149242
+                ]
+              },
+              "regime": {
+                "RANGE_NORMAL": [
+                  12,
+                  0.852309,
+                  -0.289101
+                ],
+                "DOWN_HIGH": [
+                  14,
+                  1.039904,
+                  0.199633
+                ],
+                "DOWN_NORMAL": [
+                  44,
+                  -2.883062,
+                  -7.123599
+                ],
+                "UP_NORMAL": [
+                  6,
+                  0.096412,
+                  -0.517457
+                ],
+                "RANGE_HIGH": [
+                  4,
+                  0.197398,
+                  -0.038271
+                ],
+                "UP_HIGH": [
+                  1,
+                  -0.315198,
+                  -0.380447
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  57,
+                  -1.30916,
+                  -6.818007
+                ],
+                "ETHUSDT": [
+                  24,
+                  0.296922,
+                  -1.331235
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  35,
+                  -9.184963,
+                  -12.233097
+                ],
+                "TIME": [
+                  37,
+                  3.293502,
+                  -0.024247
+                ],
+                "TARGET": [
+                  9,
+                  4.879223,
+                  4.108102
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.248333,
+            "returnPct": -8.248333,
+            "trades": 26,
+            "ddPct": 8.290737,
+            "halt": true
+          },
+          "delay": {
+            "net": -8.000717,
+            "returnPct": -8.000717,
+            "trades": 72,
+            "ddPct": 8.041952,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_TREND",
+          "base": {
+            "trades": 10,
+            "winPct": 20,
+            "gains": 0.6817,
+            "losses": -0.877703,
+            "spread": 0.143339,
+            "slippage": 0.286678,
+            "rounding": 0.000223,
+            "fees": 0.573357,
+            "funding": 0,
+            "costs": 1.003596,
+            "net": -1.1996,
+            "returnPct": -1.1996,
+            "pf": 0.208722,
+            "ddPct": 1.1996,
+            "sharpe": -1.28803,
+            "expectancy": -0.11996,
+            "ci95": [
+              -0.249483,
+              0.005211
+            ],
+            "adjustedLower": -0.373173,
+            "firstEntry": "2025-01-07T16:00:00.000Z",
+            "lastExit": "2026-09-09T16:00:00.000Z",
+            "withoutBest": -1.441422,
+            "folds": [
+              -0.613222,
+              -0.316131,
+              0,
+              -0.274733
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  10,
+                  -0.196003,
+                  -1.1996
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  9,
+                  0.131318,
+                  -0.80452
+                ],
+                "UP_HIGH": [
+                  1,
+                  -0.327321,
+                  -0.39508
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  6,
+                  0.052541,
+                  -0.620892
+                ],
+                "ETHUSDT": [
+                  4,
+                  -0.248544,
+                  -0.578707
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  3,
+                  -0.803278,
+                  -1.082907
+                ],
+                "TIME": [
+                  7,
+                  0.607275,
+                  -0.116692
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -2.037678,
+            "returnPct": -2.037678,
+            "trades": 10,
+            "ddPct": 2.037678,
+            "halt": false
+          },
+          "delay": {
+            "net": -0.319472,
+            "returnPct": -0.319472,
+            "trades": 7,
+            "ddPct": 0.454728,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_12",
+          "base": {
+            "trades": 66,
+            "winPct": 30.30303,
+            "gains": 7.762223,
+            "losses": -10.176761,
+            "spread": 0.82098,
+            "slippage": 1.641961,
+            "rounding": 0.000931,
+            "fees": 3.283928,
+            "funding": 0,
+            "costs": 5.7478,
+            "net": -8.162337,
+            "returnPct": -8.162337,
+            "pf": 0.419209,
+            "ddPct": 8.258959,
+            "sharpe": -2.112844,
+            "expectancy": -0.123672,
+            "ci95": [
+              -0.19196,
+              -0.048759
+            ],
+            "adjustedLower": -0.250426,
+            "firstEntry": "2024-12-19T04:00:00.000Z",
+            "lastExit": "2025-09-25T20:00:00.000Z",
+            "withoutBest": -8.871042,
+            "folds": [
+              -5.855602,
+              -2.45021,
+              0,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  66,
+                  -2.414538,
+                  -8.162337
+                ]
+              },
+              "regime": {
+                "RANGE_NORMAL": [
+                  9,
+                  0.115191,
+                  -0.775308
+                ],
+                "DOWN_HIGH": [
+                  13,
+                  1.133602,
+                  0.362139
+                ],
+                "DOWN_NORMAL": [
+                  35,
+                  -3.271907,
+                  -6.618414
+                ],
+                "UP_NORMAL": [
+                  5,
+                  -0.131689,
+                  -0.636166
+                ],
+                "RANGE_HIGH": [
+                  3,
+                  0.04334,
+                  -0.128774
+                ],
+                "UP_HIGH": [
+                  1,
+                  -0.303075,
+                  -0.365815
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  48,
+                  -1.608049,
+                  -6.178631
+                ],
+                "ETHUSDT": [
+                  18,
+                  -0.806489,
+                  -1.983706
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  37,
+                  -9.505087,
+                  -12.782414
+                ],
+                "TIME": [
+                  20,
+                  2.483546,
+                  0.82516
+                ],
+                "TARGET": [
+                  9,
+                  4.607004,
+                  3.794916
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.013886,
+            "returnPct": -8.013886,
+            "trades": 22,
+            "ddPct": 8.056397,
+            "halt": true
+          },
+          "delay": {
+            "net": -8.075193,
+            "returnPct": -8.075193,
+            "trades": 61,
+            "ddPct": 8.116395,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_TIME",
+          "base": {
+            "trades": 79,
+            "winPct": 29.113924,
+            "gains": 8.194469,
+            "losses": -9.221741,
+            "spread": 0.994494,
+            "slippage": 1.988987,
+            "rounding": 0.001062,
+            "fees": 3.977978,
+            "funding": 0,
+            "costs": 6.962521,
+            "net": -7.989793,
+            "returnPct": -7.989793,
+            "pf": 0.413993,
+            "ddPct": 8.086596,
+            "sharpe": -1.976046,
+            "expectancy": -0.101137,
+            "ci95": [
+              -0.156194,
+              -0.03812
+            ],
+            "adjustedLower": -0.195528,
+            "firstEntry": "2024-12-19T04:00:00.000Z",
+            "lastExit": "2025-10-09T12:00:00.000Z",
+            "withoutBest": -8.701493,
+            "folds": [
+              -5.524022,
+              -2.609944,
+              0,
+              0
+            ],
+            "halt": true,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  79,
+                  -1.027272,
+                  -7.989793
+                ]
+              },
+              "regime": {
+                "RANGE_NORMAL": [
+                  12,
+                  0.056855,
+                  -1.078065
+                ],
+                "DOWN_HIGH": [
+                  13,
+                  1.240433,
+                  0.468595
+                ],
+                "DOWN_NORMAL": [
+                  43,
+                  -2.301395,
+                  -6.445458
+                ],
+                "UP_NORMAL": [
+                  6,
+                  0.094635,
+                  -0.516146
+                ],
+                "RANGE_HIGH": [
+                  4,
+                  0.197398,
+                  -0.038271
+                ],
+                "UP_HIGH": [
+                  1,
+                  -0.315198,
+                  -0.380447
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  56,
+                  -1.083473,
+                  -6.485581
+                ],
+                "ETHUSDT": [
+                  23,
+                  0.056201,
+                  -1.504212
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  33,
+                  -8.611088,
+                  -11.502731
+                ],
+                "TIME": [
+                  46,
+                  7.583817,
+                  3.512938
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.701225,
+            "returnPct": -8.701225,
+            "trades": 26,
+            "ddPct": 8.743419,
+            "halt": true
+          },
+          "delay": {
+            "net": -8.009256,
+            "returnPct": -8.009256,
+            "trades": 72,
+            "ddPct": 8.050487,
+            "halt": true
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "DRAWDOWN",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "SLOW",
+          "base": {
+            "trades": 27,
+            "winPct": 29.62963,
+            "gains": 5.794508,
+            "losses": -5.966511,
+            "spread": 0.212683,
+            "slippage": 0.425366,
+            "rounding": 0.000156,
+            "fees": 0.850733,
+            "funding": 0,
+            "costs": 1.488939,
+            "net": -1.660942,
+            "returnPct": -1.660942,
+            "pf": 0.761567,
+            "ddPct": 3.689764,
+            "sharpe": -0.449043,
+            "expectancy": -0.061516,
+            "ci95": [
+              -0.244117,
+              0.143742
+            ],
+            "adjustedLower": -0.350881,
+            "firstEntry": "2025-01-17T16:00:00.000Z",
+            "lastExit": "2026-10-01T12:00:00.000Z",
+            "withoutBest": -3.20052,
+            "folds": [
+              -0.706093,
+              -0.462538,
+              -0.695404,
+              0.195343
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  27,
+                  -0.172003,
+                  -1.660942
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  25,
+                  0.245632,
+                  -1.18097
+                ],
+                "UP_HIGH": [
+                  2,
+                  -0.417635,
+                  -0.479972
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  19,
+                  -0.157079,
+                  -1.339158
+                ],
+                "ETHUSDT": [
+                  8,
+                  -0.014924,
+                  -0.321784
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  15,
+                  -5.392074,
+                  -6.175763
+                ],
+                "TIME": [
+                  12,
+                  5.220071,
+                  4.514822
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -4.387037,
+            "returnPct": -4.387037,
+            "trades": 27,
+            "ddPct": 5.332625,
+            "halt": false
+          },
+          "delay": {
+            "net": 0.127661,
+            "returnPct": 0.127661,
+            "trades": 22,
+            "ddPct": 3.123431,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "SLOW_VOLUME",
+          "base": {
+            "trades": 27,
+            "winPct": 29.62963,
+            "gains": 5.722948,
+            "losses": -5.996677,
+            "spread": 0.21136,
+            "slippage": 0.422721,
+            "rounding": 0.000173,
+            "fees": 0.845442,
+            "funding": 0,
+            "costs": 1.479696,
+            "net": -1.753425,
+            "returnPct": -1.753425,
+            "pf": 0.749122,
+            "ddPct": 3.69809,
+            "sharpe": -0.480676,
+            "expectancy": -0.064942,
+            "ci95": [
+              -0.245586,
+              0.137565
+            ],
+            "adjustedLower": -0.353084,
+            "firstEntry": "2025-01-20T08:00:00.000Z",
+            "lastExit": "2026-10-01T12:00:00.000Z",
+            "withoutBest": -3.293003,
+            "folds": [
+              -0.718031,
+              -0.543722,
+              -0.696055,
+              0.195527
+            ],
+            "halt": false,
+            "skips": 0,
+            "subsets": {
+              "side": {
+                "buy": [
+                  27,
+                  -0.273729,
+                  -1.753425
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  25,
+                  0.143906,
+                  -1.273453
+                ],
+                "UP_HIGH": [
+                  2,
+                  -0.417635,
+                  -0.479972
+                ]
+              },
+              "symbol": {
+                "BTCUSDT": [
+                  19,
+                  -0.184066,
+                  -1.356279
+                ],
+                "ETHUSDT": [
+                  8,
+                  -0.089663,
+                  -0.397146
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  15,
+                  -5.42224,
+                  -6.198833
+                ],
+                "TIME": [
+                  12,
+                  5.148511,
+                  4.445408
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -4.47809,
+            "returnPct": -4.47809,
+            "trades": 27,
+            "ddPct": 5.352612,
+            "halt": false
+          },
+          "delay": {
+            "net": 0.072496,
+            "returnPct": 0.072496,
+            "trades": 22,
+            "ddPct": 3.103689,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        }
+      ]
+    },
+    {
+      "market": "FUTURES_EARLY",
+      "start": "2026-09-20T12:00:00.000Z",
+      "endExclusive": "2026-10-19T12:00:00.000Z",
+      "symbols": [
+        "ETHUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "DOGEUSDT",
+        "ADAUSDT",
+        "LINKUSDT",
+        "LTCUSDT",
+        "AVAXUSDT",
+        "BNBUSDT",
+        "DOTUSDT",
+        "BCHUSDT",
+        "TRXUSDT"
+      ],
+      "benchmark": {
+        "cashPct": 0,
+        "approximate20pctBtcSpotHoldPct": null
+      },
+      "runs": [
+        {
+          "policy": "TREND",
+          "base": {
+            "trades": 59,
+            "winPct": 32.20339,
+            "gains": 3.58271,
+            "losses": -5.12193,
+            "spread": 0.415693,
+            "slippage": 1.662772,
+            "rounding": 0.104766,
+            "fees": 0.997666,
+            "funding": 0.00015,
+            "costs": 3.180745,
+            "net": -4.719965,
+            "returnPct": -4.719965,
+            "pf": 0.341106,
+            "ddPct": 5.035119,
+            "sharpe": null,
+            "expectancy": -0.079999,
+            "ci95": [
+              -0.10423,
+              -0.053442
+            ],
+            "adjustedLower": -0.126439,
+            "firstEntry": "2026-09-20T21:00:00.000Z",
+            "lastExit": "2026-10-19T12:00:00.000Z",
+            "withoutBest": -5.170475,
+            "folds": [
+              -0.719554,
+              -1.53022,
+              -1.456437,
+              -1.097571
+            ],
+            "halt": false,
+            "skips": 23,
+            "subsets": {
+              "side": {
+                "buy": [
+                  29,
+                  -1.99883,
+                  -3.533939
+                ],
+                "sell": [
+                  30,
+                  0.45961,
+                  -1.186027
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  14,
+                  -0.89174,
+                  -1.648131
+                ],
+                "RANGE_NORMAL": [
+                  24,
+                  -0.08674,
+                  -1.426303
+                ],
+                "DOWN_NORMAL": [
+                  16,
+                  -0.15354,
+                  -1.061323
+                ],
+                "DOWN_HIGH": [
+                  1,
+                  0.0236,
+                  -0.017826
+                ],
+                "UP_HIGH": [
+                  3,
+                  -0.152,
+                  -0.262241
+                ],
+                "RANGE_HIGH": [
+                  1,
+                  -0.2788,
+                  -0.304142
+                ]
+              },
+              "symbol": {
+                "DOTUSDT": [
+                  4,
+                  -0.182,
+                  -0.395099
+                ],
+                "AVAXUSDT": [
+                  8,
+                  -1.4687,
+                  -1.895918
+                ],
+                "TRXUSDT": [
+                  1,
+                  -0.0627,
+                  -0.133154
+                ],
+                "LINKUSDT": [
+                  7,
+                  0.562,
+                  0.214079
+                ],
+                "DOGEUSDT": [
+                  7,
+                  -0.08302,
+                  -0.537881
+                ],
+                "LTCUSDT": [
+                  4,
+                  -0.191,
+                  -0.373923
+                ],
+                "BCHUSDT": [
+                  8,
+                  -0.3563,
+                  -0.762049
+                ],
+                "BNBUSDT": [
+                  4,
+                  -0.23,
+                  -0.454549
+                ],
+                "XRPUSDT": [
+                  5,
+                  0.5384,
+                  0.204599
+                ],
+                "SOLUSDT": [
+                  9,
+                  0.0184,
+                  -0.374336
+                ],
+                "ADAUSDT": [
+                  2,
+                  -0.0843,
+                  -0.211734
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  38,
+                  -0.17061,
+                  -2.224189
+                ],
+                "TARGET": [
+                  5,
+                  2.08096,
+                  1.790459
+                ],
+                "STOP": [
+                  16,
+                  -3.44957,
+                  -4.286235
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.011291,
+            "returnPct": -8.011291,
+            "trades": 56,
+            "ddPct": 8.109161,
+            "halt": true
+          },
+          "delay": {
+            "net": -5.440009,
+            "returnPct": -5.440009,
+            "trades": 48,
+            "ddPct": 5.525501,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "BREAK",
+          "base": {
+            "trades": 79,
+            "winPct": 37.974684,
+            "gains": 6.74988,
+            "losses": -7.17977,
+            "spread": 0.526947,
+            "slippage": 2.107787,
+            "rounding": 0.180526,
+            "fees": 1.264672,
+            "funding": -0.007894,
+            "costs": 4.087826,
+            "net": -4.517716,
+            "returnPct": -4.517716,
+            "pf": 0.530144,
+            "ddPct": 5.092638,
+            "sharpe": null,
+            "expectancy": -0.057186,
+            "ci95": [
+              -0.114175,
+              0.001328
+            ],
+            "adjustedLower": -0.161008,
+            "firstEntry": "2026-09-20T16:00:00.000Z",
+            "lastExit": "2026-10-19T06:00:00.000Z",
+            "withoutBest": -4.985914,
+            "folds": [
+              -1.638185,
+              -2.323924,
+              0.462457,
+              -1.075409
+            ],
+            "halt": false,
+            "skips": 37,
+            "subsets": {
+              "side": {
+                "buy": [
+                  45,
+                  0.96265,
+                  -1.334496
+                ],
+                "sell": [
+                  34,
+                  -1.39254,
+                  -3.183221
+                ]
+              },
+              "regime": {
+                "UP_HIGH": [
+                  4,
+                  0.0978,
+                  -0.03247
+                ],
+                "RANGE_NORMAL": [
+                  11,
+                  0.1024,
+                  -0.503412
+                ],
+                "UP_NORMAL": [
+                  33,
+                  0.70375,
+                  -1.026362
+                ],
+                "DOWN_HIGH": [
+                  1,
+                  -0.146,
+                  -0.185854
+                ],
+                "DOWN_NORMAL": [
+                  30,
+                  -1.18784,
+                  -2.769619
+                ]
+              },
+              "symbol": {
+                "AVAXUSDT": [
+                  8,
+                  0.1277,
+                  -0.298333
+                ],
+                "SOLUSDT": [
+                  14,
+                  0.6347,
+                  0.032829
+                ],
+                "DOGEUSDT": [
+                  4,
+                  -0.30145,
+                  -0.534731
+                ],
+                "XRPUSDT": [
+                  8,
+                  -0.3437,
+                  -0.813437
+                ],
+                "BCHUSDT": [
+                  13,
+                  -0.1401,
+                  -0.777503
+                ],
+                "TRXUSDT": [
+                  1,
+                  -0.01914,
+                  -0.096758
+                ],
+                "LTCUSDT": [
+                  12,
+                  -0.331,
+                  -0.921919
+                ],
+                "DOTUSDT": [
+                  9,
+                  -0.026,
+                  -0.485764
+                ],
+                "LINKUSDT": [
+                  3,
+                  -0.583,
+                  -0.729852
+                ],
+                "ADAUSDT": [
+                  4,
+                  0.5397,
+                  0.267541
+                ],
+                "BNBUSDT": [
+                  3,
+                  0.0124,
+                  -0.159789
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  41,
+                  1.49744,
+                  -0.657193
+                ],
+                "TARGET": [
+                  11,
+                  3.7226,
+                  3.131961
+                ],
+                "STOP": [
+                  27,
+                  -5.64993,
+                  -6.992485
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -7.379782,
+            "returnPct": -7.379782,
+            "trades": 66,
+            "ddPct": 8.005558,
+            "halt": true
+          },
+          "delay": {
+            "net": 0.628186,
+            "returnPct": 0.628186,
+            "trades": 53,
+            "ddPct": 1.93887,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM",
+          "base": {
+            "trades": 87,
+            "winPct": 37.931034,
+            "gains": 8.25309,
+            "losses": -8.04841,
+            "spread": 0.58722,
+            "slippage": 2.348879,
+            "rounding": 0.202501,
+            "fees": 1.409329,
+            "funding": 0.01401,
+            "costs": 4.533919,
+            "net": -4.329239,
+            "returnPct": -4.329239,
+            "pf": 0.590929,
+            "ddPct": 4.533895,
+            "sharpe": null,
+            "expectancy": -0.049761,
+            "ci95": [
+              -0.114118,
+              0.026552
+            ],
+            "adjustedLower": -0.133378,
+            "firstEntry": "2026-09-20T15:00:00.000Z",
+            "lastExit": "2026-10-19T11:00:00.000Z",
+            "withoutBest": -4.832292,
+            "folds": [
+              -1.182247,
+              0.366995,
+              -1.82827,
+              -1.742233
+            ],
+            "halt": false,
+            "skips": 40,
+            "subsets": {
+              "side": {
+                "sell": [
+                  51,
+                  0.44297,
+                  -2.128378
+                ],
+                "buy": [
+                  36,
+                  -0.23829,
+                  -2.200861
+                ]
+              },
+              "regime": {
+                "UP_HIGH": [
+                  6,
+                  -1.61422,
+                  -1.818467
+                ],
+                "UP_NORMAL": [
+                  32,
+                  1.02609,
+                  -0.677868
+                ],
+                "RANGE_NORMAL": [
+                  22,
+                  0.683,
+                  -0.405984
+                ],
+                "DOWN_NORMAL": [
+                  25,
+                  -0.13969,
+                  -1.582721
+                ],
+                "DOWN_HIGH": [
+                  2,
+                  0.2495,
+                  0.155801
+                ]
+              },
+              "symbol": {
+                "AVAXUSDT": [
+                  11,
+                  -0.2883,
+                  -0.85918
+                ],
+                "BNBUSDT": [
+                  4,
+                  0.2266,
+                  0.01023
+                ],
+                "SOLUSDT": [
+                  18,
+                  -0.8449,
+                  -1.604904
+                ],
+                "XRPUSDT": [
+                  13,
+                  0.3974,
+                  -0.373492
+                ],
+                "DOGEUSDT": [
+                  6,
+                  -0.67872,
+                  -1.066739
+                ],
+                "DOTUSDT": [
+                  9,
+                  -0.578,
+                  -1.039597
+                ],
+                "ADAUSDT": [
+                  6,
+                  1.0908,
+                  0.748933
+                ],
+                "LTCUSDT": [
+                  7,
+                  0.407,
+                  0.078589
+                ],
+                "BCHUSDT": [
+                  5,
+                  -0.0032,
+                  -0.294638
+                ],
+                "LINKUSDT": [
+                  8,
+                  0.476,
+                  0.071558
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  34,
+                  -7.28941,
+                  -9.032115
+                ],
+                "TIME": [
+                  46,
+                  4.96949,
+                  2.562255
+                ],
+                "TARGET": [
+                  7,
+                  2.5246,
+                  2.14062
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.360785,
+            "returnPct": -8.360785,
+            "trades": 70,
+            "ddPct": 8.360785,
+            "halt": true
+          },
+          "delay": {
+            "net": -4.448494,
+            "returnPct": -4.448494,
+            "trades": 67,
+            "ddPct": 4.488977,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_TREND",
+          "base": {
+            "trades": 6,
+            "winPct": 50,
+            "gains": 0.474,
+            "losses": -0.4706,
+            "spread": 0.040532,
+            "slippage": 0.162129,
+            "rounding": 0.006139,
+            "fees": 0.097278,
+            "funding": -0.003778,
+            "costs": 0.309856,
+            "net": -0.306456,
+            "returnPct": -0.306456,
+            "pf": 0.513422,
+            "ddPct": 0.706513,
+            "sharpe": null,
+            "expectancy": -0.051076,
+            "ci95": [
+              -0.195786,
+              0.125168
+            ],
+            "adjustedLower": -0.265391,
+            "firstEntry": "2026-09-23T15:00:00.000Z",
+            "lastExit": "2026-10-11T04:00:00.000Z",
+            "withoutBest": -0.483763,
+            "folds": [
+              -0.3652,
+              0.177957,
+              -0.118787,
+              0
+            ],
+            "halt": false,
+            "skips": 3,
+            "subsets": {
+              "side": {
+                "buy": [
+                  4,
+                  0.0534,
+                  -0.148768
+                ],
+                "sell": [
+                  2,
+                  -0.05,
+                  -0.157688
+                ]
+              },
+              "regime": {
+                "UP_HIGH": [
+                  1,
+                  -0.073,
+                  -0.099037
+                ],
+                "DOWN_NORMAL": [
+                  2,
+                  -0.05,
+                  -0.157688
+                ],
+                "UP_NORMAL": [
+                  3,
+                  0.1264,
+                  -0.049731
+                ]
+              },
+              "symbol": {
+                "BCHUSDT": [
+                  2,
+                  0.077,
+                  -0.021814
+                ],
+                "XRPUSDT": [
+                  1,
+                  -0.278,
+                  -0.334996
+                ],
+                "LTCUSDT": [
+                  2,
+                  0.324,
+                  0.24614
+                ],
+                "DOGEUSDT": [
+                  1,
+                  -0.1196,
+                  -0.195786
+                ]
+              },
+              "reason": {
+                "TIME": [
+                  4,
+                  0.401,
+                  0.224326
+                ],
+                "STOP": [
+                  2,
+                  -0.3976,
+                  -0.530782
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -0.757467,
+            "returnPct": -0.757467,
+            "trades": 6,
+            "ddPct": 0.919066,
+            "halt": false
+          },
+          "delay": {
+            "net": -0.177178,
+            "returnPct": -0.177178,
+            "trades": 4,
+            "ddPct": 0.401094,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_12",
+          "base": {
+            "trades": 63,
+            "winPct": 34.920635,
+            "gains": 6.15224,
+            "losses": -8.082,
+            "spread": 0.432858,
+            "slippage": 1.731433,
+            "rounding": 0.155949,
+            "fees": 1.038859,
+            "funding": 0.018684,
+            "costs": 3.340415,
+            "net": -5.270175,
+            "returnPct": -5.270175,
+            "pf": 0.482888,
+            "ddPct": 5.394486,
+            "sharpe": null,
+            "expectancy": -0.083654,
+            "ci95": [
+              -0.14132,
+              -0.00955
+            ],
+            "adjustedLower": -0.163591,
+            "firstEntry": "2026-09-20T15:00:00.000Z",
+            "lastExit": "2026-10-18T23:00:00.000Z",
+            "withoutBest": -5.824461,
+            "folds": [
+              -1.950713,
+              0.592784,
+              -2.300706,
+              -1.693091
+            ],
+            "halt": false,
+            "skips": 35,
+            "subsets": {
+              "side": {
+                "sell": [
+                  34,
+                  -0.71006,
+                  -2.44318
+                ],
+                "buy": [
+                  29,
+                  -1.2197,
+                  -2.826995
+                ]
+              },
+              "regime": {
+                "UP_HIGH": [
+                  5,
+                  -1.54122,
+                  -1.71943
+                ],
+                "UP_NORMAL": [
+                  19,
+                  -0.2727,
+                  -1.291312
+                ],
+                "RANGE_NORMAL": [
+                  19,
+                  0.65616,
+                  -0.359904
+                ],
+                "DOWN_HIGH": [
+                  2,
+                  -0.3824,
+                  -0.464887
+                ],
+                "DOWN_NORMAL": [
+                  18,
+                  -0.3896,
+                  -1.434641
+                ]
+              },
+              "symbol": {
+                "AVAXUSDT": [
+                  10,
+                  -0.9139,
+                  -1.40307
+                ],
+                "BNBUSDT": [
+                  3,
+                  0.2158,
+                  0.053864
+                ],
+                "SOLUSDT": [
+                  11,
+                  0.12,
+                  -0.339354
+                ],
+                "XRPUSDT": [
+                  14,
+                  -0.6744,
+                  -1.464652
+                ],
+                "DOGEUSDT": [
+                  5,
+                  0.25004,
+                  -0.052721
+                ],
+                "DOTUSDT": [
+                  8,
+                  -0.723,
+                  -1.167126
+                ],
+                "LTCUSDT": [
+                  4,
+                  0.387,
+                  0.216624
+                ],
+                "ADAUSDT": [
+                  3,
+                  -0.0657,
+                  -0.264635
+                ],
+                "BCHUSDT": [
+                  4,
+                  -0.3306,
+                  -0.605759
+                ],
+                "LINKUSDT": [
+                  1,
+                  -0.195,
+                  -0.243347
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  31,
+                  -7.0656,
+                  -8.691982
+                ],
+                "TIME": [
+                  19,
+                  0.47624,
+                  -0.503153
+                ],
+                "TARGET": [
+                  13,
+                  4.6596,
+                  3.92496
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.061221,
+            "returnPct": -8.061221,
+            "trades": 49,
+            "ddPct": 8.061221,
+            "halt": true
+          },
+          "delay": {
+            "net": -0.501166,
+            "returnPct": -0.501166,
+            "trades": 51,
+            "ddPct": 1.942222,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "RECLAIM_TIME",
+          "base": {
+            "trades": 87,
+            "winPct": 36.781609,
+            "gains": 8.08679,
+            "losses": -7.48139,
+            "spread": 0.575177,
+            "slippage": 2.30071,
+            "rounding": 0.181953,
+            "fees": 1.380427,
+            "funding": 0.006175,
+            "costs": 4.432092,
+            "net": -3.826692,
+            "returnPct": -3.826692,
+            "pf": 0.616692,
+            "ddPct": 4.129799,
+            "sharpe": null,
+            "expectancy": -0.043985,
+            "ci95": [
+              -0.105597,
+              0.025273
+            ],
+            "adjustedLower": -0.124577,
+            "firstEntry": "2026-09-20T15:00:00.000Z",
+            "lastExit": "2026-10-19T08:00:00.000Z",
+            "withoutBest": -4.329744,
+            "folds": [
+              -1.207823,
+              0.437118,
+              -1.926139,
+              -1.170981
+            ],
+            "halt": false,
+            "skips": 28,
+            "subsets": {
+              "side": {
+                "sell": [
+                  49,
+                  0.07636,
+                  -2.378546
+                ],
+                "buy": [
+                  38,
+                  0.52904,
+                  -1.448145
+                ]
+              },
+              "regime": {
+                "UP_HIGH": [
+                  6,
+                  -1.61422,
+                  -1.818467
+                ],
+                "UP_NORMAL": [
+                  34,
+                  1.33654,
+                  -0.438708
+                ],
+                "RANGE_NORMAL": [
+                  15,
+                  0.2721,
+                  -0.466279
+                ],
+                "DOWN_NORMAL": [
+                  31,
+                  0.05748,
+                  -1.60629
+                ],
+                "DOWN_HIGH": [
+                  1,
+                  0.5535,
+                  0.503052
+                ]
+              },
+              "symbol": {
+                "AVAXUSDT": [
+                  8,
+                  -0.1078,
+                  -0.52812
+                ],
+                "BNBUSDT": [
+                  4,
+                  0.2126,
+                  -0.010666
+                ],
+                "SOLUSDT": [
+                  19,
+                  -0.5451,
+                  -1.361089
+                ],
+                "XRPUSDT": [
+                  14,
+                  0.4837,
+                  -0.35789
+                ],
+                "DOGEUSDT": [
+                  5,
+                  -0.74662,
+                  -1.063271
+                ],
+                "DOTUSDT": [
+                  8,
+                  -0.674,
+                  -1.101234
+                ],
+                "ADAUSDT": [
+                  5,
+                  1.1378,
+                  0.847295
+                ],
+                "LTCUSDT": [
+                  6,
+                  0.629,
+                  0.369347
+                ],
+                "BCHUSDT": [
+                  5,
+                  -0.0261,
+                  -0.31019
+                ],
+                "LINKUSDT": [
+                  6,
+                  0.277,
+                  -0.021381
+                ],
+                "TRXUSDT": [
+                  7,
+                  -0.03508,
+                  -0.289492
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  34,
+                  -6.75571,
+                  -8.444789
+                ],
+                "TIME": [
+                  53,
+                  7.36111,
+                  4.618097
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": -8.22118,
+            "returnPct": -8.22118,
+            "trades": 72,
+            "ddPct": 8.22118,
+            "halt": true
+          },
+          "delay": {
+            "net": -4.354288,
+            "returnPct": -4.354288,
+            "trades": 73,
+            "ddPct": 4.672103,
+            "halt": false
+          },
+          "reject": [
+            "NET",
+            "PF",
+            "SHARPE",
+            "UNCERTAIN",
+            "STRESS",
+            "DELAY",
+            "UNSTABLE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "SLOW",
+          "base": {
+            "trades": 2,
+            "winPct": 50,
+            "gains": 0.699,
+            "losses": -0.126,
+            "spread": 0.009228,
+            "slippage": 0.03691,
+            "rounding": 0.001312,
+            "fees": 0.022146,
+            "funding": -0.020129,
+            "costs": 0.089724,
+            "net": 0.483276,
+            "returnPct": 0.483276,
+            "pf": 3.807655,
+            "ddPct": 0.80905,
+            "sharpe": null,
+            "expectancy": 0.241638,
+            "ci95": null,
+            "adjustedLower": null,
+            "firstEntry": "2026-09-20T14:00:00.000Z",
+            "lastExit": "2026-10-01T11:00:00.000Z",
+            "withoutBest": -0.172128,
+            "folds": [
+              0.918099,
+              -0.430867,
+              0,
+              0
+            ],
+            "halt": false,
+            "skips": 6,
+            "subsets": {
+              "side": {
+                "buy": [
+                  2,
+                  0.573,
+                  0.483276
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  2,
+                  0.573,
+                  0.483276
+                ]
+              },
+              "symbol": {
+                "TRXUSDT": [
+                  1,
+                  -0.126,
+                  -0.172128
+                ],
+                "LTCUSDT": [
+                  1,
+                  0.699,
+                  0.655404
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  1,
+                  -0.126,
+                  -0.172128
+                ],
+                "TIME": [
+                  1,
+                  0.699,
+                  0.655404
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": 0.411884,
+            "returnPct": 0.411884,
+            "trades": 2,
+            "ddPct": 0.809525,
+            "halt": false
+          },
+          "delay": {
+            "net": 0.550794,
+            "returnPct": 0.550794,
+            "trades": 2,
+            "ddPct": 0.808327,
+            "halt": false
+          },
+          "reject": [
+            "SHARPE",
+            "UNCERTAIN",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        },
+        {
+          "policy": "SLOW_VOLUME",
+          "base": {
+            "trades": 2,
+            "winPct": 50,
+            "gains": 0.699,
+            "losses": -0.126,
+            "spread": 0.009228,
+            "slippage": 0.03691,
+            "rounding": 0.001312,
+            "fees": 0.022146,
+            "funding": -0.020129,
+            "costs": 0.089724,
+            "net": 0.483276,
+            "returnPct": 0.483276,
+            "pf": 3.807655,
+            "ddPct": 0.80905,
+            "sharpe": null,
+            "expectancy": 0.241638,
+            "ci95": null,
+            "adjustedLower": null,
+            "firstEntry": "2026-09-20T14:00:00.000Z",
+            "lastExit": "2026-10-01T11:00:00.000Z",
+            "withoutBest": -0.172128,
+            "folds": [
+              0.918099,
+              -0.430867,
+              0,
+              0
+            ],
+            "halt": false,
+            "skips": 6,
+            "subsets": {
+              "side": {
+                "buy": [
+                  2,
+                  0.573,
+                  0.483276
+                ]
+              },
+              "regime": {
+                "UP_NORMAL": [
+                  2,
+                  0.573,
+                  0.483276
+                ]
+              },
+              "symbol": {
+                "TRXUSDT": [
+                  1,
+                  -0.126,
+                  -0.172128
+                ],
+                "LTCUSDT": [
+                  1,
+                  0.699,
+                  0.655404
+                ]
+              },
+              "reason": {
+                "STOP": [
+                  1,
+                  -0.126,
+                  -0.172128
+                ],
+                "TIME": [
+                  1,
+                  0.699,
+                  0.655404
+                ]
+              }
+            }
+          },
+          "stress": {
+            "net": 0.411884,
+            "returnPct": 0.411884,
+            "trades": 2,
+            "ddPct": 0.809525,
+            "halt": false
+          },
+          "delay": {
+            "net": 0.550794,
+            "returnPct": 0.550794,
+            "trades": 2,
+            "ddPct": 0.808327,
+            "halt": false
+          },
+          "reject": [
+            "SHARPE",
+            "UNCERTAIN",
+            "UNSTABLE",
+            "SPARSE",
+            "RETROSPECTIVE_ONLY",
+            "NO_FORWARD_ACCEPTANCE"
+          ]
+        }
+      ]
+    }
+  ]
+}

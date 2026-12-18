@@ -42,6 +42,8 @@ def verify():
         def compare(name, result):
             check(json.loads((reports/f"{name}-{stamp}.json").read_text()), result, name)
             print(name, "verified", flush=True)
+        run("channel-study.mjs", ".", "channel.json")
+        compare("channel-study", json.loads((folder/"channel.json").read_text()))
         for name, extra in [("hourly-validation", []), ("increment", ["extension"])]:
             run("hourly-validation.mjs", "hourly", "result.json", "100", *extra)
             compare(name, json.loads((folder/"result.json").read_text()))

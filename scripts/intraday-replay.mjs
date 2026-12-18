@@ -59,23 +59,26 @@ export function exitTrade(a,j,plan,c,endAt=Infinity){
    (long?entry.lte(plan.stopLoss):entry.gte(plan.stopLoss))))return null;
  if(long?entry.gt(plan.price):entry.lt(plan.price))return null;
  const deadline=c.holdHours?plan.signalAt+c.holdHours*HOUR:closeDeadline(plan.style,plan.signalAt);
- let funding=D(0),exit,reason,k,at;
+ let funding=D(0),exit,reason,k,at,reference;
  for(k=j;k<a.market.length;k++){
-  const [t,open,high,low,close]=a.mark[k],end=t+HOUR;
+  const [t,open,high,low,close]=a.mark[k],end=t+(a.span??HOUR);
   const stopped=long?D(low).lte(plan.stopLoss):D(high).gte(plan.stopLoss);
   const target=long?D(high).gte(plan.takeProfit):D(low).lte(plan.takeProfit);
   const due=end>=deadline||end>=endAt||k===a.market.length-1;
   const charge=D(a.funding.get(end)??0).times(q).times(close).times(-sign);
   // Stop wins all ambiguous bars. Do not award a funding credit on uncertain intrabar exits.
   funding=funding.plus(stopped||target?Decimal.min(0,charge):charge);
+  if(c.trace&&!stopped&&!target&&!due)c.trace(end,entry,D(close),funding);
   if(!stopped&&!target&&!due)continue;
   const anchor=stopped?(long?Decimal.min(open,plan.stopLoss):Decimal.max(open,plan.stopLoss)):target?D(plan.takeProfit):D(a.market[k][4]);
   const worst=stopped&&c.worstStop?(long?Decimal.min(anchor,a.market[k][3],low):Decimal.max(anchor,a.market[k][2],high)):anchor;
+  reference=worst;
   exit=adverse(worst.times(D(1).minus(friction.times(sign))),-sign);at=end;
   reason=stopped?"STOP":target?"TARGET":end>=deadline?"TIME":"END";break;
  }
  const gross=exit.minus(entry).times(sign).times(q),fees=entry.plus(exit).times(q).times(fee);
  return {symbol:a.symbol,side:plan.side,qty:plan.qty,entryAt:plan.signalAt,at,reason,entry:entry.toFixed(),exit:exit.toFixed(),
+  ...(c.trace?{reference:reference.toFixed()}:{}),
   gross:gross.toFixed(),fee:fees.toFixed(),funding:funding.toFixed(),net:gross.minus(fees).plus(funding).toFixed()};
 }
 // Breadth compares two already closed UTC hourly candles per instrument.
