@@ -2,13 +2,15 @@
 
 Single-owner Bitget dashboard with public Spot paper simulation and authenticated USDT perpetual **Demo** orders. The exchange client always sends `paptrading: 1`. Live funds, withdrawals and transfers are outside this app.
 
-## Intraday rules in Bitget Demo
+## Current release decision · NO TRADE
 
-1. Use a dedicated Bitget Demo account with a Demo API key and no existing orders, positions or USDT debt. Use the three server secrets documented below. Keep one-way mode and isolated 1× on each eligible contract.
-2. In **Demo & research** select **Futures (exchange demo)** and **Intraday rules (demo)**. Pick Auto or a fixed symbol, set the virtual budget and choose one to three entry attempts per UTC day. Start explicitly. Saving settings never places orders. A model or an AI binding is unnecessary for this experimental rules strategy. Existing model strategies retain their validation requirements.
-3. The minute cron monitors pending and open positions. A flat bot evaluates one hourly signal in the first five minutes of each UTC hour, across the full day. Auto checks up to three liquid eligible contracts by turnover. A fixed symbol never falls back. The signal uses 72 closed hourly bars, a 12-hour breakout, 12/48 EMA direction and a volume check. No daily trade quota is guaranteed.
-4. Each entry uses a capped FOK limit, exchange TP/SL and a four-hour holding deadline after fill confirmation. The bot checks the current instrument, price, account, quantity and opening capacity again before submitting. Modeled stressed risk per trade is capped at 0.5% of the smaller of the budget and available USDT. Gaps, delays and fees can exceed modeled losses. Only one position is tracked. At the daily attempt cap, flat runs wait until the next UTC day. A two-loss streak, 2% loss guard or unresolved account problem stops further entries. Review the cause before restarting. **Stop new entries** keeps pending and open positions under reconciliation.
-5. Net return is closed-position net P&L divided by the active session budget. Win rate is profitable closes divided by all reconciled closes. Closed drawdown is the largest fall from the cumulative realized P&L peak as a fraction of budget. A pending fill, balance change or raw target never counts as realized profit.
+The [project checkpoint](docs/PROJECT_STATUS.md) and [validation report](docs/research/review-2026-12-18.md) supersede older instructions for starting bots, rule tests, execution tests or manual BUY suggestions below. No strategy has an approved release. Screening, read-only connection checks, recording external manual fills, and management of existing positions continue. The Worker rejects new runs and disarms legacy bots on the next scheduled tick. Existing pending orders may still fill. Confirm reconciliation in the original Bitget Demo account before changing credentials.
+
+There is no live order mode. Changing a UI setting, supplying model weights or enabling AI cannot authorize new entries in this release.
+
+## Historical hourly demo rules
+
+The original policy scans up to three liquid, eligible contracts using 72 closed hours, a 12-hour breakout, EMA direction and volume. It uses isolated 1× exposure, a four-hour exit, a daily attempt cap and a two-loss stop. The historical simulation and mocked exchange tests remain available offline.
 
 **Research verdict** — unsuitable for live trading. With 100 virtual USDT the continuous historical demo approximation stopped after four trades and two consecutive losses. The net result was +0.2539 USDT. In twelve separately initialized five-day windows ten lost money, and eleven lost under higher costs. See [the diagnostic with full continuous ledgers, all windows and source hashes](docs/research/intraday-2026-12-18.json). Results use previously examined historical data and synthetic order books. They provide no evidence of a 99% return or win rate.
 
