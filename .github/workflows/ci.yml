@@ -25,3 +25,5 @@ jobs:
       - run: python3 scripts/test-signal-replay.py
 
       - run: python3 scripts/test-pi-strategy-select.py
+
+      - run: python3 tests/test-futures-wallet-research.py

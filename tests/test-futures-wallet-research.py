@@ -23,6 +23,37 @@ class Tests(unittest.TestCase):
         b,why=m.size_order(x,D(1),sig,D(50),c)
         self.assertEqual(why,"OK");self.assertGreaterEqual(b["margin"],D(5));self.assertLessEqual(b["risk"],D(".50"));self.assertLessEqual(b["margin"]+b["fee"],D(40))
         self.assertIsNone(m.size_order(x,D(10),{"side":1,"stop":D("9.99")},D(10),c)[0])
+    def test_wallet_budget_accepts_all_cent_amounts_and_rejects_invalid_values(self):
+        for cents in range(1000,5001):
+            amount=D(cents)/100
+            self.assertEqual(m.wallet_budget(str(amount)),amount)
+        for value in ("9.99","50.01","10.001","NaN","Infinity","1e1","-10","",None,True,23.75):
+            with self.subTest(value=value),self.assertRaises(ValueError):
+                m.wallet_budget(value)
+        self.assertEqual(m.wallet_budget("23.75"),D("23.75"))
+        self.assertEqual(m.wallet_budget("50.00"),D(50))
+    def test_fractional_wallet_simulation_and_report(self):
+        start=m.source.EVAL_START;end=start+2*H
+        result=m.simulate({},start,end,"23.75","BREAKOUT_BOTH",m.COSTS["BASE"])
+        self.assertEqual(result["initial"],23.75)
+        self.assertEqual(D(result["ending"]),D("23.75"))
+        self.assertEqual(result["trades"],0)
+        report=m.run({},["17.35","49.99"],summary_only=True)
+        self.assertEqual(report["wallets"],[17.35,49.99])
+        self.assertEqual(len(report["results"]),90)
+        self.assertTrue(all("ledger" not in row for row in report["results"]))
+        self.assertTrue(all(not row["diagnosticPass"] for row in report["candidates"]))
+        with self.assertRaises(ValueError):m.run({},["20","20.00"])
+    def test_fractional_wallet_order_caps_and_minimums(self):
+        x=market();c=m.COSTS["BASE"];sig={"side":1,"stop":D(".985")}
+        for balance in (D("10.01"),D("23.75"),D("49.99")):
+            a,why=m.size_order(x,D(1),sig,balance,c)
+            if a is None:self.assertIn(why,("WALLET_MINIMUM","RISK_MINIMUM"))
+            else:
+                self.assertEqual(why,"OK")
+                self.assertGreaterEqual(a["margin"],x.min_quote)
+                self.assertLessEqual(a["risk"],balance*m.RISK)
+                self.assertLessEqual(a["margin"]+a["fee"],balance*m.MAX_MARGIN)
     def test_round_prices_adversely(self):
         x=market();c=m.COSTS["BASE"]
         self.assertGreater(x.price(D("1"),1,c),D(1));self.assertLess(x.price(D("1"),-1,c),D(1))

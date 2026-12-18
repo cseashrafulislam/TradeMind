@@ -1,5 +1,5 @@
 """Read-only Futures wallet replay. Fixed 1x simulated positions; no exchange orders."""
-import argparse, collections, importlib.util, json, math, pathlib, statistics
+import argparse, collections, importlib.util, json, math, pathlib, re, statistics
 from decimal import Decimal as D, ROUND_DOWN, ROUND_UP, ROUND_FLOOR, ROUND_CEILING
 spec=importlib.util.spec_from_file_location("market_source",pathlib.Path(__file__).with_name("futures-wallet-data.py"))
 source=importlib.util.module_from_spec(spec);spec.loader.exec_module(source)
@@ -7,6 +7,20 @@ H4=source.H4;DAY=source.DAY;ZERO=D(0);ONE=D(1)
 STRATEGIES=("BREAKOUT_BOTH","BREAKOUT_LONG","BREAKOUT_SHORT","ROTATION_BOTH","RANGE_BOTH")
 COSTS={"BASE":{"feeMult":1,"spreadBps":10,"slippageBps":10,"worstStop":False},"STRESS":{"feeMult":2,"spreadBps":25,"slippageBps":25,"worstStop":False},"WORST_STOP":{"feeMult":2,"spreadBps":25,"slippageBps":25,"worstStop":True}}
 RISK=D(".01"); DAILY_LOSS=D(".02"); MAX_MARGIN=D(".80")
+MIN_BUDGET=D("10");MAX_BUDGET=D("50")
+def wallet_budget(value):
+    """Initial USDT wallet; accept any cent amount in the supported research range."""
+    if isinstance(value,bool) or not isinstance(value,(str,int,D)):
+        raise ValueError("budget must be an exact USDT amount from 10 to 50, at most two decimal places")
+    raw=format(value,"f") if isinstance(value,D) else str(value)
+    if not re.fullmatch(r"[0-9]{1,2}(?:\.[0-9]{1,2})?",raw):
+        raise ValueError("budget must be an exact USDT amount from 10 to 50, at most two decimal places")
+    amount=D(raw)
+    if not MIN_BUDGET<=amount<=MAX_BUDGET:
+        raise ValueError("budget must be between 10 and 50 USDT")
+    return D(format(amount.normalize(),"f"))
+def budget_key(value):return format(value,"f")
+def budget_json(value):return int(value) if value==value.to_integral_value() else float(value)
 Q=lambda x:D(str(x))
 def n(x):return float(x)
 def bar(row):return {"ts":row[0],**dict(zip(("open","high","low","close","volume"),map(D,row[1:])))}
@@ -89,7 +103,8 @@ def size_order(m,mid,s,balance,c):
 
 def simulate(markets,start,end,budget,strategy,c):
     first=(start-source.START)//H4;last=(end-source.START)//H4
-    if start<source.EVAL_START or end>source.END or first>=last or start%H4 or end%H4 or budget not in (10,50):raise ValueError("invalid fixed window")
+    if start<source.EVAL_START or end>source.END or first>=last or start%H4 or end%H4:raise ValueError("invalid fixed window")
+    budget=wallet_budget(budget)
     cash=D(budget);peak=cash;drawdown=ZERO;low_dd=ZERO;pos=None;trades=[];fees=ZERO;funding=ZERO
     rejects=collections.Counter();opportunities=0;daily_block=0;day=None;day_open=cash;loss_streak=0
     def equity(mid):
@@ -165,34 +180,44 @@ def simulate(markets,start,end,budget,strategy,c):
         tt=[t for t in trades if t["symbol"]==s]
         by_symbol[s]={"trades":len(tt),"net":str(sum((D(t["net"]) for t in tt),ZERO))}
     by_side={side:{"trades":sum(t["side"]==side for t in trades),"net":str(sum((D(t["net"]) for t in trades if t["side"]==side),ZERO))} for side in ("LONG","SHORT")}
-    return {"initial":budget,"ending":str(cash),"net":str(total),"netReturn":n(total/D(budget)),"trades":len(trades),"wins":sum(D(t["net"])>0 for t in trades),"profitFactor":n(gains/losses) if losses else None,"markedDrawdown":n(drawdown),"lowEnvelopeDrawdown":n(low_dd),"fees":str(fees),"fundingNetCharge":str(funding),"opportunities":opportunities,"dailyBlockedBars":daily_block,"rejections":dict(rejects),"bySymbol":by_symbol,"bySide":by_side,"ledger":trades}
+    return {"initial":budget_json(budget),"ending":str(cash),"net":str(total),"netReturn":n(total/D(budget)),"trades":len(trades),"wins":sum(D(t["net"])>0 for t in trades),"profitFactor":n(gains/losses) if losses else None,"markedDrawdown":n(drawdown),"lowEnvelopeDrawdown":n(low_dd),"fees":str(fees),"fundingNetCharge":str(funding),"opportunities":opportunities,"dailyBlockedBars":daily_block,"rejections":dict(rejects),"bySymbol":by_symbol,"bySide":by_side,"ledger":trades}
 
-def affordability(markets):
+def affordability(markets,budgets=(10,50)):
+    budgets=tuple(map(wallet_budget,budgets))
     out={}
     for s,m in markets.items():
         price=m.bars[-1]["close"];required=max(m.min_qty,step_round(m.min_quote/price,m.qty_step,ROUND_UP));notional=required*price
-        out[s]={"minQuantity":str(required),"lastObservedPrice":str(price),"minNotionalAtClose":str(notional),"minTradeUSDT":str(m.min_quote),"within80PctWallet":{"10":notional*(ONE+m.fee)<=D(8),"50":notional*(ONE+m.fee)<=D(40)}}
+        out[s]={"minQuantity":str(required),"lastObservedPrice":str(price),"minNotionalAtClose":str(notional),"minTradeUSDT":str(m.min_quote),"within80PctWallet":{budget_key(b):notional*(ONE+m.fee)<=b*MAX_MARGIN for b in budgets}}
     return out
-def run(markets):
+def run(markets,budgets=(10,50),summary_only=False):
+    budgets=tuple(map(wallet_budget,budgets))
+    if not budgets or len(set(budgets))!=len(budgets):raise ValueError("provide distinct wallet amounts")
     windows=[("FULL_60D",source.EVAL_START,source.END),("FIRST_30D",source.EVAL_START,source.EVAL_START+30*DAY),("LAST_30D",source.EVAL_START+30*DAY,source.END)]
     results=[]
-    for budget in (10,50):
+    for budget in budgets:
         for strategy in STRATEGIES:
             for label,c in COSTS.items():
                 for window,start,end in windows:
                     v=simulate(markets,start,end,budget,strategy,c)
-                    if window!="FULL_60D":v.pop("ledger")
-                    results.append({"budget":budget,"strategy":strategy,"scenario":label,"window":window,"start":start,"end":end,**v})
+                    if summary_only or window!="FULL_60D":v.pop("ledger")
+                    results.append({"budget":budget_json(budget),"strategy":strategy,"scenario":label,"window":window,"start":start,"end":end,**v})
     candidates=[]
-    for budget in (10,50):
+    for budget in budgets:
         for strategy in STRATEGIES:
-            cases=[x for x in results if x["budget"]==budget and x["strategy"]==strategy]
+            cases=[x for x in results if x["budget"]==budget_json(budget) and x["strategy"]==strategy]
             passed=all(x["trades"]>=(30 if x["window"]=="FULL_60D" else 10) and x["netReturn"]>0 and x["profitFactor"] is not None and x["profitFactor"]>=1.2 and x["lowEnvelopeDrawdown"]<=.1 for x in cases)
-            candidates.append({"budget":budget,"strategy":strategy,"diagnosticPass":passed,"decision":"RESEARCH_ONLY_NO_ORDERS"})
-    return {"schema":"FUTURES_SMALL_WALLET_V1","sourceHashes":{s:m.hash for s,m in markets.items()},"start":source.START,"evaluationStart":source.EVAL_START,"end":source.END,"wallets":[10,50],"universe":source.UNIVERSE,"leverage":1,"riskPerTrade":str(RISK),"maxMargin":str(MAX_MARGIN),"dailyLossGuard":str(DAILY_LOSS),"costs":COSTS,"affordability":affordability(markets),"candidates":candidates,"results":results,"limitations":"Historical simulation only, fixed non-PI/BTC currently listed universe and previously observed market era; no independent future validation. Current contract rules applied retrospectively; actual size rules/ticks/fees/account eligibility may differ. Actual public historical funding rates, modeled settlement mark prices and synthetic spread/slippage. Fixed 1x notional cap and conservative margin-distress check are not exact venue liquidation. Intrabar path and order book unavailable; stops simulated, adverse worst scenario uses candle extreme. Full and half windows overlap. No borrowed leverage above 1x, account access, actual order or automatic model promotion."}
+            candidates.append({"budget":budget_json(budget),"strategy":strategy,"diagnosticPass":passed,"decision":"RESEARCH_ONLY_NO_ORDERS"})
+    return {"schema":"FUTURES_SMALL_WALLET_V1","sourceHashes":{s:m.hash for s,m in markets.items()},"start":source.START,"evaluationStart":source.EVAL_START,"end":source.END,"wallets":[budget_json(b) for b in budgets],"universe":source.UNIVERSE,"leverage":1,"riskPerTrade":str(RISK),"maxMargin":str(MAX_MARGIN),"dailyLossGuard":str(DAILY_LOSS),"costs":COSTS,"affordability":affordability(markets,budgets),"candidates":candidates,"results":results,"limitations":"Historical simulation only, fixed non-PI/BTC currently listed universe and previously observed market era; no independent future validation. Current contract rules applied retrospectively; actual size rules/ticks/fees/account eligibility may differ. Actual public historical funding rates, modeled settlement mark prices and synthetic spread/slippage. Fixed 1x notional cap and conservative margin-distress check are not exact venue liquidation. Intrabar path and order book unavailable; stops simulated, adverse worst scenario uses candle extreme. Full and half windows overlap. No borrowed leverage above 1x, account access, actual order or automatic model promotion."}
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("directory",type=pathlib.Path);p.add_argument("report",type=pathlib.Path);a=p.parse_args()
-    r=run(load(a.directory));a.report.write_text(json.dumps(r,indent=2,allow_nan=False)+"\n")
+    p=argparse.ArgumentParser();p.add_argument("directory",type=pathlib.Path);p.add_argument("report",type=pathlib.Path)
+    p.add_argument("--budget",action="append",metavar="USDT",help="exact wallet amount 10–50 USDT, cent precision; repeat for comparison; omitted = legacy 10/50 benchmark")
+    p.add_argument("--summary-only",action="store_true",help="omit trade ledgers from the report")
+    a=p.parse_args()
+    try:
+        budgets=tuple(map(wallet_budget,a.budget or (10,50)))
+        if len(set(budgets))!=len(budgets):raise ValueError("provide distinct wallet amounts")
+    except ValueError as e:p.error(str(e))
+    r=run(load(a.directory),budgets,a.summary_only);a.report.write_text(json.dumps(r,indent=2,allow_nan=False)+"\n")
     for x in r["results"]:
         if x["window"]=="FULL_60D":print(x["budget"],x["strategy"],x["scenario"],"end",round(float(x["ending"]),4),"pnl",round(float(x["net"]),4),"trades",x["trades"],"wins",x["wins"],"rejections",x["rejections"])
     print(json.dumps(r["candidates"],indent=2))
