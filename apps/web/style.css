@@ -33,3 +33,7 @@ th{letter-spacing:.045em;background:#19283b}tbody tr:hover{background:#15263a}bu
 .bot-controls label{min-width:0}.bot-controls select{max-width:100%}
 @media(max-width:760px){.bot-controls select{width:100%}}
 @media(max-width:760px){.bot-controls.historyfilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.bot-controls.historyfilters label{grid-column:1/-1}.bot-controls.historyfilters button{min-height:42px;padding:9px 6px}}
+.session-curves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin:12px 0}
+.session-curves figure{margin:0;padding:12px;border:1px solid #314560;border-radius:8px}
+.session-curves figcaption{font-size:13px;color:#cad7ea;font-variant-numeric:tabular-nums}
+.session-curves svg{display:block;width:100%;overflow:visible}

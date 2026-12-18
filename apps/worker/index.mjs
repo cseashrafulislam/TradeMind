@@ -11,6 +11,7 @@ import {portfolioValue,tradeHistory} from "./reports.mjs";
 import {explorer,coinDetails,changeWatchlist,analytics} from "./intelligence.mjs";
 import {collectArchive,archiveStatus,archiveData,alerts,alertChange,evaluateAlerts,analyzeCoin} from "./research.mjs";
 import * as assistant from "./assistant.mjs";
+import {admission} from "./admission.mjs";
 import * as demo from "./demo.mjs";
 import {piReadiness} from "./pi-readiness.mjs";
 import {discoverOpportunities,opportunityView} from "./opportunity.mjs";
@@ -47,9 +48,9 @@ export class Coordinator extends DurableObject{
   if(path==="/demo-control")return this.serial(async()=>{
    const b=await assistant.bounded(req);if(!b)return json({error:"Invalid JSON"},400);
    if(b.action==="pi-readiness"){if(!await this.cooldown("piReadinessAt",30))return json({error:"PI readiness limited to once per 30 seconds"},429);const result=await piReadiness(b.budget);return json(result,result.statusCode||200);}
-   const result=await demo.demoControl(this.env,this.ctx.storage,b);return json(result,result.statusCode||200);
+   const result=await demo.guardedControl(this.env,this.ctx.storage,b);return json(result,result.statusCode||200);
   });
-  if(path==="/demo-tick")return this.serial(async()=>{await demo.demoTick(this.env,this.ctx.storage);return json({ok:true});});
+  if(path==="/demo-tick")return this.serial(async()=>{await demo.guardedTick(this.env,this.ctx.storage);return json({ok:true});});
   if(path==="/tick")return this.serial(async()=>{
    if(assistant.manualDiscoveryEnabled(this.env)||await this.env.DB.prepare("SELECT id FROM manual_positions WHERE sold_at IS NULL LIMIT 1").first()){if(await this.cooldown("assistantTickAt",50))await assistant.tick(this.env,this);}
    else if(!this.manualBuyExpired){await this.env.DB.prepare("UPDATE assistant_outbox SET status='expired' WHERE kind='BUY' AND status='pending'").run();this.manualBuyExpired=true;}
@@ -175,6 +176,7 @@ export class Coordinator extends DurableObject{
  }
  async scan(state,now){
   const env=this.env,control=await controls(env.DB);
+  if(!admission.entries){await saveScan(env.DB,now,"WAIT",{reason:admission.reason,candidates:[]});return;}
   if(control.paused){await saveScan(env.DB,now,"PAUSED",{reason:"Owner paused new paper entries",candidates:[]});return;}
   if(!isEntryWindow(now)||state.consecutiveLosses||state.session_start_micro<=0||state.session_pnl<=-state.session_start_micro*control.daily_loss_bps/10000||state.available_micro<2000000){
    await saveScan(env.DB,now,"WAIT",{reason:"Entry closed or risk limit reached",candidates:[]});return;

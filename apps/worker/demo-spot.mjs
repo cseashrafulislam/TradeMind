@@ -57,7 +57,7 @@ export async function spotMarket(kind,symbol,style){
  if(kind==="candles")return getMarket("/api/v2/spot/market/candles",{...p,granularity:style==="DAY"?"5min":"1min",limit:360});
  throw Error("SPOT_PUBLIC_ENDPOINT_NOT_ALLOWED");
 }
-export const spotBars=(raw,now,style)=>closedCandles(raw,now).filter(b=>b.ts+(style==="DAY"?300000:60000)<=now);
+export const spotBars=(raw,now,style)=>closedCandles(raw,now,style==="DAY"?300000:60000);
 
 export const spotCoverage=(symbol,budget,now=Date.now())=>modelCoverage(symbol,budget,spotArtifact,now,spotSchema);
 

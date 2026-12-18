@@ -5,6 +5,7 @@ import {spotPool,spotPlan,spotMarket,spotBars,spotReview,spotStatus,spotScanCove
 import {ensembleStatus,ensembleReview,scanCoverage} from "./demo-ensemble.mjs";
 import {costRank,addProfit,dailyProfit,profitLocked} from "./demo-profit.mjs";
 import {reviewDemoSetup} from "./demo-ai.mjs";
+import {portfolioBlock} from "./demo-risk.mjs";
 import {isEntryWindow} from "../../packages/strategy/src/index.ts";
 const D=x=>new Decimal(x),cat="USDT-FUTURES",minute=60000;
 export const paperModes=["SPOT","AUTO"];
@@ -12,7 +13,7 @@ export const paperActive=p=>!!(p?.enabled||p?.position);
 export const paperModels=(mode,now=Date.now())=>mode==="SPOT"?spotStatus(now):{state:spotStatus(now).state==="CANDIDATE"&&ensembleStatus(undefined,now).state==="CANDIDATE"?"CANDIDATE":"WAIT_MARKET_VALIDATION",spot:spotStatus(now),futures:ensembleStatus(undefined,now)};
 export function paperStart(previous,settings,now){
  const day=new Date(now).toISOString().slice(0,10),daily=previous?.daily?.day===day?{...previous.daily,budget:Decimal.min(D(previous.daily.budget),D(settings.budget)).toFixed()}:{...dailyProfit(null,now),budget:settings.budget,attempts:0};
- if(daily.attempts>=3||profitLocked(daily,daily.budget))throw Error("DEMO_PAPER_DAILY_RISK_LOCKED");
+ if(portfolioBlock(previous?.trades,null,settings.budget,now)||daily.attempts>=3||profitLocked(daily,daily.budget))throw Error("DEMO_PAPER_DAILY_RISK_LOCKED");
  return {enabled:true,settings,status:"WAIT",reason:"Public market paper simulation; no exchange orders",cash:settings.budget,equity:settings.budget,position:null,daily,summary:null,trades:previous?.trades||[],seen:{},cooldownUntil:0,lastAIAt:previous?.lastAIAt||0,updatedAt:now};
 }
 export function paperStop(p,now){return {...p,enabled:false,status:p.position?"MONITOR_ONLY":"OFF",reason:p.position?"New entries stopped; paper position remains monitored":"Paper bot stopped",updatedAt:now};}
@@ -49,7 +50,7 @@ export async function paperTick(env,p,persist,clock=Date.now,market=publicMarket
    const q=await market(p.position.market,"tickers",p.position.symbol);
    await persist(paperMark(p,q.find(x=>x.symbol===p.position.symbol),clock()));return;
   }
-  if(p.daily.attempts>=3||profitLocked(p.daily,p.daily.budget)||D(p.cash).lte(0)){await update({enabled:false,status:"STOPPED",reason:"Paper daily risk limit"});return;}
+  if(portfolioBlock(p.trades,p.summary,p.settings.budget,now)||p.daily.attempts>=3||profitLocked(p.daily,p.daily.budget)||D(p.cash).lte(0)){await update({enabled:false,status:"STOPPED",reason:"Paper portfolio or daily risk limit"});return;}
   if(p.cooldownUntil>now){await update({status:"WAIT",reason:"Paper post-trade cooldown"});return;}
   const technical=p.settings.marketType==="SPOT"&&p.settings.technicalTest===true;
   const fixed=p.settings.fixedSymbol,markets=p.settings.marketType==="SPOT"?["SPOT"]:["SPOT","FUTURES"],candidates=[],seen={...p.seen},scan={};

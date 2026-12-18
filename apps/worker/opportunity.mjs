@@ -1,4 +1,5 @@
 // Read-only market discovery. Snapshots are never order authorization.
+import {admission} from "./admission.mjs";
 import Decimal from "decimal.js";
 import {getMarket,quote} from "./market.mjs";
 import {spotInputs,spotCoverage} from "./demo-spot.mjs";
@@ -54,7 +55,7 @@ export function opportunityView(snapshot,budget,now){
  const items=snapshot.items.map(x=>{
   const coverage=x.market==="SPOT"?spotCoverage(x.symbol,budget,now):modelCoverage(x.symbol,budget,undefined,now);
   const affordable=D(x.minimumBudget).lte(budget);
-  return {...x,affordable,validatedStyles:coverage.validatedStyles,modelState:coverage.state,status:!affordable?"BELOW_MINIMUM":!coverage.validatedStyles.length?"MODEL_WAIT":"COVERAGE_ONLY"};
+  return {...x,decision:admission.decision,rejectionReason:!affordable?"BELOW_MINIMUM":admission.reason,expectedNetReturn:null,confidence:null,recommendedQty:"0",expiresAt:x.quoteAt+15000,affordable,validatedStyles:coverage.validatedStyles,modelState:coverage.state,status:!affordable?"BELOW_MINIMUM":!coverage.validatedStyles.length?"MODEL_WAIT":"COVERAGE_ONLY"};
  });
  return {status:"SCREENING_ONLY",checkedAt:snapshot.checkedAt,items};
 }

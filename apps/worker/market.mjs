@@ -71,14 +71,23 @@ export function rotationBatch(pool,cache,now){
  if(!allowed.has(cache.preferredSymbol))cache.preferredSymbol=null;
  return batch;
 }
-export function closedCandles(rows,now){
+export function closedCandles(rows,now,interval=60000){
+ if(!Array.isArray(rows)||![60000,300000].includes(interval)||!Number.isSafeInteger(now))return [];
  const map=new Map();
  for(const r of rows){
-  if(!Array.isArray(r)||r.length<6)continue;
+  if(!Array.isArray(r)||r.length<6)return [];
   const [ts,open,high,low,close,volume]=r.slice(0,6).map(Number);
-  if(Number.isSafeInteger(ts)&&ts%60000===0&&ts+60000<=now)map.set(ts,{ts,open,high,low,close,volume});
+  if(!Number.isSafeInteger(ts)||ts<=0||ts%interval||ts>now)return [];
+  if(ts+interval>now)continue;
+  if(r.slice(0,6).some(v=>!["string","number"].includes(typeof v)||String(v).trim()==="")||
+     ![open,high,low,close].every(v=>Number.isFinite(v)&&v>0)||!Number.isFinite(volume)||volume<0||
+     high<Math.max(open,close)||low>Math.min(open,close))return [];
+  const old=map.get(ts);
+  if(old&&(old.open!==open||old.high!==high||old.low!==low||old.close!==close||old.volume!==volume))return [];
+  map.set(ts,{ts,open,high,low,close,volume});
  }
- return [...map.values()].sort((a,b)=>a.ts-b.ts);
+ const bars=[...map.values()].sort((a,b)=>a.ts-b.ts);
+ return bars.some((b,j)=>j&&b.ts-bars[j-1].ts!==interval)?[]:bars;
 }
 // Retry one transient upstream failure only. Never retry a denied or rate-limited request here.
 export async function retryMarket(path,params,fetcher=fetch){
