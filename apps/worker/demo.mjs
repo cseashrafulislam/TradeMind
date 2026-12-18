@@ -148,7 +148,7 @@ export async function demoStatus(env,storage){
  // Neither account UID nor key fingerprint is exposed to browser.
  const {uid,identity,profitIds,paper,...publicState}=s;
  const settings={marketType:"FUTURES",...(s.settings||{coinMode:"AUTO",fixedSymbol:null,budget:s.budget||"1"})};
- if(paperModes.includes(s.runMarket)||(!s.enabled&&!s.pending&&!s.position&&paperModes.includes(settings.marketType))){const p=paper||{};return {settings,marketType:settings.marketType,execution:"PAPER",enabled:!!p.enabled,position:p.position||null,pending:null,status:p.status||"OFF",reason:p.reason||"Paper simulation ready",updatedAt:p.updatedAt||0,budget:p.settings?.budget||settings.budget,configured:true,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env),ml:paperModels(settings.marketType),mlReview:p.mlReview,lastAI:p.lastAI,economics:p.economics,selectedStyle:p.selectedStyle,selectedMarket:p.position?.market||p.selectedMarket,symbol:p.position?.symbol||p.selectedSymbol||settings.fixedSymbol,equity:p.equity??null,available:p.cash??null,unrealized:p.unrealized??null,profitSummary:p.summary,profitTrades:p.trades||[],dailyProfit:p.daily,dailyRisk:p.daily,scan:p.scan};}
+ if(paperModes.includes(s.runMarket)||(!s.enabled&&!s.pending&&!s.position&&paperModes.includes(settings.marketType))){const p=paper||{};return {settings,marketType:settings.marketType,execution:"PAPER",enabled:!!p.enabled,position:p.position||null,pending:null,status:p.status||"OFF",reason:p.reason||"Paper simulation ready",updatedAt:p.updatedAt||0,budget:p.settings?.budget||settings.budget,configured:true,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env),ml:settings.marketType==="SPOT"&&settings.technicalTest===true?{state:"RULE_TEST"}:paperModels(settings.marketType),mlReview:p.mlReview,lastAI:p.lastAI,economics:p.economics,selectedStyle:p.selectedStyle,selectedMarket:p.position?.market||p.selectedMarket,symbol:p.position?.symbol||p.selectedSymbol||settings.fixedSymbol,equity:p.equity??null,available:p.cash??null,unrealized:p.unrealized??null,profitSummary:p.summary,profitTrades:p.trades||[],dailyProfit:p.daily,dailyRisk:p.daily,scan:p.scan};}
  return {...publicState,settings,marketType:"FUTURES",execution:"EXCHANGE_DEMO",configured:configured(env),symbol:s.position?.symbol||s.pending?.symbol||s.selectedSymbol||(s.mode!=="EXECUTION_TEST"?s.runCoin?.fixedSymbol:null)||null,category,aiConfigured:!!env.AI&&!!env.DB,aiModel:aiModel(env),ml:ensembleStatus()};
 }
 export async function demoConnectionTest(env,api=(...args)=>demoRequest(env,...args)){
@@ -188,7 +188,8 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
  if(!selection)return {error:"Invalid coin selection",statusCode:400};
  const marketType=b.marketType??s.settings?.marketType??"FUTURES";
  if(!["SPOT","FUTURES","AUTO"].includes(marketType))return {error:"Invalid market type",statusCode:400};
- const settings={...selection,budget:D(b.budget).toFixed(),...(marketType==="FUTURES"&&!Object.hasOwn(b,"marketType")&&!s.settings?.marketType?{}:{marketType})};
+ if(b.technicalTest!==undefined&&(typeof b.technicalTest!=="boolean"||b.technicalTest&&marketType!=="SPOT"))return {error:"Technical test is Spot paper only",statusCode:400};
+ const settings={...selection,budget:D(b.budget).toFixed(),...(marketType==="SPOT"&&b.technicalTest===true?{technicalTest:true}:{}),...(marketType==="FUTURES"&&!Object.hasOwn(b,"marketType")&&!s.settings?.marketType?{}:{marketType})};
  if(b.action==="save-settings"){await save(storage,s,{settings,runMarket:marketType});return demoStatus(env,storage);}
  if(paperModes.includes(marketType)){if(b.action!=="start")return {error:"Exchange execution test requires Futures mode",statusCode:400};try{await save(storage,s,{settings,runMarket:marketType,paper:paperStart(s.paper,settings,Date.now())});return demoStatus(env,storage);}catch(e){return {error:safe(e),statusCode:409};}}
  if(b.action==="start-test"&&selection.coinMode==="FIXED")return {error:"BTCUSDT execution test requires Auto coin mode",statusCode:400};
@@ -393,3 +394,4 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
  await api("/api/v3/trade/place-order",{},body);
  await save(storage,s,{status:"RECONCILING",reason:"Demo order submitted; awaiting exchange fill"});
 }
+

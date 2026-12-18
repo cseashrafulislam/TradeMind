@@ -41,3 +41,24 @@ test("untrained model never prevents monitoring an existing paper position",asyn
  await paperTick({},state,async n=>{state=n;},()=>now+60000,async(m,k,s)=>{calls.push([m,k,s]);return [{...t,bidPr:"1.2",askPr:"1.201",ts:now+60000}];});
  assert.deepEqual(calls,[["SPOT","tickers","PIUSDT"]]);assert.equal(state.position,null);
 });
+
+
+test("explicit rule-based Spot paper test scans public data without a model or AI",async()=>{
+ let state=paperStart(null,{...settings,technicalTest:true},now),calls=[];
+ await paperTick({},state,async n=>{state=n;},()=>now,async(m,k,s)=>{calls.push([m,k,s]);return k==="instruments"?[i]:k==="tickers"?[t]:[];},()=>assert.fail("No AI in rules-only paper test"));
+ assert.deepEqual(calls.slice(0,2),[["SPOT","instruments","PIUSDT"],["SPOT","tickers","PIUSDT"]]);
+ assert.ok(calls.some(c=>c[1]==="candles"));
+ assert.equal(state.position,null);assert.match(state.reason,/no affordable qualifying setup/);
+});
+test("rule-test simulated fill guards and exit record policy",()=>{
+ const p=paperStart(null,{...settings,technicalTest:true},now),plan={market:"SPOT",symbol:"PIUSDT",style:"SCALPING",side:"buy",qty:"2",price:"1.003",stopLoss:".9",takeProfit:"1.1"};
+ assert.equal(paperEntry(p,plan,{...t,ts:now-15001},".001",now,"x"),null);
+ assert.equal(paperEntry(p,plan,{...t,symbol:"BTCUSDT"},".001",now,"x"),null);
+ const bought=paperEntry(p,plan,t,".001",now,"x");
+ assert.equal(bought.position.policy,"RULE_TEST");
+ const stopped=paperStop(bought,now);
+ assert.ok(paperMark(stopped,{...t,bidPr:"1.2",askPr:"1.201",ts:now-1},now).position);
+ const sold=paperMark(stopped,{...t,bidPr:".8",askPr:".801",ts:now+60000},now+60000);
+ assert.equal(sold.position,null);assert.equal(sold.enabled,false);assert.equal(sold.trades[0].policy,"RULE_TEST");assert.ok(Number(sold.summary.net)<0);assert.equal(sold.trades[0].simulation,true);
+ assert.equal(paperMark(sold,t,now).trades.length,1);
+});

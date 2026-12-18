@@ -191,3 +191,13 @@ test("market settings are exclusive and paper mode never calls signed exchange A
  await demoControl({},st,{action:"stop"},noApi);assert.equal((await demoStatus({},st)).enabled,false);
  assert.equal((await demoControl({},st,{...b,marketType:"INVALID"},noApi)).statusCode,400);
 });
+
+
+test("technical test explicitly permits Spot paper only, no account API",async()=>{
+ const api=()=>assert.fail("Paper must never call signed API"),body={action:"start",budget:"10",confirm:"DEMO_ONLY",coinMode:"FIXED",fixedSymbol:"PIUSDT",technicalTest:true};
+ for(const marketType of ["AUTO","FUTURES"])assert.equal((await demoControl({},storage(),{...body,marketType},api)).statusCode,400);
+ const st=storage(),started=await demoControl({},st,{...body,marketType:"SPOT"},api);
+ assert.equal(started.execution,"PAPER");assert.equal(started.ml.state,"RULE_TEST");assert.equal(started.enabled,true);assert.equal(started.settings.technicalTest,true);
+ assert.equal((await demoControl({},st,{...body,marketType:"SPOT"},api)).statusCode,409);
+ const stopped=await demoControl({},st,{action:"stop"},api);assert.equal(stopped.enabled,false);
+});

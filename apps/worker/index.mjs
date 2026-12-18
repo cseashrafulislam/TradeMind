@@ -293,7 +293,8 @@ export default{
    return;
   }
   ctx.waitUntil(stub.fetch("https://internal/tick",{method:"POST"}).then(res=>{if(!res.ok)throw new Error("Coordinator failed");}));
-  if(demo.configured(env)){
+  {
+   // Paper auto uses public data and must tick even without demo credentials.
    const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("bitget-demo-only"));
    ctx.waitUntil(d.fetch("https://internal/demo-tick",{method:"POST"}).then(res=>{if(!res.ok)throw Error("Demo coordinator failed");}));
   }
@@ -388,3 +389,4 @@ export default{
   }catch{return json({error:"Service unavailable"},503);}
  }
 };
+
