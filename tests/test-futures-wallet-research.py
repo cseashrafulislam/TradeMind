@@ -1,6 +1,7 @@
 import importlib.util,pathlib,unittest
 from decimal import Decimal as D
 from types import SimpleNamespace
+from unittest.mock import patch
 p=pathlib.Path(__file__).resolve().parents[1]/"scripts"/"futures-wallet-research.py"
 spec=importlib.util.spec_from_file_location("wallet_research",p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 H=m.H4
@@ -54,6 +55,49 @@ class Tests(unittest.TestCase):
                 self.assertGreaterEqual(a["margin"],x.min_quote)
                 self.assertLessEqual(a["risk"],balance*m.RISK)
                 self.assertLessEqual(a["margin"]+a["fee"],balance*m.MAX_MARGIN)
+    def test_guard_remaining_risk_uses_all_budget_limits(self):
+        self.assertEqual(m.entry_risk_limit(D(50),D(50),D(50)),D(".25"))
+        self.assertEqual(m.entry_risk_limit(D("49.55"),D(50),D(50)),D(".05"))
+        self.assertEqual(m.entry_risk_limit(D("48.60"),D("48.60"),D(50)),D(".10"))
+        self.assertEqual(m.entry_risk_limit(D("48.49"),D("48.49"),D(50)),D(0))
+    def test_guard_size_never_rounds_up_risk_and_cost_filter(self):
+        x=market();c=m.COSTS["BASE"];sig={"side":1,"stop":D(".985")}
+        sized,why=m.size_order(x,D(1),sig,D(50),c,risk_limit=D(".25"))
+        self.assertEqual(why,"OK");self.assertLessEqual(sized["risk"],D(".25"))
+        self.assertIsNone(m.size_order(x,D(1),sig,D(50),c,risk_limit=D(".001"))[0])
+        _,why=m.size_order(x,D(1),sig,D(50),m.COSTS["STRESS"],risk_limit=D(".25"),cost_guard=True)
+        self.assertEqual(why,"COST_TOO_HIGH")
+    def test_regime_breadth_and_incomplete_universe(self):
+        def f(a,b,c):return SimpleNamespace(features={7:{"fast":a,"slow":b,"old":c}})
+        markets={str(i):f(3,2,1) if i<5 else f(1,2,3) for i in range(8)}
+        self.assertTrue(m.regime_allows(markets,7,1,"BREAKOUT_BOTH"))
+        self.assertFalse(m.regime_allows(markets,7,-1,"BREAKOUT_BOTH"))
+        self.assertFalse(m.regime_allows(markets,7,1,"RANGE_BOTH"))
+        markets["0"]=f(1,2,3)
+        self.assertTrue(m.regime_allows(markets,7,1,"RANGE_BOTH"))
+        self.assertFalse(m.regime_allows(markets,8,1,"BREAKOUT_BOTH"))
+    def test_guard_locks_new_entries_after_adverse_stop(self):
+        x=market();i=(m.source.EVAL_START-m.source.START)//H
+        bars=[{"ts":m.source.START+j*H,"open":D(1),"high":D("1.01"),"low":D(".999"),"close":D(1)} for j in range(i+5)]
+        bars[i]["low"]=D(".60")
+        x.bars=bars;x.mark=bars;x.settle=lambda *args:D(0)
+        x.features={j:{"close":1.,"atr":.01,"fast":.99} for j in range(i,i+5)}
+        signal={"side":1,"strength":1,"stop":D(".99"),"hold":2}
+        with patch.object(m,"signal",return_value=signal):
+            result=m.simulate({"TEST":x},m.source.EVAL_START,m.source.EVAL_START+4*H,50,"BREAKOUT_BOTH",m.COSTS["WORST_STOP"],"CAPITAL_GUARD")
+        self.assertEqual(result["trades"],1)
+        self.assertTrue(result["sessionRiskLocked"])
+        self.assertGreater(result["sessionBlockedBars"],0)
+        self.assertLess(D(result["net"]),D("-1.5")) # a gap/stop overshoot is not a guaranteed 3% cap
+    def test_guard_comparison_includes_no_trade_without_promoting_it(self):
+        path=p.with_name("futures-risk-guard-research.py")
+        spec=importlib.util.spec_from_file_location("guard_research",path)
+        r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
+        report=r.run({},["23.75"])
+        self.assertEqual(len(report["cases"]),135)
+        self.assertEqual(len(report["summary"]),9)
+        self.assertTrue(all(row["trades"]==0 for row in report["summary"]))
+        self.assertTrue(all(not row["diagnosticPass"] for row in report["candidates"]))
     def test_round_prices_adversely(self):
         x=market();c=m.COSTS["BASE"]
         self.assertGreater(x.price(D("1"),1,c),D(1));self.assertLess(x.price(D("1"),-1,c),D(1))

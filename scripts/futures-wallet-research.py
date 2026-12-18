@@ -8,6 +8,20 @@ STRATEGIES=("BREAKOUT_BOTH","BREAKOUT_LONG","BREAKOUT_SHORT","ROTATION_BOTH","RA
 COSTS={"BASE":{"feeMult":1,"spreadBps":10,"slippageBps":10,"worstStop":False},"STRESS":{"feeMult":2,"spreadBps":25,"slippageBps":25,"worstStop":False},"WORST_STOP":{"feeMult":2,"spreadBps":25,"slippageBps":25,"worstStop":True}}
 RISK=D(".01"); DAILY_LOSS=D(".02"); MAX_MARGIN=D(".80")
 MIN_BUDGET=D("10");MAX_BUDGET=D("50")
+# Fixed challenger rules, not fitted to the replay. The historical baseline is unchanged.
+GUARD_RISK=D(".005");GUARD_DAILY=D(".01");GUARD_DRAWDOWN=D(".03");GUARD_COST_SHARE=D(".30")
+POLICIES=("BASELINE","CAPITAL_GUARD","REGIME_GUARD")
+def entry_risk_limit(cash,day_open,peak):
+    """Remaining planned loss budget; gaps and funding can exceed modeled risk."""
+    return max(ZERO,min(cash*GUARD_RISK,cash-day_open*(ONE-GUARD_DAILY),cash-peak*(ONE-GUARD_DRAWDOWN)))
+def regime_allows(markets,i,side,strategy):
+    # Closed history only. All coins need usable data; no incomplete-universe fallback.
+    fs=[m.features.get(i) for m in markets.values()]
+    if not fs or any(f is None for f in fs):return False
+    up=sum(f["fast"]>f["slow"]>f["old"] for f in fs)
+    down=sum(f["fast"]<f["slow"]<f["old"] for f in fs)
+    threshold=(3*len(fs)+4)//5 # ceil(60% breadth)
+    return max(up,down)<threshold if strategy=="RANGE_BOTH" else (up if side==1 else down)>=threshold
 def wallet_budget(value):
     """Initial USDT wallet; accept any cent amount in the supported research range."""
     if isinstance(value,bool) or not isinstance(value,(str,int,D)):
@@ -84,7 +98,7 @@ def signal(f,strategy,ts):
     if not side:return None
     return {"side":side,"strength":strength,"stop":Q(p-side*multiple*atr),"hold":hold}
 
-def size_order(m,mid,s,balance,c):
+def size_order(m,mid,s,balance,c,risk_limit=None,cost_guard=False):
     side=s["side"];entry=m.price(mid,side,c)
     stop=step_round(s["stop"],m.tick,ROUND_FLOOR if side==1 else ROUND_CEILING)
     if not stop>0 or side*(mid-stop)<=0 or not entry>0:return None,"INVALID_STOP"
@@ -93,27 +107,38 @@ def size_order(m,mid,s,balance,c):
     unit_risk=side*(entry-exit)+fee*(entry+exit)+entry*D(".002")
     if unit_risk<=0:return None,"INVALID_RISK"
     cash_cap=(balance*MAX_MARGIN)/(entry*(ONE+fee))
-    risk_cap=balance*RISK/unit_risk
+    if cost_guard:
+        flat_exit=m.price(mid,-side,c)
+        roundtrip=side*(entry-flat_exit)+fee*(entry+flat_exit)+entry*D(".002")
+        if roundtrip>abs(mid-stop)*GUARD_COST_SHARE:return None,"COST_TOO_HIGH"
+    limit=balance*RISK if risk_limit is None else min(balance*RISK,risk_limit)
+    risk_cap=limit/unit_risk
     qty=step_round(min(cash_cap,risk_cap,m.max_qty),m.qty_step,ROUND_DOWN)
     min_qty=max(m.min_qty,step_round(m.min_quote/entry,m.qty_step,ROUND_UP))
     if cash_cap<min_qty:return None,"WALLET_MINIMUM"
     if qty<min_qty:return None,"RISK_MINIMUM"
-    if qty*entry*(ONE+fee)>balance*MAX_MARGIN or qty*unit_risk>balance*RISK:raise ValueError("order cap violated")
+    if qty*entry*(ONE+fee)>balance*MAX_MARGIN or qty*unit_risk>limit:raise ValueError("order cap violated")
     return {"qty":qty,"entry":entry,"stop":stop,"margin":qty*entry,"fee":qty*entry*fee,"risk":qty*unit_risk},"OK"
 
-def simulate(markets,start,end,budget,strategy,c):
+def simulate(markets,start,end,budget,strategy,c,policy="BASELINE"):
+    if policy not in POLICIES:raise ValueError("unknown research policy")
+    guarded=policy!="BASELINE"
     first=(start-source.START)//H4;last=(end-source.START)//H4
     if start<source.EVAL_START or end>source.END or first>=last or start%H4 or end%H4:raise ValueError("invalid fixed window")
     budget=wallet_budget(budget)
     cash=D(budget);peak=cash;drawdown=ZERO;low_dd=ZERO;pos=None;trades=[];fees=ZERO;funding=ZERO
     rejects=collections.Counter();opportunities=0;daily_block=0;day=None;day_open=cash;loss_streak=0
+    session_locked=False;daily_locked=False;session_block=0
     def equity(mid):
         if not pos:return cash
         m=markets[pos["symbol"]]; price=m.price(mid,-pos["side"],c)
         return cash+pos["side"]*pos["qty"]*(price-pos["entry"])-pos["qty"]*price*m.fee_rate(c)
     def mark(value):
-        nonlocal peak,drawdown,low_dd
+        nonlocal peak,drawdown,low_dd,session_locked,daily_locked
         peak=max(peak,value);drawdown=max(drawdown,(peak-value)/peak);low_dd=max(low_dd,drawdown)
+        if guarded:
+            if value<=peak*(ONE-GUARD_DRAWDOWN):session_locked=True
+            if value<=day_open*(ONE-GUARD_DAILY):daily_locked=True
     def charge(i,uncertain):
         nonlocal cash,funding
         m=markets[pos["symbol"]];f=m.settle(i,pos["qty"],pos["side"],c,uncertain);cash-=f;funding+=f;pos["funding"]+=f
@@ -128,7 +153,11 @@ def simulate(markets,start,end,budget,strategy,c):
     for i in range(first,last):
         ts=source.START+i*H4
         if day!=ts//DAY:
-            day=ts//DAY;day_open=equity(markets[pos["symbol"]].mark[i]["open"]) if pos else cash;loss_streak=0
+            day=ts//DAY;day_open=equity(markets[pos["symbol"]].mark[i]["open"]) if pos else cash;loss_streak=0;daily_locked=False
+        if guarded and pos:
+            opening_equity=equity(markets[pos["symbol"]].mark[i]["open"])
+            if opening_equity<=peak*(ONE-GUARD_DRAWDOWN):session_locked=True
+            if opening_equity<=day_open*(ONE-GUARD_DAILY):daily_locked=True
         if pos:
             m=markets[pos["symbol"]];f=m.features.get(i);b=m.bars[i];side=pos["side"]
             if f and strategy!="RANGE_BOTH":
@@ -139,7 +168,8 @@ def simulate(markets,start,end,budget,strategy,c):
             elif i-pos["index"]>=pos["hold"] or f and ((strategy=="RANGE_BOTH" and side*(f["close"]-f["fast"])>=0) or (strategy!="RANGE_BOTH" and side*(f["close"]-f["fast"])<0)):
                 close(b["open"],ts,"TREND_OR_TIME")
         elif i<last-1 and cash>0:
-            if loss_streak>=2 or cash<=day_open*(ONE-DAILY_LOSS):daily_block+=1
+            if guarded and session_locked:session_block+=1
+            elif loss_streak>=2 or daily_locked or cash<=day_open*(ONE-(GUARD_DAILY if guarded else DAILY_LOSS)):daily_block+=1
             else:
                 candidates=[]
                 for sym,m in markets.items():
@@ -150,7 +180,10 @@ def simulate(markets,start,end,budget,strategy,c):
                     m=markets[sym];b=m.bars[i];f=m.features[i]
                     if a["side"]*(n(b["open"])-f["close"])>.5*f["atr"]:
                         rejects["ENTRY_GAP"]+=1;continue
-                    sized,reason=size_order(m,b["open"],a,cash,c)
+                    if policy=="REGIME_GUARD" and not regime_allows(markets,i,a["side"],strategy):
+                        rejects["REGIME_MISMATCH"]+=1;continue
+                    limit=entry_risk_limit(cash,day_open,peak) if guarded else None
+                    sized,reason=size_order(m,b["open"],a,cash,c,risk_limit=limit,cost_guard=policy=="REGIME_GUARD")
                     if sized is None:rejects[reason]+=1;continue
                     cash-=sized["fee"];fees+=sized["fee"]
                     pos={**sized,"symbol":sym,"side":a["side"],"at":ts,"index":i,"hold":a["hold"],"funding":ZERO}
@@ -180,7 +213,7 @@ def simulate(markets,start,end,budget,strategy,c):
         tt=[t for t in trades if t["symbol"]==s]
         by_symbol[s]={"trades":len(tt),"net":str(sum((D(t["net"]) for t in tt),ZERO))}
     by_side={side:{"trades":sum(t["side"]==side for t in trades),"net":str(sum((D(t["net"]) for t in trades if t["side"]==side),ZERO))} for side in ("LONG","SHORT")}
-    return {"initial":budget_json(budget),"ending":str(cash),"net":str(total),"netReturn":n(total/D(budget)),"trades":len(trades),"wins":sum(D(t["net"])>0 for t in trades),"profitFactor":n(gains/losses) if losses else None,"markedDrawdown":n(drawdown),"lowEnvelopeDrawdown":n(low_dd),"fees":str(fees),"fundingNetCharge":str(funding),"opportunities":opportunities,"dailyBlockedBars":daily_block,"rejections":dict(rejects),"bySymbol":by_symbol,"bySide":by_side,"ledger":trades}
+    return {**({"policy":policy,"sessionRiskLocked":session_locked,"sessionBlockedBars":session_block} if guarded else {}),"initial":budget_json(budget),"ending":str(cash),"net":str(total),"netReturn":n(total/D(budget)),"trades":len(trades),"wins":sum(D(t["net"])>0 for t in trades),"profitFactor":n(gains/losses) if losses else None,"markedDrawdown":n(drawdown),"lowEnvelopeDrawdown":n(low_dd),"fees":str(fees),"fundingNetCharge":str(funding),"opportunities":opportunities,"dailyBlockedBars":daily_block,"rejections":dict(rejects),"bySymbol":by_symbol,"bySide":by_side,"ledger":trades}
 
 def affordability(markets,budgets=(10,50)):
     budgets=tuple(map(wallet_budget,budgets))
