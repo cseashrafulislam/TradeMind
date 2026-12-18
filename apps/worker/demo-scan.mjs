@@ -59,12 +59,16 @@ function quote(t,now){
  if(!Number.isSafeInteger(ts)||ts>now||now-ts>15000||spread<0||spread>.0025||volume<1000000||Math.abs(Number(t.fundingRate))>.001)return null;
  return {bid,ask,volume,spread,depth:Math.min(Number(t.bid1Size)*bid,Number(t.ask1Size)*ask)};
 }
+export function eligibleMarket(i,t,now){
+ if(!eligible(i)||i.symbol!==t?.symbol)return null;
+ return quote(t,now);
+}
 export function scanPool(instruments,tickers,configs,budget,available,now,fixedSymbol=null){
  if(fixedSymbol!==null&&!validFuture(fixedSymbol))throw Error("DEMO_INVALID_FIXED_SYMBOL");
  const cap=Decimal.min(D(budget),D(available)),map=new Map(instruments.map(i=>[i.symbol,i]));
  const market=tickers.filter(t=>fixedSymbol===null||t.symbol===fixedSymbol).flatMap(t=>{
-  const i=map.get(t.symbol),q=quote(t,now);
-  if(!eligible(i)||!q)return [];
+  const i=map.get(t.symbol),q=eligibleMarket(i,t,now);
+  if(!q)return [];
   return [{symbol:t.symbol,ticker:t,instrument:i,...q}];
  }).sort((a,b)=>b.volume-a.volume||a.symbol.localeCompare(b.symbol)).slice(0,20);
  const affordable=market.filter(m=>{
@@ -125,6 +129,7 @@ export function stylePlan(t,i,bars,budget,available,now,style,longOnly=false){
 }
 export function styleChoices(budget,singlePhase=false){return singlePhase||D(budget).gte(5)?["SCALPING","DAY"]:["SCALPING"];}
 export function closeDeadline(style,confirmedAt){
+ if(style==="INTRADAY")return confirmedAt+4*3600000;
  if(style==="SCALPING")return confirmedAt+15*60000;
  if(style==="DAY"){const dhaka=new Date(confirmedAt+21600000);dhaka.setUTCHours(24,0,0,0);return Math.min(confirmedAt+4*3600000,dhaka.getTime()-21600000);}
  return null;

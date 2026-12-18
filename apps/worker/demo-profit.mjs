@@ -42,3 +42,11 @@ export function dailyProfit(prior,now,trade=null){
  return trade?{day,net:D(s.net).plus(trade.net).toFixed(),lossStreak:D(trade.net).lt(0)?s.lossStreak+1:0,trades:s.trades+1}:s;
 }
 export function profitLocked(s,budget){return s.lossStreak>=2||D(s.net).lte(D(budget).times("-.02"));}
+
+// Only closed, reconciled trades contribute. Return is relative to session capital.
+export function sessionStats(summary,budget){
+ if(!summary?.trades||!D(budget).gt(0))return null;
+ return {returnPct:D(summary.net).times(100).div(budget).toDecimalPlaces(8,Decimal.ROUND_HALF_UP).toFixed(),
+  winPct:D(summary.wins).times(100).div(summary.trades).toFixed(2),
+  drawdownPct:D(summary.drawdown).times(100).div(budget).toDecimalPlaces(8,Decimal.ROUND_HALF_UP).toFixed()};
+}
