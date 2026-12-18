@@ -11,6 +11,7 @@ on:
       - 'scripts/research-markets.py'
       - 'scripts/market-cost-diagnostic.mjs'
       - 'scripts/spot-swing-research.mjs'
+      - 'scripts/swing-history.mjs'
       - 'apps/worker/opportunity.mjs'
 permissions:
   contents: write
@@ -53,8 +54,8 @@ jobs:
                       print("  -",minutes,"min movement windows:",v["samples"],"stress",v["scenarios"]["stress"])
                   swing=coin.get("spotSwing")
                   if swing:
-                      print("  - Spot swing:",swing["decision"],"history days",round(swing["historyDays"],1))
-                      for scenario,results in swing["scenarios"].items():
+                      print("  - Spot swing:",swing["decision"],"history days",round(swing.get("historyDays",0),1))
+                      for scenario,results in swing.get("scenarios",{}).items():
                           print("    -",scenario,"total",results["total"],"reserved",results["reserved"])
                   for style,v in coin.get("strategies",{}).items():
                       print("  -",style,v["decision"],"champion",v["champion"])

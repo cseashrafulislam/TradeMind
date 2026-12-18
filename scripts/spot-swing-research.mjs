@@ -1,9 +1,10 @@
 // Fixed, historical research only; never imported by runtime order paths.
 import fs from "node:fs";
 import {aggregateClosed,ema,atr} from "../packages/strategy/src/index.ts";
+import {downloadSwingHistory,FORWARD_START} from "./swing-history.mjs";
 const minute=60000,span=240*minute,day=86400000;
 const pos=x=>typeof x==="number"&&Number.isFinite(x)&&x>0;
-const POLICY=Object.freeze({timeframeMinutes:240,emaPeriod:50,breakoutBars:20,exitEmaPeriod:20,stopAtr:2.5,maxHoldBars:18,riskFraction:.01,maxExposureFraction:.25,minimumHistoryDays:180,minimumTrades:30,minimumBlockTrades:5,minimumProfitFactor:1.2,maximumDrawdownFraction:.10});
+const POLICY=Object.freeze({timeframeMinutes:240,emaPeriod:50,breakoutBars:20,exitEmaPeriod:20,stopAtr:2.5,maxHoldBars:18,riskFraction:.01,maxExposureFraction:.25,minimumHistoryDays:180,minimumTrades:30,minimumBlockTrades:5,minimumProfitFactor:1.2,maximumDrawdownFraction:.10,regimeEmaPeriod:200,regimeSlopeBars:6,minimumForwardDays:90,minimumForwardTrades:10});
 const entryPrice=(mid,c)=>mid*(1+c.spreadBps/20000)*(1+c.slippageBps/10000);
 const exitPrice=(mid,c)=>mid*(1-c.spreadBps/20000)*(1-c.slippageBps/10000);
 function indicators(history){
@@ -13,9 +14,17 @@ function indicators(history){
 }
 // Values are dimensionless multiples of initial equity, not actual wallet amounts.
 // The next candle open is used only as an execution price, never to select a signal.
-export function evaluateSwing(bars,start,end,c){
- const fee=c.feeBps/10000,first=Math.max(start,51);
- let cash=1,position=null,peak=1,maxDrawdown=0,fees=0,nextAt=0;
+// Candidate is frozen before new data arrives. Legacy no-filter comparator is
+// retained only for diagnostics, not for selection.
+export function risingRegime(history){
+ if(history.length<POLICY.regimeEmaPeriod+POLICY.regimeSlopeBars)return false;
+ const values=history.map(b=>b.close);
+ const slow=ema(values,POLICY.regimeEmaPeriod),previous=ema(values.slice(0,-POLICY.regimeSlopeBars),POLICY.regimeEmaPeriod);
+ return values.at(-1)>slow&&slow>previous;
+}
+export function evaluateSwing(bars,start,end,c,regime=false){
+ const fee=c.feeBps/10000,first=Math.max(start,regime?POLICY.regimeEmaPeriod+POLICY.regimeSlopeBars:51);
+ let cash=1,position=null,peak=1,maxDrawdown=0,fees=0,nextAt=0,regimeSkipped=0;
  const closed=[];
  function mark(value){peak=Math.max(peak,value);maxDrawdown=Math.max(maxDrawdown,(peak-value)/peak);}
  function sell(mid,at,reason){
@@ -38,6 +47,7 @@ export function evaluateSwing(bars,start,end,c){
     sell(position.stop/(1-c.spreadBps/20000),b.ts+span,"STOP");
    }
   }else if(signal.entry&&b.ts>=nextAt&&j<end-1){
+   if(regime&&!risingRegime(bars.slice(Math.max(0,j-400),j))){regimeSkipped++;continue;}
    const price=entryPrice(b.open,c),stop=signal.last-POLICY.stopAtr*signal.vol;
    const stopFill=stop*(1-c.slippageBps/10000);
    const unitCost=price*(1+fee),unitLoss=unitCost-stopFill*(1-fee);
@@ -62,24 +72,41 @@ export function evaluateSwing(bars,start,end,c){
  if(position)sell(bars[end-1].close,bars[end-1].ts+span,"PERIOD_END");
  const gains=closed.reduce((s,t)=>s+Math.max(t.net,0),0),losses=closed.reduce((s,t)=>s+Math.max(-t.net,0),0);
  const buyHold=first<end?exitPrice(bars[end-1].close,c)*(1-fee)/(entryPrice(bars[first].open,c)*(1+fee))-1:null;
- return {trades:closed.length,wins:closed.filter(t=>t.net>0).length,losses:closed.filter(t=>t.net<0).length,netReturn:cash-1,profitFactor:losses>0?gains/losses:null,maxDrawdown,fees,buyHoldReturn:buyHold,firstEntryAt:closed[0]?.entryAt??null,lastExitAt:closed.at(-1)?.exitAt??null};
+ return {regimeSkipped,trades:closed.length,wins:closed.filter(t=>t.net>0).length,losses:closed.filter(t=>t.net<0).length,netReturn:cash-1,profitFactor:losses>0?gains/losses:null,maxDrawdown,fees,buyHoldReturn:buyHold,firstEntryAt:closed[0]?.entryAt??null,lastExitAt:closed.at(-1)?.exitAt??null};
 }
+const meets=(v,min)=>v.trades>=min&&v.netReturn>0&&v.profitFactor!==null&&v.profitFactor>=POLICY.minimumProfitFactor&&v.maxDrawdown<=POLICY.maximumDrawdownFraction;
 export function swingResearch(input,now=Date.now()){
- const b=input.candles,i=input.instrument,feeRaw=i?.takerFeeRate,fee=Math.max(10,Number(feeRaw)*10000);
- if(input.category!=="SPOT"||!(/^[A-Z0-9]{2,24}USDT$/).test(input.symbol)||i?.symbol!==input.symbol||i.quoteCoin!=="USDT"||i.status!=="online"||feeRaw==null||feeRaw===""||!Number.isFinite(fee)||Number(feeRaw)<0||fee>100||!Array.isArray(b)||b.length<240||b.length>525600||b.some((x,j)=>!Number.isSafeInteger(x.ts)||x.ts%minute||j&&x.ts-b[j-1].ts!==minute||![x.open,x.high,x.low,x.close].every(pos)||x.high<Math.max(x.open,x.close)||x.low>Math.min(x.open,x.close)||!Number.isFinite(x.volume)||x.volume<0)||b.at(-1).ts+minute>now)throw Error("Invalid contiguous Spot history or instrument");
- const bars=aggregateClosed(b,240),scenarios={base:{spreadBps:10,slippageBps:10,feeBps:fee},stress:{spreadBps:25,slippageBps:25,feeBps:fee*2}};
- const start=bars[0]?.ts??b[0].ts,end=bars.length?bars.at(-1).ts+span:start,days=(end-start)/day;
- const result={symbol:input.symbol,policy:POLICY,costs:scenarios,historyDays:days,scenarios:{},decision:"WAIT_INSUFFICIENT_HISTORY",prospectiveRequired:true,notice:"Fixed hypothetical long-only strategy, independent calendar slices; current fees and synthetic execution costs, no historical order book, no actual fills or wallet returns. Research cannot authorize orders."};
- if(bars.length<60)return result;
- const boundaries=[0,40,60,80,100].map(x=>Math.floor(x*bars.length/100));
+ const b=input.candles,i=input.instrument,feeRaw=i?.takerFeeRate,fee=Math.max(20,Number(feeRaw)*10000),tf=input.timeframeMinutes??1,interval=tf*minute;
+ if(input.category!=="SPOT"||!(/^[A-Z0-9]{2,24}USDT$/).test(input.symbol)||i?.symbol!==input.symbol||i.quoteCoin!=="USDT"||i.status!=="online"||feeRaw==null||feeRaw===""||!Number.isFinite(fee)||Number(feeRaw)<0||fee>100||![1,240].includes(tf)||!Array.isArray(b)||b.length<(tf===1?240:1)||b.length>(tf===1?525600:6576)||b.some((x,j)=>!Number.isSafeInteger(x.ts)||x.ts%interval||j&&x.ts-b[j-1].ts!==interval||![x.open,x.high,x.low,x.close].every(pos)||x.high<Math.max(x.open,x.close)||x.low>Math.min(x.open,x.close)||!Number.isFinite(x.volume)||x.volume<0)||b.at(-1).ts+interval>now)throw Error("Invalid contiguous Spot history or instrument");
+ const bars=tf===240?b:aggregateClosed(b,240),scenarios={base:{spreadBps:10,slippageBps:10,feeBps:fee},stress:{spreadBps:25,slippageBps:25,feeBps:fee*2}};
+ const start=bars[0]?.ts??b[0].ts,end=bars.length?bars.at(-1).ts+span:start;
+ const hEnd=bars.filter(b=>b.ts<FORWARD_START).length,historyEnd=hEnd?bars[hEnd-1].ts+span:start,days=(historyEnd-start)/day;
+ const forwardDays=Math.max(0,end-FORWARD_START)/day;
+ const result={symbol:input.symbol,policy:POLICY,costs:scenarios,historyDays:days,source:input.source??null,forwardStart:FORWARD_START,forwardDays,scenarios:{},decision:"WAIT_INSUFFICIENT_HISTORY",prospectiveRequired:true,notice:"Fixed long-only Spot strategy, 200-bar rising regime filter, normalized equity; current fee and synthetic execution costs, no actual fills or order permission. Only pre-cutoff data is historical; post-cutoff results are separate."};
+ if(hEnd<60)return result;
+ const boundaries=[0,40,60,80,100].map(x=>Math.floor(x*hEnd/100));
  for(const [name,c] of Object.entries(scenarios)){
-  const total=evaluateSwing(bars,0,bars.length,c);
-  const blocks=boundaries.slice(1).map((e,n)=>evaluateSwing(bars,boundaries[n],e,c));
-  result.scenarios[name]={total,development:blocks.slice(0,3),reserved:blocks[3]};
+  const total=evaluateSwing(bars,0,hEnd,c,true);
+  const blocks=boundaries.slice(1).map((e,n)=>evaluateSwing(bars,boundaries[n],e,c,true));
+  // A fixed broad-regime filter is the candidate; the old unfiltered strategy is
+  // shown as a baseline only, never selected from the final reserved slice.
+  const legacy=evaluateSwing(bars,0,hEnd,c);
+  const forward=hEnd<bars.length&&bars[hEnd].ts===FORWARD_START?evaluateSwing(bars,hEnd,bars.length,c,true):null;
+  result.scenarios[name]={total,development:blocks.slice(0,3),reserved:blocks[3],legacy,forward};
  }
  if(days<POLICY.minimumHistoryDays)return result;
- const meets=(v,min)=>v.trades>=min&&v.netReturn>0&&v.profitFactor!==null&&v.profitFactor>=POLICY.minimumProfitFactor&&v.maxDrawdown<=POLICY.maximumDrawdownFraction;
- result.decision=Object.values(result.scenarios).every(x=>meets(x.total,POLICY.minimumTrades)&&x.development.every(v=>meets(v,POLICY.minimumBlockTrades))&&meets(x.reserved,POLICY.minimumBlockTrades))?"HISTORICAL_PASS_FORWARD_TEST_REQUIRED":"WAIT_NO_EVIDENCE";
+ const historical=Object.values(result.scenarios).every(x=>meets(x.total,POLICY.minimumTrades)&&x.development.every(v=>meets(v,POLICY.minimumBlockTrades))&&meets(x.reserved,POLICY.minimumBlockTrades));
+ if(!historical){result.decision="WAIT_NO_EVIDENCE";return result;}
+ result.decision="HISTORICAL_PASS_FORWARD_TEST_REQUIRED";
+ if(forwardDays<POLICY.minimumForwardDays)return result;
+ const forward=Object.values(result.scenarios).map(x=>x.forward);
+ if(forward.some(v=>!v||v.trades<POLICY.minimumForwardTrades)){result.decision="WAIT_INSUFFICIENT_FORWARD_TRADES";return result;}
+ result.decision=forward.every(v=>meets(v,POLICY.minimumForwardTrades))?"FORWARD_PASS_MANUAL_REVIEW_REQUIRED":"WAIT_FORWARD_FAILED";
  return result;
 }
-if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href)console.log(JSON.stringify(swingResearch(JSON.parse(fs.readFileSync(process.argv[2],"utf8")))));
+if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href){
+ const input=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
+ // Request longer history at the evaluation timeframe, without touching the
+ // existing private minute archives. A denial or gap is an explicit failure.
+ console.log(JSON.stringify(swingResearch(process.argv.includes("--extended")?await downloadSwingHistory(input):input)));
+}

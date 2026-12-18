@@ -20,6 +20,7 @@ on:
       - 'scripts/research-pi.py'
       - 'scripts/market-cost-diagnostic.mjs'
       - 'scripts/spot-swing-research.mjs'
+      - 'scripts/swing-history.mjs'
       - 'scripts/pi-strategy-lab.mjs'
       - 'scripts/pi-strategy-select.py'
 permissions:

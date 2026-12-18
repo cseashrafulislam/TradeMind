@@ -47,11 +47,15 @@ def main():
             continue
         entry["costDiagnostic"]=json.loads(diagnostic.stdout)
         if market=="SPOT":
-            swing=run(["node","--experimental-strip-types","scripts/spot-swing-research.mjs",str(data)])
+            swing=run(["node","--experimental-strip-types","scripts/spot-swing-research.mjs",str(data),"--extended"])
             if swing.returncode:
-                entry["researchError"]=swing.stderr[-2500:].strip() or "Spot swing research failed"
-                continue
-            entry["spotSwing"]=json.loads(swing.stdout)
+                entry["spotSwing"]={"decision":"WAIT_EXTENDED_DATA_UNAVAILABLE","error":swing.stderr[-900:].strip() or "Extended Spot data unavailable"}
+                # Existing minute archive remains valid for diagnostic-only research.
+                fallback=run(["node","--experimental-strip-types","scripts/spot-swing-research.mjs",str(data)])
+                if fallback.returncode==0:
+                    entry["spotSwing"]["archiveDiagnostic"]=json.loads(fallback.stdout)
+            else:
+                entry["spotSwing"]=json.loads(swing.stdout)
         entry["styles"]={}
         for style in ("SCALPING","DAY"):
             target=out/(prefix+"-"+style.lower()+".json")

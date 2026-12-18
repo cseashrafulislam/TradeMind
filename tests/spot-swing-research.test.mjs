@@ -33,3 +33,41 @@ test("reject gaps, wrong market and future bars; insufficient history cannot pas
  assert.throws(()=>swingResearch(input,start),/Invalid/);
  candles[1].ts+=60000;assert.throws(()=>swingResearch(input),/Invalid/);
 });
+
+test("broad regime vetoes weak market, accepts a sustained rising one",async()=>{
+ const {risingRegime}=await import("../scripts/spot-swing-research.mjs");
+ const make=(rate)=>Array.from({length:240},(_,j)=>({close:100*Math.pow(rate,j)}));
+ assert.equal(risingRegime(make(.997)),false);
+ assert.equal(risingRegime(make(1.003)),true);
+ assert.equal(risingRegime(make(1.003).slice(0,100)),false);
+});
+test("post-cutoff bars never alter retrospective results",async()=>{
+ const {FORWARD_START}=await import("../scripts/swing-history.mjs");
+ const sample=Array.from({length:310},(_,j)=>{
+  const open=100*Math.pow(1.003,j),close=open*1.003;
+  return {ts:FORWARD_START+(j-300)*span,open,high:close,low:open*.999,close,volume:100};
+ });
+ const input={category:"SPOT",symbol:"BTCUSDT",instrument:{symbol:"BTCUSDT",quoteCoin:"USDT",status:"online",takerFeeRate:".001"},timeframeMinutes:240,candles:sample};
+ const now=sample.at(-1).ts+span,a=swingResearch(input,now);
+ const altered=sample.map((b,j)=>j<300?b:{...b,open:50,high:51,low:49,close:50});
+ const z=swingResearch({...input,candles:altered},now);
+ for(const key of ["base","stress"]){
+  assert.deepEqual(a.scenarios[key].total,z.scenarios[key].total);
+  assert.deepEqual(a.scenarios[key].reserved,z.scenarios[key].reserved);
+  assert.ok(a.scenarios[key].forward);
+ }
+ assert.equal(a.decision,"WAIT_INSUFFICIENT_HISTORY");
+});
+test("4h history pages enforce continuity, exact interval and oldest boundary",async()=>{
+ const {downloadSwingHistory,FORWARD_START,normalizeSwingPage}=await import("../scripts/swing-history.mjs");
+ const end=FORWARD_START,raw=Array.from({length:110},(_,j)=>[String(end-(110-j)*span),"100","101","99","100","10"]);
+ const input={category:"SPOT",symbol:"BTCUSDT",instrument:{symbol:"BTCUSDT"}};
+ const request=async p=>{
+  assert.equal(p.category,"SPOT");assert.equal(p.interval,"4H");assert.equal(p.symbol,"BTCUSDT");assert.equal(p.limit,100);
+  return raw.filter(r=>Number(r[0])>p.startTime&&Number(r[0])<p.endTime).reverse();
+ };
+ const d=await downloadSwingHistory(input,{now:end,request,pause:async()=>{}});
+ assert.equal(d.candles.length,110);assert.equal(d.candles.at(-1).ts+span,end);assert.equal(d.source.boundary,"API_OLDEST_BOUNDARY_UNVERIFIED");
+ assert.throws(()=>normalizeSwingPage(raw.slice(-3).filter((_,j)=>j!==1),end-3*span,end),/gap/);
+ await assert.rejects(downloadSwingHistory(input,{now:end,request:async()=>[],pause:async()=>{}}),/No recent/);
+});
