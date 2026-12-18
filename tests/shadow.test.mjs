@@ -45,3 +45,9 @@ test("window never auto-renews or creates new entries",async()=>{
  const db=store();await scan(db,0,{},[]);await scan(db,90*48);
  assert.equal((await shadowPage(db)).state.halt,"WINDOW_ENDED");
 });
+test("observation pagination stays chronological across the seven-digit slot boundary",async()=>{
+ const db=store(),offset=999999-Math.floor(now/slot);
+ await scan(db,offset);await scan(db,offset+1);
+ assert.deepEqual((await shadowPage(db)).observations.map(e=>e.slot),[1000000,999999]);
+ assert.deepEqual((await shadowPage(db,"1000000")).observations.map(e=>e.slot),[999999]);
+});

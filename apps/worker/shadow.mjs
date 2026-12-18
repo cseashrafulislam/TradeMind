@@ -4,10 +4,12 @@ import Decimal from "decimal.js";
 import {spotInputs} from "./demo-spot.mjs";
 const D=Decimal.clone({precision:40}),version="spot-depth-30m-v1",slotMs=1800000;
 const key="shadow:"+version,events=key+":event:";
+// Keep previously written six-digit keys sorted before seven-digit slots.
+const cursor=slot=>events+(Number(slot)>=1000000?"s":"")+slot;
 const initial=()=>({version,mode:"RESEARCH_ONLY",equity:"100",peak:"100",closed:0,late:0,missedSlots:0,open:null,halt:null});
 export async function shadowPage(storage,before){
  const opts={prefix:events,reverse:true,limit:48};
- if(before)opts.end=events+before;
+ if(before)opts.end=cursor(before);
  const rows=await storage.list(opts);
  return {state:await storage.get(key)??initial(),observations:[...rows.values()]};
 }
@@ -29,7 +31,7 @@ export async function recordShadow(storage,snapshot,instruments,tickers){
  const e={version,slot,at:now,symbol:s.open?.symbol??snapshot.items[0]?.symbol??null,action:"SKIP"};
  const save=async reason=>{
   if(reason)e.reason=reason;
-  await storage.put({[key]:s,[events+slot]:e});
+  await storage.put({[key]:s,[cursor(slot)]:e});
  };
  if(!e.symbol)return save("NO_ELIGIBLE_MARKET");
  // A held market can leave the top 20. Always check the full public feed.
