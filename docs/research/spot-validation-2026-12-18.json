@@ -1,0 +1,2152 @@
+{
+  "revision": "SPOT_PURGED_V1",
+  "dataSha256": "6856f0396f8eef5b2059b807ddfcdd0a45dde2f7d60ac69fb99b9136d0c0b156",
+  "sourceHashes": {
+    "PIUSDT": "47123e8b5206ea4a8d723b268aba9b50684e8c6ca79571f48bd0bffed644330f",
+    "BTCUSDT": "c70f59bc6e310c503e413a3b507901c5b56053ee8e8e4851202257d0a4fa141f",
+    "ETHUSDT": "7d7d972336800d1a467cdf36d14de18f9f86820b3ff3096b7f25c627cdb95160",
+    "SOLUSDT": "26a088fcefc2a75088bfe4eb3ff54fed1b2fbe337a043cdfc7ef9af1e95ec856",
+    "XRPUSDT": "99e014f4936d720dffa6886c74838292eb20a63625769edc4e0b2703a82bac2d",
+    "BNBUSDT": "3e7b3a5849be02455c8f97a4482b2d7625023ae5f3885fc50c954336f0315cbf",
+    "ADAUSDT": "ea1c504c53d9ee1302f058e1f7a03c268df97fff4a62f7cf669c973e9482bbcb",
+    "DOGEUSDT": "9e9ad245dc830224257d996eac44b78fb41f81949b3a7acc791ebeecfdb48bff",
+    "LINKUSDT": "2d2c1ebefa42f3da44982179abc4bd26f36b7fa0b58007a3bb6fe8d801efe9ac",
+    "AVAXUSDT": "8057ae7fa952f2910b9eb019972fea1d97f049915a0a89dee872ad11b85b29a4",
+    "DOTUSDT": "659ae16814ceea2b6025087fd46f2d02c3fb0ff0708826b2221d4dba12518c64",
+    "LTCUSDT": "e864042ad1f6884c8acb9fc930255057da222bd868f5b1848db1705c5bd17e07"
+  },
+  "costs": {
+    "base": [
+      1,
+      10,
+      10
+    ],
+    "stress": [
+      2,
+      25,
+      25
+    ]
+  },
+  "threshold": 0.6,
+  "fraction": 0.2,
+  "folds": [
+    {
+      "first": 1766361600000,
+      "lastSignal": 1774051200000,
+      "fitEnd": 1761004800000,
+      "calibrationStart": 1761091200000,
+      "calibrationEnd": 1766275200000,
+      "models": {
+        "cash": {
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "momentum": {
+          "base": {
+            "netReturn": -0.13531599182475784,
+            "trades": 60,
+            "wins": 19,
+            "profitFactor": 0.5144705669711712,
+            "markedDrawdown": 0.13838972179219333,
+            "lowEnvelopeDrawdown": 0.14110610155791414
+          },
+          "stress": {
+            "netReturn": -0.2181041168901221,
+            "trades": 60,
+            "wins": 13,
+            "profitFactor": 0.3357252149320198,
+            "markedDrawdown": 0.2195436102667344,
+            "lowEnvelopeDrawdown": 0.22330447246961027
+          }
+        },
+        "base_label": {
+          "base": {
+            "netReturn": -0.12307227674474142,
+            "trades": 38,
+            "wins": 12,
+            "profitFactor": 0.42554082117532893,
+            "markedDrawdown": 0.13122705241571433,
+            "lowEnvelopeDrawdown": 0.13718499486874175
+          },
+          "stress": {
+            "netReturn": -0.17700246658665786,
+            "trades": 38,
+            "wins": 10,
+            "profitFactor": 0.28297682985463135,
+            "markedDrawdown": 0.18322165479157998,
+            "lowEnvelopeDrawdown": 0.1887848518127909
+          }
+        },
+        "original_logistic": {
+          "base": {
+            "netReturn": 0.009182586349192112,
+            "trades": 15,
+            "wins": 7,
+            "profitFactor": 1.2024790193423756,
+            "markedDrawdown": 0.030267213766551376,
+            "lowEnvelopeDrawdown": 0.03698514562882549
+          },
+          "stress": {
+            "netReturn": -0.016198055360537422,
+            "trades": 15,
+            "wins": 6,
+            "profitFactor": 0.7219965705593528,
+            "markedDrawdown": 0.03824607143324779,
+            "lowEnvelopeDrawdown": 0.04486331579744406
+          }
+        },
+        "calibrated_logistic": {
+          "stressBrier": 0.17753088414504864,
+          "meanProbability": 0.3046271283527019,
+          "observed": 0.22592592592592592,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "without_btc": {
+          "stressBrier": 0.17619769824109927,
+          "meanProbability": 0.2705889494827182,
+          "observed": 0.22592592592592592,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "extra_trees": {
+          "stressBrier": 0.17458371105554085,
+          "meanProbability": 0.2548335596928744,
+          "observed": 0.22592592592592592,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        }
+      }
+    },
+    {
+      "first": 1774137600000,
+      "lastSignal": 1781827200000,
+      "fitEnd": 1768780800000,
+      "calibrationStart": 1768867200000,
+      "calibrationEnd": 1774051200000,
+      "models": {
+        "cash": {
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "momentum": {
+          "base": {
+            "netReturn": -0.15015536636080085,
+            "trades": 64,
+            "wins": 20,
+            "profitFactor": 0.2902948768484954,
+            "markedDrawdown": 0.15015536636080085,
+            "lowEnvelopeDrawdown": 0.15217940676537978
+          },
+          "stress": {
+            "netReturn": -0.23663750919060722,
+            "trades": 64,
+            "wins": 15,
+            "profitFactor": 0.11686510907901172,
+            "markedDrawdown": 0.23663750919060722,
+            "lowEnvelopeDrawdown": 0.2384430786772055
+          }
+        },
+        "base_label": {
+          "base": {
+            "netReturn": 0.011458816491824342,
+            "trades": 4,
+            "wins": 2,
+            "profitFactor": 4.052677960999702,
+            "markedDrawdown": 0.0029683360216287502,
+            "lowEnvelopeDrawdown": 0.011534481473020386
+          },
+          "stress": {
+            "netReturn": 0.004550171200331299,
+            "trades": 4,
+            "wins": 2,
+            "profitFactor": 1.6404063376492952,
+            "markedDrawdown": 0.004636016957386281,
+            "lowEnvelopeDrawdown": 0.013129658339260497
+          }
+        },
+        "original_logistic": {
+          "base": {
+            "netReturn": 0.005761387552440933,
+            "trades": 1,
+            "wins": 1,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0026438978867928675
+          },
+          "stress": {
+            "netReturn": 0.004019818017841015,
+            "trades": 1,
+            "wins": 1,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.004314324875044573
+          }
+        },
+        "calibrated_logistic": {
+          "stressBrier": 0.16146366006941928,
+          "meanProbability": 0.22287485953896086,
+          "observed": 0.1935185185185185,
+          "base": {
+            "netReturn": 0.005761387552440933,
+            "trades": 1,
+            "wins": 1,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0026438978867928675
+          },
+          "stress": {
+            "netReturn": 0.004019818017841015,
+            "trades": 1,
+            "wins": 1,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.004314324875044573
+          }
+        },
+        "without_btc": {
+          "stressBrier": 0.15721220856005994,
+          "meanProbability": 0.20101455386893188,
+          "observed": 0.1935185185185185,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "extra_trees": {
+          "stressBrier": 0.15675636980972785,
+          "meanProbability": 0.23427709033354177,
+          "observed": 0.1935185185185185,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        }
+      }
+    },
+    {
+      "first": 1781913600000,
+      "lastSignal": 1789603200000,
+      "fitEnd": 1776556800000,
+      "calibrationStart": 1776643200000,
+      "calibrationEnd": 1781827200000,
+      "models": {
+        "cash": {
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "momentum": {
+          "base": {
+            "netReturn": -0.07559061380529086,
+            "trades": 84,
+            "wins": 29,
+            "profitFactor": 0.7208973176033979,
+            "markedDrawdown": 0.12372272792055729,
+            "lowEnvelopeDrawdown": 0.12654744150409367
+          },
+          "stress": {
+            "netReturn": -0.19777427053097651,
+            "trades": 84,
+            "wins": 20,
+            "profitFactor": 0.41785614189190684,
+            "markedDrawdown": 0.22627209311951615,
+            "lowEnvelopeDrawdown": 0.23005489486508668
+          }
+        },
+        "base_label": {
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "original_logistic": {
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "calibrated_logistic": {
+          "stressBrier": 0.17758332891041076,
+          "meanProbability": 0.17679468209498211,
+          "observed": 0.22592592592592592,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "without_btc": {
+          "stressBrier": 0.17668292703061156,
+          "meanProbability": 0.18321754332489482,
+          "observed": 0.22592592592592592,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "extra_trees": {
+          "stressBrier": 0.1761264895123126,
+          "meanProbability": 0.18444727519522552,
+          "observed": 0.22592592592592592,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        }
+      }
+    },
+    {
+      "first": 1789689600000,
+      "lastSignal": 1797379200000,
+      "fitEnd": 1784332800000,
+      "calibrationStart": 1784419200000,
+      "calibrationEnd": 1789603200000,
+      "models": {
+        "cash": {
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "momentum": {
+          "base": {
+            "netReturn": -0.08619756391990885,
+            "trades": 30,
+            "wins": 10,
+            "profitFactor": 0.4328118035780563,
+            "markedDrawdown": 0.11117592705199332,
+            "lowEnvelopeDrawdown": 0.11400620551767685
+          },
+          "stress": {
+            "netReturn": -0.13094276109425762,
+            "trades": 30,
+            "wins": 8,
+            "profitFactor": 0.27828180797251073,
+            "markedDrawdown": 0.1502325968319307,
+            "lowEnvelopeDrawdown": 0.15291990801901723
+          }
+        },
+        "base_label": {
+          "base": {
+            "netReturn": -0.0035824731552853706,
+            "trades": 2,
+            "wins": 1,
+            "profitFactor": 0.05862373179762223,
+            "markedDrawdown": 0.0038055698622255774,
+            "lowEnvelopeDrawdown": 0.014511717631510268
+          },
+          "stress": {
+            "netReturn": -0.006928876615358237,
+            "trades": 2,
+            "wins": 0,
+            "profitFactor": 0.0,
+            "markedDrawdown": 0.006928876615358237,
+            "lowEnvelopeDrawdown": 0.016081695096382576
+          }
+        },
+        "original_logistic": {
+          "base": {
+            "netReturn": 0.0009349507142630831,
+            "trades": 6,
+            "wins": 3,
+            "profitFactor": 1.0899928471885125,
+            "markedDrawdown": 0.009434816256926104,
+            "lowEnvelopeDrawdown": 0.02851613578320067
+          },
+          "stress": {
+            "netReturn": -0.009194210391135993,
+            "trades": 6,
+            "wins": 1,
+            "profitFactor": 0.481354072166581,
+            "markedDrawdown": 0.01772733554381445,
+            "lowEnvelopeDrawdown": 0.036520440160956014
+          }
+        },
+        "calibrated_logistic": {
+          "stressBrier": 0.16090536420523902,
+          "meanProbability": 0.2209456456322472,
+          "observed": 0.2,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "without_btc": {
+          "stressBrier": 0.16400855890162672,
+          "meanProbability": 0.2663768215192828,
+          "observed": 0.2,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "extra_trees": {
+          "stressBrier": 0.16160663283411533,
+          "meanProbability": 0.26718529823161247,
+          "observed": 0.2,
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        }
+      }
+    }
+  ],
+  "results": {
+    "cash": {
+      "base": {
+        "netReturn": 0.0,
+        "trades": 0,
+        "wins": 0,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0,
+        "adjustedReturnInterval": [
+          0.0,
+          0.0
+        ],
+        "sharpe": null,
+        "sortino": null,
+        "calmar": null,
+        "meanNetPerTrade": null
+      },
+      "stress": {
+        "netReturn": 0.0,
+        "trades": 0,
+        "wins": 0,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0,
+        "adjustedReturnInterval": [
+          0.0,
+          0.0
+        ],
+        "sharpe": null,
+        "sortino": null,
+        "calmar": null,
+        "meanNetPerTrade": null
+      },
+      "failures": [
+        "base: insufficient observations",
+        "base: inconsistent or nonpositive returns",
+        "base: risk or payoff threshold",
+        "base: uncertainty includes loss or zero",
+        "stress: insufficient observations",
+        "stress: inconsistent or nonpositive returns",
+        "stress: risk or payoff threshold",
+        "stress: uncertainty includes loss or zero"
+      ],
+      "fills": []
+    },
+    "momentum": {
+      "base": {
+        "netReturn": -0.37925444058860647,
+        "trades": 238,
+        "wins": 78,
+        "profitFactor": 0.5035287608976315,
+        "markedDrawdown": 0.37925444058860647,
+        "lowEnvelopeDrawdown": 0.38123107785906607,
+        "adjustedReturnInterval": [
+          -0.5714624456436925,
+          -0.10868562208386921
+        ],
+        "sharpe": -3.5484838417211204,
+        "sortino": -4.609318327924782,
+        "calmar": -1.0108038952899396,
+        "meanNetPerTrade": -0.0015935060528933045
+      },
+      "stress": {
+        "netReturn": -0.583874134933062,
+        "trades": 238,
+        "wins": 56,
+        "profitFactor": 0.29440837195112607,
+        "markedDrawdown": 0.583874134933062,
+        "lowEnvelopeDrawdown": 0.5851900946748235,
+        "adjustedReturnInterval": [
+          -0.7194099023593291,
+          -0.3946704245168757
+        ],
+        "sharpe": -6.489198201178839,
+        "sortino": -7.380999661967241,
+        "calmar": -1.0086261267118286,
+        "meanNetPerTrade": -0.0024532526677859745
+      },
+      "failures": [
+        "base: inconsistent or nonpositive returns",
+        "base: risk or payoff threshold",
+        "base: uncertainty includes loss or zero",
+        "stress: inconsistent or nonpositive returns",
+        "stress: risk or payoff threshold",
+        "stress: uncertainty includes loss or zero"
+      ],
+      "fills": [
+        [
+          1766361600000,
+          "ETHUSDT"
+        ],
+        [
+          1766448000000,
+          "ETHUSDT"
+        ],
+        [
+          1767312000000,
+          "AVAXUSDT"
+        ],
+        [
+          1767398400000,
+          "DOTUSDT"
+        ],
+        [
+          1767484800000,
+          "DOTUSDT"
+        ],
+        [
+          1767571200000,
+          "AVAXUSDT"
+        ],
+        [
+          1767657600000,
+          "XRPUSDT"
+        ],
+        [
+          1767744000000,
+          "XRPUSDT"
+        ],
+        [
+          1767830400000,
+          "AVAXUSDT"
+        ],
+        [
+          1767916800000,
+          "DOTUSDT"
+        ],
+        [
+          1768003200000,
+          "DOTUSDT"
+        ],
+        [
+          1768089600000,
+          "DOTUSDT"
+        ],
+        [
+          1768176000000,
+          "DOTUSDT"
+        ],
+        [
+          1768262400000,
+          "DOTUSDT"
+        ],
+        [
+          1768348800000,
+          "DOTUSDT"
+        ],
+        [
+          1768435200000,
+          "DOTUSDT"
+        ],
+        [
+          1768521600000,
+          "DOTUSDT"
+        ],
+        [
+          1768608000000,
+          "SOLUSDT"
+        ],
+        [
+          1768694400000,
+          "DOTUSDT"
+        ],
+        [
+          1768780800000,
+          "DOTUSDT"
+        ],
+        [
+          1768867200000,
+          "DOTUSDT"
+        ],
+        [
+          1768953600000,
+          "DOTUSDT"
+        ],
+        [
+          1769040000000,
+          "XRPUSDT"
+        ],
+        [
+          1769126400000,
+          "BNBUSDT"
+        ],
+        [
+          1769212800000,
+          "BNBUSDT"
+        ],
+        [
+          1769644800000,
+          "BNBUSDT"
+        ],
+        [
+          1771113600000,
+          "PIUSDT"
+        ],
+        [
+          1771200000000,
+          "PIUSDT"
+        ],
+        [
+          1771372800000,
+          "PIUSDT"
+        ],
+        [
+          1771459200000,
+          "PIUSDT"
+        ],
+        [
+          1771545600000,
+          "PIUSDT"
+        ],
+        [
+          1771632000000,
+          "PIUSDT"
+        ],
+        [
+          1771718400000,
+          "PIUSDT"
+        ],
+        [
+          1771804800000,
+          "PIUSDT"
+        ],
+        [
+          1771891200000,
+          "PIUSDT"
+        ],
+        [
+          1771977600000,
+          "PIUSDT"
+        ],
+        [
+          1772064000000,
+          "DOTUSDT"
+        ],
+        [
+          1772150400000,
+          "DOTUSDT"
+        ],
+        [
+          1772236800000,
+          "PIUSDT"
+        ],
+        [
+          1772323200000,
+          "DOTUSDT"
+        ],
+        [
+          1772409600000,
+          "PIUSDT"
+        ],
+        [
+          1772496000000,
+          "PIUSDT"
+        ],
+        [
+          1772582400000,
+          "PIUSDT"
+        ],
+        [
+          1772668800000,
+          "PIUSDT"
+        ],
+        [
+          1772755200000,
+          "PIUSDT"
+        ],
+        [
+          1772841600000,
+          "PIUSDT"
+        ],
+        [
+          1772928000000,
+          "PIUSDT"
+        ],
+        [
+          1773014400000,
+          "PIUSDT"
+        ],
+        [
+          1773100800000,
+          "PIUSDT"
+        ],
+        [
+          1773187200000,
+          "PIUSDT"
+        ],
+        [
+          1773273600000,
+          "PIUSDT"
+        ],
+        [
+          1773360000000,
+          "PIUSDT"
+        ],
+        [
+          1773446400000,
+          "PIUSDT"
+        ],
+        [
+          1773532800000,
+          "PIUSDT"
+        ],
+        [
+          1773619200000,
+          "PIUSDT"
+        ],
+        [
+          1773705600000,
+          "DOTUSDT"
+        ],
+        [
+          1773792000000,
+          "ETHUSDT"
+        ],
+        [
+          1773878400000,
+          "ETHUSDT"
+        ],
+        [
+          1773964800000,
+          "ETHUSDT"
+        ],
+        [
+          1774051200000,
+          "PIUSDT"
+        ],
+        [
+          1774137600000,
+          "PIUSDT"
+        ],
+        [
+          1774224000000,
+          "PIUSDT"
+        ],
+        [
+          1774310400000,
+          "PIUSDT"
+        ],
+        [
+          1774396800000,
+          "PIUSDT"
+        ],
+        [
+          1774483200000,
+          "ETHUSDT"
+        ],
+        [
+          1774569600000,
+          "ETHUSDT"
+        ],
+        [
+          1774656000000,
+          "ETHUSDT"
+        ],
+        [
+          1774742400000,
+          "ETHUSDT"
+        ],
+        [
+          1775001600000,
+          "ETHUSDT"
+        ],
+        [
+          1775088000000,
+          "ETHUSDT"
+        ],
+        [
+          1775606400000,
+          "ETHUSDT"
+        ],
+        [
+          1775692800000,
+          "ETHUSDT"
+        ],
+        [
+          1775779200000,
+          "ETHUSDT"
+        ],
+        [
+          1775865600000,
+          "ETHUSDT"
+        ],
+        [
+          1775952000000,
+          "ETHUSDT"
+        ],
+        [
+          1776038400000,
+          "ETHUSDT"
+        ],
+        [
+          1776124800000,
+          "ETHUSDT"
+        ],
+        [
+          1776211200000,
+          "ETHUSDT"
+        ],
+        [
+          1776297600000,
+          "ETHUSDT"
+        ],
+        [
+          1776384000000,
+          "ETHUSDT"
+        ],
+        [
+          1776470400000,
+          "ETHUSDT"
+        ],
+        [
+          1776556800000,
+          "ETHUSDT"
+        ],
+        [
+          1776643200000,
+          "ETHUSDT"
+        ],
+        [
+          1776729600000,
+          "BTCUSDT"
+        ],
+        [
+          1776816000000,
+          "BTCUSDT"
+        ],
+        [
+          1776902400000,
+          "BTCUSDT"
+        ],
+        [
+          1776988800000,
+          "BTCUSDT"
+        ],
+        [
+          1777075200000,
+          "BTCUSDT"
+        ],
+        [
+          1777161600000,
+          "BTCUSDT"
+        ],
+        [
+          1777248000000,
+          "BTCUSDT"
+        ],
+        [
+          1777334400000,
+          "BTCUSDT"
+        ],
+        [
+          1777420800000,
+          "PIUSDT"
+        ],
+        [
+          1777507200000,
+          "PIUSDT"
+        ],
+        [
+          1777593600000,
+          "DOGEUSDT"
+        ],
+        [
+          1777680000000,
+          "DOGEUSDT"
+        ],
+        [
+          1777766400000,
+          "DOGEUSDT"
+        ],
+        [
+          1777852800000,
+          "DOGEUSDT"
+        ],
+        [
+          1777939200000,
+          "DOGEUSDT"
+        ],
+        [
+          1778025600000,
+          "DOGEUSDT"
+        ],
+        [
+          1778112000000,
+          "DOGEUSDT"
+        ],
+        [
+          1778198400000,
+          "DOGEUSDT"
+        ],
+        [
+          1778284800000,
+          "DOGEUSDT"
+        ],
+        [
+          1778371200000,
+          "DOGEUSDT"
+        ],
+        [
+          1778457600000,
+          "DOGEUSDT"
+        ],
+        [
+          1778544000000,
+          "DOGEUSDT"
+        ],
+        [
+          1778630400000,
+          "DOGEUSDT"
+        ],
+        [
+          1778716800000,
+          "DOGEUSDT"
+        ],
+        [
+          1778803200000,
+          "DOGEUSDT"
+        ],
+        [
+          1778889600000,
+          "DOGEUSDT"
+        ],
+        [
+          1778976000000,
+          "DOGEUSDT"
+        ],
+        [
+          1779062400000,
+          "DOGEUSDT"
+        ],
+        [
+          1779148800000,
+          "DOGEUSDT"
+        ],
+        [
+          1779235200000,
+          "LINKUSDT"
+        ],
+        [
+          1779321600000,
+          "LINKUSDT"
+        ],
+        [
+          1779408000000,
+          "DOTUSDT"
+        ],
+        [
+          1779494400000,
+          "BNBUSDT"
+        ],
+        [
+          1779580800000,
+          "DOTUSDT"
+        ],
+        [
+          1779667200000,
+          "BNBUSDT"
+        ],
+        [
+          1779753600000,
+          "BNBUSDT"
+        ],
+        [
+          1779840000000,
+          "BNBUSDT"
+        ],
+        [
+          1779926400000,
+          "BNBUSDT"
+        ],
+        [
+          1780185600000,
+          "BNBUSDT"
+        ],
+        [
+          1780272000000,
+          "BNBUSDT"
+        ],
+        [
+          1780358400000,
+          "BNBUSDT"
+        ],
+        [
+          1782432000000,
+          "SOLUSDT"
+        ],
+        [
+          1782518400000,
+          "SOLUSDT"
+        ],
+        [
+          1782604800000,
+          "SOLUSDT"
+        ],
+        [
+          1782691200000,
+          "SOLUSDT"
+        ],
+        [
+          1782777600000,
+          "SOLUSDT"
+        ],
+        [
+          1782864000000,
+          "SOLUSDT"
+        ],
+        [
+          1782950400000,
+          "SOLUSDT"
+        ],
+        [
+          1783036800000,
+          "SOLUSDT"
+        ],
+        [
+          1783123200000,
+          "SOLUSDT"
+        ],
+        [
+          1783209600000,
+          "SOLUSDT"
+        ],
+        [
+          1783296000000,
+          "SOLUSDT"
+        ],
+        [
+          1783382400000,
+          "SOLUSDT"
+        ],
+        [
+          1783468800000,
+          "SOLUSDT"
+        ],
+        [
+          1783555200000,
+          "SOLUSDT"
+        ],
+        [
+          1783641600000,
+          "AVAXUSDT"
+        ],
+        [
+          1783728000000,
+          "AVAXUSDT"
+        ],
+        [
+          1783814400000,
+          "AVAXUSDT"
+        ],
+        [
+          1783900800000,
+          "SOLUSDT"
+        ],
+        [
+          1783987200000,
+          "SOLUSDT"
+        ],
+        [
+          1784073600000,
+          "ETHUSDT"
+        ],
+        [
+          1784160000000,
+          "ETHUSDT"
+        ],
+        [
+          1784246400000,
+          "ETHUSDT"
+        ],
+        [
+          1784332800000,
+          "ETHUSDT"
+        ],
+        [
+          1784419200000,
+          "ETHUSDT"
+        ],
+        [
+          1784505600000,
+          "ETHUSDT"
+        ],
+        [
+          1784592000000,
+          "ETHUSDT"
+        ],
+        [
+          1784678400000,
+          "ETHUSDT"
+        ],
+        [
+          1784764800000,
+          "ETHUSDT"
+        ],
+        [
+          1784851200000,
+          "ETHUSDT"
+        ],
+        [
+          1784937600000,
+          "ETHUSDT"
+        ],
+        [
+          1785024000000,
+          "ETHUSDT"
+        ],
+        [
+          1785110400000,
+          "LINKUSDT"
+        ],
+        [
+          1785196800000,
+          "ETHUSDT"
+        ],
+        [
+          1785283200000,
+          "LINKUSDT"
+        ],
+        [
+          1785369600000,
+          "ETHUSDT"
+        ],
+        [
+          1785456000000,
+          "ETHUSDT"
+        ],
+        [
+          1785542400000,
+          "ETHUSDT"
+        ],
+        [
+          1785628800000,
+          "ADAUSDT"
+        ],
+        [
+          1785715200000,
+          "ADAUSDT"
+        ],
+        [
+          1785801600000,
+          "ADAUSDT"
+        ],
+        [
+          1785888000000,
+          "ADAUSDT"
+        ],
+        [
+          1785974400000,
+          "PIUSDT"
+        ],
+        [
+          1786060800000,
+          "ADAUSDT"
+        ],
+        [
+          1786147200000,
+          "ADAUSDT"
+        ],
+        [
+          1786233600000,
+          "ADAUSDT"
+        ],
+        [
+          1786320000000,
+          "ADAUSDT"
+        ],
+        [
+          1786406400000,
+          "ADAUSDT"
+        ],
+        [
+          1786492800000,
+          "BNBUSDT"
+        ],
+        [
+          1786579200000,
+          "ADAUSDT"
+        ],
+        [
+          1786665600000,
+          "ADAUSDT"
+        ],
+        [
+          1786752000000,
+          "ADAUSDT"
+        ],
+        [
+          1786838400000,
+          "LINKUSDT"
+        ],
+        [
+          1786924800000,
+          "ADAUSDT"
+        ],
+        [
+          1787011200000,
+          "LINKUSDT"
+        ],
+        [
+          1787097600000,
+          "LINKUSDT"
+        ],
+        [
+          1787184000000,
+          "LINKUSDT"
+        ],
+        [
+          1787270400000,
+          "LINKUSDT"
+        ],
+        [
+          1787356800000,
+          "LINKUSDT"
+        ],
+        [
+          1787443200000,
+          "LINKUSDT"
+        ],
+        [
+          1787529600000,
+          "XRPUSDT"
+        ],
+        [
+          1787616000000,
+          "LINKUSDT"
+        ],
+        [
+          1787702400000,
+          "LINKUSDT"
+        ],
+        [
+          1787788800000,
+          "LINKUSDT"
+        ],
+        [
+          1787875200000,
+          "SOLUSDT"
+        ],
+        [
+          1787961600000,
+          "LINKUSDT"
+        ],
+        [
+          1788048000000,
+          "LINKUSDT"
+        ],
+        [
+          1788134400000,
+          "LINKUSDT"
+        ],
+        [
+          1788220800000,
+          "SOLUSDT"
+        ],
+        [
+          1788307200000,
+          "XRPUSDT"
+        ],
+        [
+          1788393600000,
+          "XRPUSDT"
+        ],
+        [
+          1788480000000,
+          "XRPUSDT"
+        ],
+        [
+          1788566400000,
+          "XRPUSDT"
+        ],
+        [
+          1788652800000,
+          "XRPUSDT"
+        ],
+        [
+          1788739200000,
+          "XRPUSDT"
+        ],
+        [
+          1788825600000,
+          "DOTUSDT"
+        ],
+        [
+          1788912000000,
+          "DOTUSDT"
+        ],
+        [
+          1788998400000,
+          "DOTUSDT"
+        ],
+        [
+          1789084800000,
+          "DOTUSDT"
+        ],
+        [
+          1789171200000,
+          "DOTUSDT"
+        ],
+        [
+          1789257600000,
+          "DOTUSDT"
+        ],
+        [
+          1789344000000,
+          "DOTUSDT"
+        ],
+        [
+          1789430400000,
+          "DOTUSDT"
+        ],
+        [
+          1789516800000,
+          "DOTUSDT"
+        ],
+        [
+          1789603200000,
+          "DOTUSDT"
+        ],
+        [
+          1789689600000,
+          "DOTUSDT"
+        ],
+        [
+          1789776000000,
+          "DOTUSDT"
+        ],
+        [
+          1789862400000,
+          "AVAXUSDT"
+        ],
+        [
+          1789948800000,
+          "AVAXUSDT"
+        ],
+        [
+          1790035200000,
+          "AVAXUSDT"
+        ],
+        [
+          1790121600000,
+          "AVAXUSDT"
+        ],
+        [
+          1790208000000,
+          "AVAXUSDT"
+        ],
+        [
+          1790294400000,
+          "LTCUSDT"
+        ],
+        [
+          1790380800000,
+          "AVAXUSDT"
+        ],
+        [
+          1790467200000,
+          "AVAXUSDT"
+        ],
+        [
+          1790553600000,
+          "AVAXUSDT"
+        ],
+        [
+          1790640000000,
+          "AVAXUSDT"
+        ],
+        [
+          1790726400000,
+          "AVAXUSDT"
+        ],
+        [
+          1790812800000,
+          "AVAXUSDT"
+        ],
+        [
+          1790899200000,
+          "AVAXUSDT"
+        ],
+        [
+          1790985600000,
+          "AVAXUSDT"
+        ],
+        [
+          1791072000000,
+          "AVAXUSDT"
+        ],
+        [
+          1791158400000,
+          "AVAXUSDT"
+        ],
+        [
+          1791244800000,
+          "AVAXUSDT"
+        ],
+        [
+          1791331200000,
+          "AVAXUSDT"
+        ],
+        [
+          1791417600000,
+          "AVAXUSDT"
+        ],
+        [
+          1791504000000,
+          "AVAXUSDT"
+        ],
+        [
+          1791590400000,
+          "DOTUSDT"
+        ],
+        [
+          1791676800000,
+          "DOTUSDT"
+        ],
+        [
+          1791763200000,
+          "LTCUSDT"
+        ],
+        [
+          1791936000000,
+          "DOTUSDT"
+        ],
+        [
+          1793232000000,
+          "BNBUSDT"
+        ],
+        [
+          1797033600000,
+          "PIUSDT"
+        ],
+        [
+          1797206400000,
+          "PIUSDT"
+        ],
+        [
+          1797292800000,
+          "PIUSDT"
+        ]
+      ]
+    },
+    "base_label": {
+      "base": {
+        "netReturn": -0.11620129158949688,
+        "trades": 44,
+        "wins": 15,
+        "profitFactor": 0.4739819333990797,
+        "markedDrawdown": 0.13188853793490327,
+        "lowEnvelopeDrawdown": 0.1412478978838866,
+        "adjustedReturnInterval": [
+          -0.315968568152671,
+          0.05196409016374913
+        ],
+        "sharpe": -1.6181333605599637,
+        "sortino": -1.9307994911381732,
+        "calmar": -0.8925435998862106,
+        "meanNetPerTrade": -0.0026409384452158384
+      },
+      "stress": {
+        "netReturn": -0.17898608239225822,
+        "trades": 44,
+        "wins": 12,
+        "profitFactor": 0.30741862506236683,
+        "markedDrawdown": 0.18522093423524114,
+        "lowEnvelopeDrawdown": 0.1939456754030731,
+        "adjustedReturnInterval": [
+          -0.3927811495470193,
+          0.007092868171837645
+        ],
+        "sharpe": -2.521283842198044,
+        "sortino": -2.832182136157481,
+        "calmar": -0.9784630742491089,
+        "meanNetPerTrade": -0.004067865508914959
+      },
+      "failures": [
+        "base: insufficient observations",
+        "base: inconsistent or nonpositive returns",
+        "base: risk or payoff threshold",
+        "base: uncertainty includes loss or zero",
+        "stress: insufficient observations",
+        "stress: inconsistent or nonpositive returns",
+        "stress: risk or payoff threshold",
+        "stress: uncertainty includes loss or zero"
+      ],
+      "fills": [
+        [
+          1768262400000,
+          "XRPUSDT"
+        ],
+        [
+          1768694400000,
+          "DOGEUSDT"
+        ],
+        [
+          1768780800000,
+          "DOGEUSDT"
+        ],
+        [
+          1768867200000,
+          "DOGEUSDT"
+        ],
+        [
+          1769040000000,
+          "XRPUSDT"
+        ],
+        [
+          1769299200000,
+          "XRPUSDT"
+        ],
+        [
+          1769385600000,
+          "XRPUSDT"
+        ],
+        [
+          1769731200000,
+          "XRPUSDT"
+        ],
+        [
+          1769817600000,
+          "XRPUSDT"
+        ],
+        [
+          1769904000000,
+          "XRPUSDT"
+        ],
+        [
+          1769990400000,
+          "DOGEUSDT"
+        ],
+        [
+          1770076800000,
+          "XRPUSDT"
+        ],
+        [
+          1770163200000,
+          "LINKUSDT"
+        ],
+        [
+          1770249600000,
+          "SOLUSDT"
+        ],
+        [
+          1770336000000,
+          "LINKUSDT"
+        ],
+        [
+          1770422400000,
+          "LINKUSDT"
+        ],
+        [
+          1770508800000,
+          "LINKUSDT"
+        ],
+        [
+          1770595200000,
+          "BNBUSDT"
+        ],
+        [
+          1770681600000,
+          "BNBUSDT"
+        ],
+        [
+          1770768000000,
+          "BNBUSDT"
+        ],
+        [
+          1770854400000,
+          "DOGEUSDT"
+        ],
+        [
+          1770940800000,
+          "DOGEUSDT"
+        ],
+        [
+          1771027200000,
+          "DOGEUSDT"
+        ],
+        [
+          1771113600000,
+          "DOGEUSDT"
+        ],
+        [
+          1771977600000,
+          "PIUSDT"
+        ],
+        [
+          1772496000000,
+          "DOTUSDT"
+        ],
+        [
+          1772582400000,
+          "DOTUSDT"
+        ],
+        [
+          1772755200000,
+          "DOTUSDT"
+        ],
+        [
+          1772841600000,
+          "DOTUSDT"
+        ],
+        [
+          1772928000000,
+          "DOTUSDT"
+        ],
+        [
+          1773014400000,
+          "DOTUSDT"
+        ],
+        [
+          1773100800000,
+          "DOTUSDT"
+        ],
+        [
+          1773187200000,
+          "DOTUSDT"
+        ],
+        [
+          1773360000000,
+          "PIUSDT"
+        ],
+        [
+          1773446400000,
+          "DOTUSDT"
+        ],
+        [
+          1773532800000,
+          "PIUSDT"
+        ],
+        [
+          1773619200000,
+          "PIUSDT"
+        ],
+        [
+          1773792000000,
+          "PIUSDT"
+        ],
+        [
+          1780704000000,
+          "ADAUSDT"
+        ],
+        [
+          1780790400000,
+          "ADAUSDT"
+        ],
+        [
+          1780876800000,
+          "AVAXUSDT"
+        ],
+        [
+          1781827200000,
+          "PIUSDT"
+        ],
+        [
+          1795219200000,
+          "DOTUSDT"
+        ],
+        [
+          1796083200000,
+          "ADAUSDT"
+        ]
+      ]
+    },
+    "original_logistic": {
+      "base": {
+        "netReturn": 0.015945850396703598,
+        "trades": 22,
+        "wins": 11,
+        "profitFactor": 1.2852782712568829,
+        "markedDrawdown": 0.030267213766551376,
+        "lowEnvelopeDrawdown": 0.03698514562882549,
+        "adjustedReturnInterval": [
+          -0.07473992911544543,
+          0.15244119802555703
+        ],
+        "sharpe": 0.4338302401727872,
+        "sortino": 0.8650995139356021,
+        "calmar": 0.5342117594664086,
+        "meanNetPerTrade": 0.0007248113816683454
+      },
+      "stress": {
+        "netReturn": -0.021324993027522776,
+        "trades": 22,
+        "wins": 8,
+        "profitFactor": 0.7185783888105672,
+        "markedDrawdown": 0.03824607143324779,
+        "lowEnvelopeDrawdown": 0.05518249492730762,
+        "adjustedReturnInterval": [
+          -0.1181438094681711,
+          0.11053542201856421
+        ],
+        "sharpe": -0.549463519781188,
+        "sortino": -0.8665605874960132,
+        "calmar": -0.565233188845769,
+        "meanNetPerTrade": -0.0009693178648873989
+      },
+      "failures": [
+        "base: insufficient observations",
+        "base: inconsistent or nonpositive returns",
+        "base: risk or payoff threshold",
+        "base: uncertainty includes loss or zero",
+        "stress: insufficient observations",
+        "stress: inconsistent or nonpositive returns",
+        "stress: risk or payoff threshold",
+        "stress: uncertainty includes loss or zero"
+      ],
+      "fills": [
+        [
+          1767052800000,
+          "SOLUSDT"
+        ],
+        [
+          1768262400000,
+          "XRPUSDT"
+        ],
+        [
+          1768521600000,
+          "LINKUSDT"
+        ],
+        [
+          1768867200000,
+          "DOGEUSDT"
+        ],
+        [
+          1769040000000,
+          "XRPUSDT"
+        ],
+        [
+          1769731200000,
+          "XRPUSDT"
+        ],
+        [
+          1770768000000,
+          "DOGEUSDT"
+        ],
+        [
+          1770854400000,
+          "DOGEUSDT"
+        ],
+        [
+          1770940800000,
+          "DOGEUSDT"
+        ],
+        [
+          1771977600000,
+          "ADAUSDT"
+        ],
+        [
+          1772928000000,
+          "AVAXUSDT"
+        ],
+        [
+          1773014400000,
+          "DOTUSDT"
+        ],
+        [
+          1773100800000,
+          "DOTUSDT"
+        ],
+        [
+          1773446400000,
+          "DOTUSDT"
+        ],
+        [
+          1773532800000,
+          "DOTUSDT"
+        ],
+        [
+          1780790400000,
+          "LTCUSDT"
+        ],
+        [
+          1795219200000,
+          "DOTUSDT"
+        ],
+        [
+          1795564800000,
+          "DOTUSDT"
+        ],
+        [
+          1796083200000,
+          "ADAUSDT"
+        ],
+        [
+          1796256000000,
+          "ADAUSDT"
+        ],
+        [
+          1796428800000,
+          "DOTUSDT"
+        ],
+        [
+          1796515200000,
+          "AVAXUSDT"
+        ]
+      ]
+    },
+    "calibrated_logistic": {
+      "base": {
+        "netReturn": 0.005761387552440933,
+        "trades": 1,
+        "wins": 1,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0026438978867928675,
+        "adjustedReturnInterval": [
+          0.0,
+          0.029140791554080447
+        ],
+        "sharpe": 1.0069204977995476,
+        "sortino": null,
+        "calmar": null,
+        "meanNetPerTrade": 0.005761387552440933
+      },
+      "stress": {
+        "netReturn": 0.004019818017841015,
+        "trades": 1,
+        "wins": 1,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.004314324875044573,
+        "adjustedReturnInterval": [
+          0.0,
+          0.020261330324633287
+        ],
+        "sharpe": 1.0069204977995476,
+        "sortino": null,
+        "calmar": null,
+        "meanNetPerTrade": 0.004019818017841015
+      },
+      "failures": [
+        "base: insufficient observations",
+        "base: inconsistent or nonpositive returns",
+        "base: risk or payoff threshold",
+        "base: uncertainty includes loss or zero",
+        "stress: insufficient observations",
+        "stress: inconsistent or nonpositive returns",
+        "stress: risk or payoff threshold",
+        "stress: uncertainty includes loss or zero"
+      ],
+      "fills": [
+        [
+          1780790400000,
+          "LTCUSDT"
+        ]
+      ]
+    },
+    "without_btc": {
+      "base": {
+        "netReturn": 0.0,
+        "trades": 0,
+        "wins": 0,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0,
+        "adjustedReturnInterval": [
+          0.0,
+          0.0
+        ],
+        "sharpe": null,
+        "sortino": null,
+        "calmar": null,
+        "meanNetPerTrade": null
+      },
+      "stress": {
+        "netReturn": 0.0,
+        "trades": 0,
+        "wins": 0,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0,
+        "adjustedReturnInterval": [
+          0.0,
+          0.0
+        ],
+        "sharpe": null,
+        "sortino": null,
+        "calmar": null,
+        "meanNetPerTrade": null
+      },
+      "failures": [
+        "base: insufficient observations",
+        "base: inconsistent or nonpositive returns",
+        "base: risk or payoff threshold",
+        "base: uncertainty includes loss or zero",
+        "stress: insufficient observations",
+        "stress: inconsistent or nonpositive returns",
+        "stress: risk or payoff threshold",
+        "stress: uncertainty includes loss or zero"
+      ],
+      "fills": []
+    },
+    "extra_trees": {
+      "base": {
+        "netReturn": 0.0,
+        "trades": 0,
+        "wins": 0,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0,
+        "adjustedReturnInterval": [
+          0.0,
+          0.0
+        ],
+        "sharpe": null,
+        "sortino": null,
+        "calmar": null,
+        "meanNetPerTrade": null
+      },
+      "stress": {
+        "netReturn": 0.0,
+        "trades": 0,
+        "wins": 0,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0,
+        "adjustedReturnInterval": [
+          0.0,
+          0.0
+        ],
+        "sharpe": null,
+        "sortino": null,
+        "calmar": null,
+        "meanNetPerTrade": null
+      },
+      "failures": [
+        "base: insufficient observations",
+        "base: inconsistent or nonpositive returns",
+        "base: risk or payoff threshold",
+        "base: uncertainty includes loss or zero",
+        "stress: insufficient observations",
+        "stress: inconsistent or nonpositive returns",
+        "stress: risk or payoff threshold",
+        "stress: uncertainty includes loss or zero"
+      ],
+      "fills": []
+    }
+  },
+  "decision": "NO TRADE",
+  "independentHoldout": false,
+  "limitations": "Exploratory reused universe and dates. Normalized equity only, synthetic costs and fills, no lot/minimum or historical depth. Overlapping market risks. Weekly circular bootstrap family adjustment within this study only. Annualized daily ratios assume zero cash return. No release authority."
+}

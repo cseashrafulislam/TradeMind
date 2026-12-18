@@ -12,12 +12,12 @@ Decimal.set({precision:40,rounding:Decimal.ROUND_DOWN});
 const D=x=>new Decimal(x),category="USDT-FUTURES";
 const day=t=>new Date(t).toISOString().slice(0,10);
 const canonical=x=>x&&typeof x==="object"?Array.isArray(x)?x.map(canonical):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
-const costs={BASE:{halfSpread:"0.00025",slip:"0.001",feeMult:1},STRESS:{halfSpread:"0.0005",slip:"0.002",feeMult:2}};
+export const costs={BASE:{halfSpread:"0.00025",slip:"0.001",feeMult:1},STRESS:{halfSpread:"0.0005",slip:"0.002",feeMult:2}};
 export function dataset(directory){
  const read=f=>JSON.parse(fs.readFileSync(path.join(directory,f),"utf8")),m=read("manifest.json");
  if(m.schema!=="FUTURES_HOURLY_MANIFEST_V1"||!m.universe?.length||new Set(m.universe).size!==m.universe.length||
     ![m.start,m.evaluationStart,m.end].every(n=>Number.isSafeInteger(n)&&!(n%HOUR))||
-    m.start+HISTORY*HOUR>m.evaluationStart||m.evaluationStart>=m.end)throw Error("Invalid hourly manifest");
+    m.end>Date.now()||m.start+HISTORY*HOUR>m.evaluationStart||m.evaluationStart>=m.end)throw Error("Invalid hourly manifest");
  const markets=m.universe.map(symbol=>{
   if(!/^[A-Z0-9]{2,24}USDT$/.test(symbol))throw Error("Invalid symbol");
   const {sha256,...d}=read(symbol+".json"),i=d.instrument;
@@ -42,8 +42,8 @@ export function dataset(directory){
 }
 // No historical book: prior turnover, synthetic depth, spread and adverse execution.
 // Current bar contributes only its open before selection. Funding feature lags settlement.
-function snapshot(a,j,now,c){
- const prev=a.market.slice(j-24,j),px=D(a.market[j][1]),volume=prev.reduce((v,r)=>v+Number(r[4])*Number(r[5]),0);
+function snapshot(a,j,now,c,priorOnly){
+ const prev=a.market.slice(j-24,j),px=D(priorOnly?prev.at(-1)[4]:a.market[j][1]),volume=prev.reduce((v,r)=>v+Number(r[4])*Number(r[5]),0);
  const depth=D(Math.min(...prev.map(r=>Number(r[5])))).times(".005").toFixed();
  const rate=a.funding.get(Math.floor((now-1)/a.interval)*a.interval);
  return {symbol:a.symbol,category,bid1Price:px.times(D(1).minus(c.halfSpread)).toFixed(),ask1Price:px.times(D(1).plus(c.halfSpread)).toFixed(),
@@ -52,9 +52,13 @@ function snapshot(a,j,now,c){
 export function exitTrade(a,j,plan,c,endAt=Infinity){
  const long=plan.side==="buy",sign=long?1:-1,q=D(plan.qty),fee=D(a.instrument.takerFeeRate).times(c.feeMult);
  const friction=D(c.halfSpread).plus(c.slip);
- const entry=D(a.market[j][1]).times(D(1).plus(friction.times(sign)));
+ const tick=a.instrument.priceMultiplier;
+ const adverse=(p,dir)=>c.tickRounding?D(p).div(tick)[dir>0?"ceil":"floor"]().times(tick):p;
+ const entry=adverse(D(a.market[j][1]).times(D(1).plus(friction.times(sign))),sign);
+ if(c.tickRounding&&(entry.times(q).lt(a.instrument.minOrderAmount)||
+   (long?entry.lte(plan.stopLoss):entry.gte(plan.stopLoss))))return null;
  if(long?entry.gt(plan.price):entry.lt(plan.price))return null;
- const deadline=closeDeadline(plan.style,plan.signalAt);
+ const deadline=c.holdHours?plan.signalAt+c.holdHours*HOUR:closeDeadline(plan.style,plan.signalAt);
  let funding=D(0),exit,reason,k,at;
  for(k=j;k<a.market.length;k++){
   const [t,open,high,low,close]=a.mark[k],end=t+HOUR;
@@ -66,33 +70,50 @@ export function exitTrade(a,j,plan,c,endAt=Infinity){
   funding=funding.plus(stopped||target?Decimal.min(0,charge):charge);
   if(!stopped&&!target&&!due)continue;
   const anchor=stopped?(long?Decimal.min(open,plan.stopLoss):Decimal.max(open,plan.stopLoss)):target?D(plan.takeProfit):D(a.market[k][4]);
-  exit=anchor.times(D(1).minus(friction.times(sign)));at=end;
+  const worst=stopped&&c.worstStop?(long?Decimal.min(anchor,a.market[k][3],low):Decimal.max(anchor,a.market[k][2],high)):anchor;
+  exit=adverse(worst.times(D(1).minus(friction.times(sign))),-sign);at=end;
   reason=stopped?"STOP":target?"TARGET":end>=deadline?"TIME":"END";break;
  }
  const gross=exit.minus(entry).times(sign).times(q),fees=entry.plus(exit).times(q).times(fee);
  return {symbol:a.symbol,side:plan.side,qty:plan.qty,entryAt:plan.signalAt,at,reason,entry:entry.toFixed(),exit:exit.toFixed(),
   gross:gross.toFixed(),fee:fees.toFixed(),funding:funding.toFixed(),net:gross.minus(fees).plus(funding).toFixed()};
 }
-export function replay({m,markets},budget,scenario,limit=3){
+// Breadth compares two already closed UTC hourly candles per instrument.
+export function breadthDirection(markets,j){
+ if(!markets.length||j<25)throw Error("Insufficient breadth history");
+ const counts={buy:0,sell:0};
+ for(const a of markets){
+  const move=D(a.market[j-1][4]).cmp(a.market[j-25][4]);
+  if(move)counts[move>0?"buy":"sell"]++;
+ }
+ return ["buy","sell"].find(side=>counts[side]*3>=2*markets.length)??null;
+}
+export function replay({m,markets},budget,scenario,limit=3,policy=null){
  if(!capitalAmount(budget)||!Object.hasOwn(costs,scenario)||![1,2,3].includes(limit))throw Error("Invalid replay parameters");
- const c=costs[scenario],configs=markets.map(a=>({symbol:a.symbol,category,marginMode:"isolated",leverage:"1"}));
+ if(policy&&(![2,3,4,5].includes(policy.holdHours)||typeof policy.breadth!=="boolean"||typeof policy.worstStop!=="boolean"))throw Error("Unknown replay policy");
+ const c=policy?{...costs[scenario],tickRounding:true,holdHours:policy.holdHours,worstStop:policy.worstStop}:costs[scenario],configs=markets.map(a=>({symbol:a.symbol,category,marginMode:"isolated",leverage:"1"}));
  const bySymbol=new Map(markets.map(a=>[a.symbol,a])),ledger=[],attempts={},skips={};
  let cash=D(budget),summary=null,daily=null,nextAt=m.evaluationStart,halt=null;
  for(let now=m.evaluationStart;now<m.end;now+=HOUR){
   if(now<nextAt||(attempts[day(now)]||0)>=limit)continue;
   const j=(now-m.start)/HOUR;
-  const pool=scanPool(markets.map(a=>a.instrument),markets.map(a=>snapshot(a,j,now,c)),configs,budget,cash,now);
+  const side=policy?.breadth?breadthDirection(markets,j):null;
+  if(policy?.breadth&&!side){skips.mixed=(skips.mixed||0)+1;continue;}
+  const pool=scanPool(markets.map(a=>a.instrument),markets.map(a=>snapshot(a,j,now,c,!!policy)),configs,budget,cash,now);
   const candidates=[];
   for(const row of pool.ready.slice(0,3)){
    const a=bySymbol.get(row.symbol),plan=intradayPlan(row.ticker,row.instrument,a.market.slice(j-HISTORY,j),budget,cash,now);
-   if(plan.side)candidates.push({plan,a});
+   if(plan.side&&side&&plan.side!==side)skips.opposed=(skips.opposed||0)+1;
+   else if(plan.side)candidates.push({plan,a});
    else skips[plan.reason]=(skips[plan.reason]||0)+1;
   }
   if(!candidates.length)continue;
   const {plan,a}=candidates.sort(costRank)[0];
   attempts[day(now)]=(attempts[day(now)]||0)+1;
   const trade=exitTrade(a,j,plan,c,m.end);
-  if(!trade)continue;
+  if(!trade){if(policy)skips.unfilled=(skips.unfilled||0)+1;continue;}
+  if(policy&&D(trade.qty).times(trade.entry).times(D(1).plus(D(a.instrument.takerFeeRate).times(c.feeMult))).gt(cash))
+   throw Error("Insufficient cash");
   ledger.push(trade);cash=cash.plus(trade.net);summary=addProfit(summary,trade);
   daily=dailyProfit(daily,trade.at,trade);
   if(!cash.minus(budget).eq(summary.net)||!D(summary.gross).minus(summary.fee).plus(summary.funding).eq(summary.net))throw Error("Unbalanced replay");

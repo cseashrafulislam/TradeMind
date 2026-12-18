@@ -1,0 +1,126 @@
+{
+  "schema": "QUANT_DIAGNOSTIC_V2",
+  "budget": "100",
+  "sourceHashes": {
+    "ETHUSDT": "599448b51b21e41e3043a3afc7e4f3f7a97b38996a751f5ede5da1bdf2efaceb",
+    "SOLUSDT": "f3c9d4a8e41500f7465bf12f414f9eb394d928ff2426b84cba4b81163fb1c0ee",
+    "XRPUSDT": "749a4947f3f08240687cb12933d2f6c0c9f2da61af4f02db76051208582af389",
+    "DOGEUSDT": "65406e4e930df7264fb2903a47eb7c7ce598223c9b9f889c25788d6411107a3e",
+    "ADAUSDT": "04503f0a5d987368c769e4c5d8fd185880c26aa24ca73dc06b2f435b2b55055f",
+    "LINKUSDT": "5a723a954724963c42a55dfa04f9d163a73abd961da21cca7c61c0784d1599ff",
+    "LTCUSDT": "5f052cc2ca8d778412f4499842b0a5da5015dfd28bc30f17536f39676945a85b",
+    "AVAXUSDT": "35901f7c634fc0c06b45c0c5c2bac9712e5a7eac371a751aff6492bddf229714"
+  },
+  "candidates": [
+    {
+      "strategy": "BREAKOUT_BOTH",
+      "policy": "BASELINE",
+      "eligible": false,
+      "worstReturn": -0.0228858587483,
+      "medianReturn": -0.0173498745748
+    },
+    {
+      "strategy": "BREAKOUT_BOTH",
+      "policy": "CAPITAL_GUARD",
+      "eligible": false,
+      "worstReturn": -0.011732710132,
+      "medianReturn": -0.0083789844816
+    },
+    {
+      "strategy": "BREAKOUT_BOTH",
+      "policy": "REGIME_GUARD",
+      "eligible": false,
+      "worstReturn": -0.0102908209746,
+      "medianReturn": -0.003688759808
+    },
+    {
+      "strategy": "BREAKOUT_LONG",
+      "policy": "BASELINE",
+      "eligible": false,
+      "worstReturn": -0.0106299098424,
+      "medianReturn": 0.0
+    },
+    {
+      "strategy": "BREAKOUT_LONG",
+      "policy": "CAPITAL_GUARD",
+      "eligible": false,
+      "worstReturn": -0.0029687515012,
+      "medianReturn": 0.0
+    },
+    {
+      "strategy": "BREAKOUT_LONG",
+      "policy": "REGIME_GUARD",
+      "eligible": false,
+      "worstReturn": 0.0,
+      "medianReturn": 0.0
+    },
+    {
+      "strategy": "BREAKOUT_SHORT",
+      "policy": "BASELINE",
+      "eligible": false,
+      "worstReturn": -0.0228858587483,
+      "medianReturn": -0.003616338676
+    },
+    {
+      "strategy": "BREAKOUT_SHORT",
+      "policy": "CAPITAL_GUARD",
+      "eligible": false,
+      "worstReturn": -0.0103451603644,
+      "medianReturn": -0.0083789844816
+    },
+    {
+      "strategy": "BREAKOUT_SHORT",
+      "policy": "REGIME_GUARD",
+      "eligible": false,
+      "worstReturn": -0.0102908209746,
+      "medianReturn": -0.003688759808
+    },
+    {
+      "strategy": "ROTATION_BOTH",
+      "policy": "BASELINE",
+      "eligible": false,
+      "worstReturn": -0.0355012435168,
+      "medianReturn": -0.022744722822
+    },
+    {
+      "strategy": "ROTATION_BOTH",
+      "policy": "CAPITAL_GUARD",
+      "eligible": false,
+      "worstReturn": -0.012778400122,
+      "medianReturn": -0.0077112413216
+    },
+    {
+      "strategy": "ROTATION_BOTH",
+      "policy": "REGIME_GUARD",
+      "eligible": false,
+      "worstReturn": -0.009402867278,
+      "medianReturn": -0.005613492074
+    },
+    {
+      "strategy": "RANGE_BOTH",
+      "policy": "BASELINE",
+      "eligible": false,
+      "worstReturn": -0.014240587706,
+      "medianReturn": -0.00490222972
+    },
+    {
+      "strategy": "RANGE_BOTH",
+      "policy": "CAPITAL_GUARD",
+      "eligible": false,
+      "worstReturn": -0.007884836836,
+      "medianReturn": -0.00316167537
+    },
+    {
+      "strategy": "RANGE_BOTH",
+      "policy": "REGIME_GUARD",
+      "eligible": false,
+      "worstReturn": 0.0,
+      "medianReturn": 0.0
+    }
+  ],
+  "selected": null,
+  "confirmation": [],
+  "diagnosticPass": false,
+  "decision": "RESEARCH_ONLY_NO_ORDERS",
+  "limitations": "Previously observed historical period; not independent holdout evidence. Flat wallet resets per fold. No automatic promotion, exchange orders or guaranteed profit."
+}

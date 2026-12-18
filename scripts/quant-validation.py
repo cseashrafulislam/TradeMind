@@ -12,8 +12,8 @@ wallet = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wallet)
 
 def eligible(rows):
-    return all(r["trades"] >= 10 and r["netReturn"] > 0
-               and r["profitFactor"] is not None and r["profitFactor"] >= 1.2
+    return bool(rows) and all(r["trades"] >= 10 and r["netReturn"] > 0
+               and r["profitFactor"] is not None and r["profitFactor"] >= 1.30
                and r["lowEnvelopeDrawdown"] <= .05 for r in rows)
 
 def evaluate(markets, budget):
@@ -41,7 +41,7 @@ def evaluate(markets, budget):
                     key=lambda c: (-c["worstReturn"], -c["medianReturn"], c["strategy"], c["policy"]))
     winner = ranked[0] if ranked else None
     confirmation = replay(winner["strategy"], winner["policy"], start+45*day, end) if winner else []
-    return {"schema": "QUANT_DIAGNOSTIC_V1", "budget": wallet.budget_key(budget),
+    return {"schema": "QUANT_DIAGNOSTIC_V2", "budget": wallet.budget_key(budget),
             "sourceHashes": {s:m.hash for s,m in markets.items()},
             "candidates": candidates, "selected": {k:winner[k] for k in ("strategy","policy")} if winner else None,
             "confirmation": confirmation, "diagnosticPass": bool(confirmation and eligible(confirmation)),

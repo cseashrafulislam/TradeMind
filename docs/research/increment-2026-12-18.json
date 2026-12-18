@@ -1,0 +1,458 @@
+{
+  "revision": "HOURLY_INCREMENT_V1",
+  "start": 1797595200000,
+  "end": 1797606000000,
+  "budget": "100",
+  "source": {
+    "end": 1797606000000,
+    "evaluationStart": 1792422000000,
+    "hashes": {
+      "ADAUSDT": "e34e3d5c4d8b3c5ecb614d1a65f9f36cdc1eb1abb9bcee4e085982c5ec0ab35b",
+      "AVAXUSDT": "d4c50cf67d78d58635adae3046d80d5b210c68c2d1d386cccb018df330fc1d17",
+      "BCHUSDT": "906a07df114ada6e46e55ffdaf6128cd7c9ec350e307a2e7e391f26bbf3409c1",
+      "BNBUSDT": "2226aa5d6d8a2f1fee2922a2ee56212349a4b0f044c2765ccc75d12c9edea052",
+      "DOGEUSDT": "3e7ded54528f99b27e5380166cbea55744069b15bf4624a6cca132f9756bd6af",
+      "DOTUSDT": "0cb6eb31faf5234e8706fd3a6267b9fa47149eb43ddcdff7813044a878c15a48",
+      "ETHUSDT": "03d7fb76da6ca55a31ac38f600e755cf4a5feedc33c1766b20ae1bd2e394521f",
+      "LINKUSDT": "aeebdff0f36ae6d23ac1c982e821cf8f368bdb272986c216c9a70a313a55d7e3",
+      "LTCUSDT": "abc1c605a8c1a9cd1cb5b6918cb18438abae0eb8843d79aade4e48c148aea89e",
+      "SOLUSDT": "ec257e40ffd38bd5f1e521f9b1cfed958a57bca1b1cef09b66cb8c85e0f463af",
+      "TRXUSDT": "f8ca389c7212e0a861f54379bf8463b6b8f5a7eb98f2d973745f028ef45d87a6",
+      "XRPUSDT": "ee672e2369742fc5a12748c4c4b9b3aff2b9f6d7db11b20aabca9bd13d2a680b"
+    },
+    "schema": "FUTURES_HOURLY_MANIFEST_V1",
+    "start": 1790694000000,
+    "universe": [
+      "ETHUSDT",
+      "SOLUSDT",
+      "XRPUSDT",
+      "DOGEUSDT",
+      "ADAUSDT",
+      "LINKUSDT",
+      "LTCUSDT",
+      "AVAXUSDT",
+      "BNBUSDT",
+      "DOTUSDT",
+      "BCHUSDT",
+      "TRXUSDT"
+    ]
+  },
+  "previous": {
+    "ADAUSDT": "40a53c7fca60e60bdc5e313f449983239caf148fd2ce4ecf18f495dab8b99e40",
+    "AVAXUSDT": "c36887cb872c6b2cc030b2f008186ac35d06f269acd0a7c81fa0a15fe48cf076",
+    "BCHUSDT": "afb9c023e27b0b9352d179258bb8c52491a4d9b53b7e2166520918c61b8d19a2",
+    "BNBUSDT": "0690f7fbe63c6b23a53000f09c79574322d81526c7a40960365f5d4b1e59ec20",
+    "DOGEUSDT": "bf97964f66a3f095afe3efc8e894661b931b826b7168f9897f0a7a2ff947c437",
+    "DOTUSDT": "ca84ae0ece9676f985c1e5c4d8eafaff5efca02630807ea6a9df15b097a66055",
+    "ETHUSDT": "83cfed6810280cf679af28090cf615f3a474c9b9cb94c69ef84165a55cf85833",
+    "LINKUSDT": "6899848fbb61548d8dcc1cf4914b6e16a87a6a90701cf5e417d9f2054b7e9f3a",
+    "LTCUSDT": "1765b12437eb9a44775f04a1c2dab4aa3e14a0111a3e465db4cd77e58e1a2057",
+    "SOLUSDT": "f0f416937b39fe6078e7175ef92eabccb6ffb0ff084e42d228610c640e97747c",
+    "TRXUSDT": "fb94908920ffc5ff7cda832baf64a8afae7f6b1300648bf49f9104174596ea86",
+    "XRPUSDT": "f458d680394d356bda6651bfc3226674f08ca77499962ac1dfc38fa0379fcecb"
+  },
+  "cases": [
+    {
+      "name": "REFERENCE",
+      "scenario": "BASE",
+      "trades": 1,
+      "gross": "-0.29523675",
+      "fees": "0.01988983035",
+      "funding": "0",
+      "net": "-0.31512658035",
+      "returnPct": -0.31512658035,
+      "expectancy": -0.31512658035,
+      "profitFactor": 0,
+      "closedMaxDrawdownPct": 0.31512658035,
+      "winRate": 0,
+      "avgWin": null,
+      "avgLoss": -0.31512658035,
+      "payoff": null,
+      "maxStreak": 1,
+      "hours": 1,
+      "exits": {
+        "STOP": 1
+      },
+      "halt": null,
+      "missed": 0,
+      "ledger": [
+        {
+          "symbol": "SOLUSDT",
+          "side": "sell",
+          "qty": "0.3",
+          "entryAt": 1797602400000,
+          "at": 1797606000000,
+          "reason": "STOP",
+          "entry": "54.7574675",
+          "exit": "55.74159",
+          "gross": "-0.29523675",
+          "fee": "0.01988983035",
+          "funding": "0",
+          "net": "-0.31512658035"
+        }
+      ]
+    },
+    {
+      "name": "REFERENCE",
+      "scenario": "STRESS",
+      "trades": 1,
+      "gross": "-0.34058325",
+      "fees": "0.0397847331",
+      "funding": "0",
+      "net": "-0.3803679831",
+      "returnPct": -0.3803679831,
+      "expectancy": -0.3803679831,
+      "profitFactor": 0,
+      "closedMaxDrawdownPct": 0.3803679831,
+      "winRate": 0,
+      "avgWin": null,
+      "avgLoss": -0.3803679831,
+      "payoff": null,
+      "maxStreak": 1,
+      "hours": 1,
+      "exits": {
+        "STOP": 1
+      },
+      "halt": null,
+      "missed": 0,
+      "ledger": [
+        {
+          "symbol": "SOLUSDT",
+          "side": "sell",
+          "qty": "0.3",
+          "entryAt": 1797602400000,
+          "at": 1797606000000,
+          "reason": "STOP",
+          "entry": "54.688935",
+          "exit": "55.8242125",
+          "gross": "-0.34058325",
+          "fee": "0.0397847331",
+          "funding": "0",
+          "net": "-0.3803679831"
+        }
+      ]
+    },
+    {
+      "name": "PRIOR_CLOSE",
+      "scenario": "BASE",
+      "trades": 1,
+      "gross": "-0.2955",
+      "fees": "0.01988982",
+      "funding": "0",
+      "net": "-0.31538982",
+      "returnPct": -0.31538982,
+      "expectancy": -0.31538982,
+      "profitFactor": 0,
+      "closedMaxDrawdownPct": 0.31538982,
+      "winRate": 0,
+      "avgWin": null,
+      "avgLoss": -0.31538982,
+      "payoff": null,
+      "maxStreak": 1,
+      "hours": 1,
+      "exits": {
+        "STOP": 1
+      },
+      "halt": null,
+      "missed": 0,
+      "ledger": [
+        {
+          "symbol": "SOLUSDT",
+          "side": "sell",
+          "qty": "0.3",
+          "entryAt": 1797602400000,
+          "at": 1797606000000,
+          "reason": "STOP",
+          "entry": "54.757",
+          "exit": "55.742",
+          "gross": "-0.2955",
+          "fee": "0.01988982",
+          "funding": "0",
+          "net": "-0.31538982"
+        }
+      ]
+    },
+    {
+      "name": "PRIOR_CLOSE",
+      "scenario": "STRESS",
+      "trades": 1,
+      "gross": "-0.3411",
+      "fees": "0.03978468",
+      "funding": "0",
+      "net": "-0.38088468",
+      "returnPct": -0.38088468,
+      "expectancy": -0.38088468,
+      "profitFactor": 0,
+      "closedMaxDrawdownPct": 0.38088468,
+      "winRate": 0,
+      "avgWin": null,
+      "avgLoss": -0.38088468,
+      "payoff": null,
+      "maxStreak": 1,
+      "hours": 1,
+      "exits": {
+        "STOP": 1
+      },
+      "halt": null,
+      "missed": 0,
+      "ledger": [
+        {
+          "symbol": "SOLUSDT",
+          "side": "sell",
+          "qty": "0.3",
+          "entryAt": 1797602400000,
+          "at": 1797606000000,
+          "reason": "STOP",
+          "entry": "54.688",
+          "exit": "55.825",
+          "gross": "-0.3411",
+          "fee": "0.03978468",
+          "funding": "0",
+          "net": "-0.38088468"
+        }
+      ]
+    },
+    {
+      "name": "BREADTH",
+      "scenario": "BASE",
+      "trades": 1,
+      "gross": "-0.2955",
+      "fees": "0.01988982",
+      "funding": "0",
+      "net": "-0.31538982",
+      "returnPct": -0.31538982,
+      "expectancy": -0.31538982,
+      "profitFactor": 0,
+      "closedMaxDrawdownPct": 0.31538982,
+      "winRate": 0,
+      "avgWin": null,
+      "avgLoss": -0.31538982,
+      "payoff": null,
+      "maxStreak": 1,
+      "hours": 1,
+      "exits": {
+        "STOP": 1
+      },
+      "halt": null,
+      "missed": 0,
+      "ledger": [
+        {
+          "symbol": "SOLUSDT",
+          "side": "sell",
+          "qty": "0.3",
+          "entryAt": 1797602400000,
+          "at": 1797606000000,
+          "reason": "STOP",
+          "entry": "54.757",
+          "exit": "55.742",
+          "gross": "-0.2955",
+          "fee": "0.01988982",
+          "funding": "0",
+          "net": "-0.31538982"
+        }
+      ]
+    },
+    {
+      "name": "BREADTH",
+      "scenario": "STRESS",
+      "trades": 1,
+      "gross": "-0.3411",
+      "fees": "0.03978468",
+      "funding": "0",
+      "net": "-0.38088468",
+      "returnPct": -0.38088468,
+      "expectancy": -0.38088468,
+      "profitFactor": 0,
+      "closedMaxDrawdownPct": 0.38088468,
+      "winRate": 0,
+      "avgWin": null,
+      "avgLoss": -0.38088468,
+      "payoff": null,
+      "maxStreak": 1,
+      "hours": 1,
+      "exits": {
+        "STOP": 1
+      },
+      "halt": null,
+      "missed": 0,
+      "ledger": [
+        {
+          "symbol": "SOLUSDT",
+          "side": "sell",
+          "qty": "0.3",
+          "entryAt": 1797602400000,
+          "at": 1797606000000,
+          "reason": "STOP",
+          "entry": "54.688",
+          "exit": "55.825",
+          "gross": "-0.3411",
+          "fee": "0.03978468",
+          "funding": "0",
+          "net": "-0.38088468"
+        }
+      ]
+    },
+    {
+      "name": "EARLY_EXIT",
+      "scenario": "BASE",
+      "trades": 1,
+      "gross": "-0.2955",
+      "fees": "0.01988982",
+      "funding": "0",
+      "net": "-0.31538982",
+      "returnPct": -0.31538982,
+      "expectancy": -0.31538982,
+      "profitFactor": 0,
+      "closedMaxDrawdownPct": 0.31538982,
+      "winRate": 0,
+      "avgWin": null,
+      "avgLoss": -0.31538982,
+      "payoff": null,
+      "maxStreak": 1,
+      "hours": 1,
+      "exits": {
+        "STOP": 1
+      },
+      "halt": null,
+      "missed": 0,
+      "ledger": [
+        {
+          "symbol": "SOLUSDT",
+          "side": "sell",
+          "qty": "0.3",
+          "entryAt": 1797602400000,
+          "at": 1797606000000,
+          "reason": "STOP",
+          "entry": "54.757",
+          "exit": "55.742",
+          "gross": "-0.2955",
+          "fee": "0.01988982",
+          "funding": "0",
+          "net": "-0.31538982"
+        }
+      ]
+    },
+    {
+      "name": "EARLY_EXIT",
+      "scenario": "STRESS",
+      "trades": 1,
+      "gross": "-0.3411",
+      "fees": "0.03978468",
+      "funding": "0",
+      "net": "-0.38088468",
+      "returnPct": -0.38088468,
+      "expectancy": -0.38088468,
+      "profitFactor": 0,
+      "closedMaxDrawdownPct": 0.38088468,
+      "winRate": 0,
+      "avgWin": null,
+      "avgLoss": -0.38088468,
+      "payoff": null,
+      "maxStreak": 1,
+      "hours": 1,
+      "exits": {
+        "STOP": 1
+      },
+      "halt": null,
+      "missed": 0,
+      "ledger": [
+        {
+          "symbol": "SOLUSDT",
+          "side": "sell",
+          "qty": "0.3",
+          "entryAt": 1797602400000,
+          "at": 1797606000000,
+          "reason": "STOP",
+          "entry": "54.688",
+          "exit": "55.825",
+          "gross": "-0.3411",
+          "fee": "0.03978468",
+          "funding": "0",
+          "net": "-0.38088468"
+        }
+      ]
+    },
+    {
+      "name": "BOTH",
+      "scenario": "BASE",
+      "trades": 1,
+      "gross": "-0.2955",
+      "fees": "0.01988982",
+      "funding": "0",
+      "net": "-0.31538982",
+      "returnPct": -0.31538982,
+      "expectancy": -0.31538982,
+      "profitFactor": 0,
+      "closedMaxDrawdownPct": 0.31538982,
+      "winRate": 0,
+      "avgWin": null,
+      "avgLoss": -0.31538982,
+      "payoff": null,
+      "maxStreak": 1,
+      "hours": 1,
+      "exits": {
+        "STOP": 1
+      },
+      "halt": null,
+      "missed": 0,
+      "ledger": [
+        {
+          "symbol": "SOLUSDT",
+          "side": "sell",
+          "qty": "0.3",
+          "entryAt": 1797602400000,
+          "at": 1797606000000,
+          "reason": "STOP",
+          "entry": "54.757",
+          "exit": "55.742",
+          "gross": "-0.2955",
+          "fee": "0.01988982",
+          "funding": "0",
+          "net": "-0.31538982"
+        }
+      ]
+    },
+    {
+      "name": "BOTH",
+      "scenario": "STRESS",
+      "trades": 1,
+      "gross": "-0.3411",
+      "fees": "0.03978468",
+      "funding": "0",
+      "net": "-0.38088468",
+      "returnPct": -0.38088468,
+      "expectancy": -0.38088468,
+      "profitFactor": 0,
+      "closedMaxDrawdownPct": 0.38088468,
+      "winRate": 0,
+      "avgWin": null,
+      "avgLoss": -0.38088468,
+      "payoff": null,
+      "maxStreak": 1,
+      "hours": 1,
+      "exits": {
+        "STOP": 1
+      },
+      "halt": null,
+      "missed": 0,
+      "ledger": [
+        {
+          "symbol": "SOLUSDT",
+          "side": "sell",
+          "qty": "0.3",
+          "entryAt": 1797602400000,
+          "at": 1797606000000,
+          "reason": "STOP",
+          "entry": "54.688",
+          "exit": "55.825",
+          "gross": "-0.3411",
+          "fee": "0.03978468",
+          "funding": "0",
+          "net": "-0.38088468"
+        }
+      ]
+    }
+  ],
+  "decision": "INSUFFICIENT_EVIDENCE",
+  "limitations": "Only newly appended hours. Reset flat at cutoff and flatten at end. Shortened holding periods. No independent validation or promotion."
+}
