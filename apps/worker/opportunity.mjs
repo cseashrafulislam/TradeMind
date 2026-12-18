@@ -43,12 +43,14 @@ export function rankOpportunities(market,instruments,tickers,now,limit=20){
  }
  return out;
 }
-export async function discoverOpportunities(market,request=getMarket,clock=Date.now){
+export async function discoverOpportunities(market,request=getMarket,clock=Date.now,observe=null){
  const spot=market==="SPOT",params=spot?{}:{category:"USDT-FUTURES"};
  if(!spot&&market!=="FUTURES")throw Error("Invalid market");
  const [instruments,tickers]=await Promise.all([request(spot?"/api/v2/spot/public/symbols":"/api/v3/market/instruments",params),request(spot?"/api/v2/spot/market/tickers":"/api/v3/market/tickers",params)]);
  const now=clock();
- return {market,checkedAt:now,items:rankOpportunities(market,instruments,tickers,now)};
+ const snapshot={market,checkedAt:now,items:rankOpportunities(market,instruments,tickers,now)};
+ if(spot&&observe)await observe(snapshot,instruments,tickers);
+ return snapshot;
 }
 export function opportunityView(snapshot,budget,now){
  if(!snapshot||!Number.isSafeInteger(snapshot.checkedAt)||snapshot.checkedAt>now||now-snapshot.checkedAt>snapshotMaxAge)return {status:"STALE_OR_MISSING",checkedAt:snapshot?.checkedAt??null,items:[]};

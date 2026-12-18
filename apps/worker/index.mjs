@@ -14,6 +14,7 @@ import * as assistant from "./assistant.mjs";
 import {admission} from "./admission.mjs";
 import * as demo from "./demo.mjs";
 import {piReadiness} from "./pi-readiness.mjs";
+import {recordShadow,shadowPage} from "./shadow.mjs";
 import {discoverOpportunities,opportunityView} from "./opportunity.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
 const int=(value,min,max,fallback)=>{const n=Number(value);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback;};
@@ -32,8 +33,15 @@ export class Coordinator extends DurableObject{
   if(path==="/opportunity-tick")return this.serial(async()=>{
    const b=await assistant.bounded(req);if(!b||!["SPOT","FUTURES"].includes(b.market))return json({error:"Invalid market"},400);
    if(!await this.cooldown("opportunityAt:"+b.market,600))return json({ok:true,skipped:true});
-   try{const snapshot=await discoverOpportunities(b.market);await this.ctx.storage.put("opportunity:"+b.market,snapshot);return json({ok:true,count:snapshot.items.length});}
+   try{const snapshot=await discoverOpportunities(b.market,undefined,Date.now,async(...args)=>{
+    try{await recordShadow(this.ctx.storage,...args);}catch{console.error("Shadow observation unavailable");}
+   });await this.ctx.storage.put("opportunity:"+b.market,snapshot);return json({ok:true,count:snapshot.items.length});}
    catch(e){console.error("Opportunity scan unavailable",marketFailure(e));return json({error:"Market discovery unavailable"},503);}
+  });
+  if(path==="/shadow")return this.serial(async()=>{
+   const b=await assistant.bounded(req);
+   if(!b||b.before!==null&&(typeof b.before!=="string"||!/^\d{6,7}$/.test(b.before)))return json({error:"Invalid slot"},400);
+   return json(await shadowPage(this.ctx.storage,b.before));
   });
   if(path==="/opportunity-status")return this.serial(async()=>{
    const b=await assistant.bounded(req);if(!b||!validCapital(b.budget))return json({error:"Invalid virtual budget"},400);
@@ -314,6 +322,10 @@ export default{
    }
    const auth=await authResponse(req,env);
    if(auth)return auth;
+   if(url.pathname==="/api/research/shadow"&&req.method==="GET"){
+    const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
+    return d.fetch("https://internal/shadow",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({before:url.searchParams.get("before")})});
+   }
    if(url.pathname==="/api/opportunities"&&req.method==="GET"){
     const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
     return d.fetch("https://internal/opportunity-status",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({budget:url.searchParams.get("budget")})});
