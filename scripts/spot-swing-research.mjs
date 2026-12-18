@@ -22,16 +22,20 @@ export function risingRegime(history){
  const slow=ema(values,POLICY.regimeEmaPeriod),previous=ema(values.slice(0,-POLICY.regimeSlopeBars),POLICY.regimeEmaPeriod);
  return values.at(-1)>slow&&slow>previous;
 }
-export function evaluateSwing(bars,start,end,c,regime=false){
+export function evaluateSwing(bars,start,end,c,regime=false,options={}){
  const fee=c.feeBps/10000,first=Math.max(start,regime?POLICY.regimeEmaPeriod+POLICY.regimeSlopeBars:51);
  let cash=1,position=null,peak=1,maxDrawdown=0,fees=0,nextAt=0,regimeSkipped=0;
- const closed=[];
- function mark(value){peak=Math.max(peak,value);maxDrawdown=Math.max(maxDrawdown,(peak-value)/peak);}
+ const closed=[];const delay=options.entryDelayBars??0;
+ if(![0,1].includes(delay))throw Error("Invalid entry delay");
+ let intrabarDrawdown=0;
+ function mark(value){peak=Math.max(peak,value);maxDrawdown=Math.max(maxDrawdown,(peak-value)/peak);intrabarDrawdown=Math.max(intrabarDrawdown,maxDrawdown);}
+ function markLow(mid){if(position){const value=cash+position.qty*exitPrice(mid,c)*(1-fee);intrabarDrawdown=Math.max(intrabarDrawdown,(peak-value)/peak);}}
+ function stopMid(b){return options.worstStopFill?b.low:position.stop/(1-c.spreadBps/20000);}
  function sell(mid,at,reason){
   const p=position,price=exitPrice(mid,c),gross=p.qty*price,exitFee=gross*fee;
   cash+=gross-exitFee;fees+=exitFee;
   const net=gross-exitFee-p.cost;
-  closed.push({entryAt:p.at,exitAt:at,reason,net});
+  closed.push({entryAt:p.at,exitAt:at,reason,net,...(options.audit?{entryPrice:p.price,exitPrice:price,qty:p.qty,entryCost:p.cost,exitFee,entryFee:p.entryFee}: {})});
   nextAt=at+(net<0?day:span);position=null;mark(cash);
  }
  for(let j=first;j<end;j++){
@@ -44,24 +48,29 @@ export function evaluateSwing(bars,start,end,c,regime=false){
    }else if(signal.last<signal.exit||j-position.index>=POLICY.maxHoldBars){
     sell(b.open,b.ts,"TREND_OR_TIME");
    }else if(b.low*(1-c.spreadBps/20000)<=position.stop){
-    sell(position.stop/(1-c.spreadBps/20000),b.ts+span,"STOP");
+    markLow(b.low);sell(stopMid(b),b.ts+span,"STOP");
    }
-  }else if(signal.entry&&b.ts>=nextAt&&j<end-1){
-   if(regime&&!risingRegime(bars.slice(Math.max(0,j-400),j))){regimeSkipped++;continue;}
-   const price=entryPrice(b.open,c),stop=signal.last-POLICY.stopAtr*signal.vol;
+  }else if(b.ts>=nextAt&&j<end-1){
+   const k=j-delay;
+   if(k<first)continue;
+   const entrySignal=delay?indicators(bars.slice(Math.max(0,k-120),k)):signal;
+   if(!entrySignal.entry)continue;
+   if(regime&&!risingRegime(bars.slice(Math.max(0,k-400),k))){regimeSkipped++;continue;}
+   const price=entryPrice(b.open,c),stop=entrySignal.last-POLICY.stopAtr*entrySignal.vol;
    const stopFill=stop*(1-c.slippageBps/10000);
    const unitCost=price*(1+fee),unitLoss=unitCost-stopFill*(1-fee);
    // Reject excessively gapped entry; no forced trade or assumed beneficial fill.
-   if(pos(stop)&&pos(unitLoss)&&b.open<=signal.last+.5*signal.vol&&b.open*(1-c.spreadBps/20000)>stop){
+   if(pos(stop)&&pos(unitLoss)&&b.open<=entrySignal.last+.5*entrySignal.vol&&b.open*(1-c.spreadBps/20000)>stop){
     const qty=Math.min(cash*POLICY.riskFraction/unitLoss,cash*POLICY.maxExposureFraction/unitCost);
     if(pos(qty)){
      const cost=qty*unitCost;cash-=cost;fees+=qty*price*fee;
-     position={qty,cost,stop,at:b.ts,index:j};
-     if(b.low*(1-c.spreadBps/20000)<=stop)sell(stop/(1-c.spreadBps/20000),b.ts+span,"STOP");
+     position={qty,cost,stop,at:b.ts,index:j,price,entryFee:qty*price*fee};
+     if(b.low*(1-c.spreadBps/20000)<=stop){markLow(b.low);sell(stopMid(b),b.ts+span,"STOP");}
     }
    }
   }
   if(position){
+   markLow(b.low);
    // Mark conservatively at executable close after both exit costs.
    mark(cash+position.qty*exitPrice(b.close,c)*(1-fee));
    // Only tighten after a completed bar; the change affects subsequent bars.
@@ -72,7 +81,7 @@ export function evaluateSwing(bars,start,end,c,regime=false){
  if(position)sell(bars[end-1].close,bars[end-1].ts+span,"PERIOD_END");
  const gains=closed.reduce((s,t)=>s+Math.max(t.net,0),0),losses=closed.reduce((s,t)=>s+Math.max(-t.net,0),0);
  const buyHold=first<end?exitPrice(bars[end-1].close,c)*(1-fee)/(entryPrice(bars[first].open,c)*(1+fee))-1:null;
- return {regimeSkipped,trades:closed.length,wins:closed.filter(t=>t.net>0).length,losses:closed.filter(t=>t.net<0).length,netReturn:cash-1,profitFactor:losses>0?gains/losses:null,maxDrawdown,fees,buyHoldReturn:buyHold,firstEntryAt:closed[0]?.entryAt??null,lastExitAt:closed.at(-1)?.exitAt??null};
+ return {regimeSkipped,trades:closed.length,wins:closed.filter(t=>t.net>0).length,losses:closed.filter(t=>t.net<0).length,netReturn:cash-1,profitFactor:losses>0?gains/losses:null,maxDrawdown,fees,buyHoldReturn:buyHold,firstEntryAt:closed[0]?.entryAt??null,lastExitAt:closed.at(-1)?.exitAt??null,...(options.audit?{intrabarMaxDrawdown:intrabarDrawdown,tradeLog:closed}: {})};
 }
 const meets=(v,min)=>v.trades>=min&&v.netReturn>0&&v.profitFactor!==null&&v.profitFactor>=POLICY.minimumProfitFactor&&v.maxDrawdown<=POLICY.maximumDrawdownFraction;
 export function swingResearch(input,now=Date.now()){

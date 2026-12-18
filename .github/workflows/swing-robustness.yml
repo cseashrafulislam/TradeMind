@@ -1,0 +1,56 @@
+name: Frozen Spot robustness audit (no orders)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/swing-robustness.yml'
+      - 'scripts/swing-robustness.mjs'
+      - 'tests/swing-robustness.test.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: spot-robustness-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify research invariants
+        run: node --experimental-strip-types --test tests/spot-swing-research.test.mjs tests/swing-robustness.test.mjs
+      - name: Download real public history and audit frozen strategy
+        run: node --experimental-strip-types scripts/swing-robustness.mjs swing-robustness-results
+      - name: Preserve raw candles and per-trade audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frozen-spot-robustness
+          path: swing-robustness-results/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Summarize all requested markets
+        if: always()
+        run: |
+          if [ -f swing-robustness-results/summary.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r=json.load(open("swing-robustness-results/summary.json"))
+          print("## Frozen historical research — never real fills")
+          print("Cases:",r["cases"],"(overlapping windows; not independent)")
+          print("| Symbol | Candles | Base | Stress | Severe | Delayed/worst stop | Decision |")
+          print("|---|---:|---:|---:|---:|---:|---|")
+          for c in r["coins"]:
+              if c["status"]!="COMPLETE":
+                  print(f'| {c["symbol"]} | — | — | — | — | — | {c["status"]} |')
+                  continue
+              p=[f'{v["netReturn"]:+.2%}' for v in c["full"]]
+              print("|",c["symbol"],"|",c["candles"],"|"," | ".join(p),"|","DIAGNOSTIC PASS ONLY" if c["robustPass"] else "NO ROBUST PASS","|")
+          PY
+          fi
