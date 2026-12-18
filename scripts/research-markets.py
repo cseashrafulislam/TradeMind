@@ -17,6 +17,9 @@ def main():
             try:
                 diagnostic=subprocess.run(["node","--experimental-strip-types","scripts/market-cost-diagnostic.mjs",str(filename)],cwd=ROOT,capture_output=True,text=True,check=True)
                 coin["costDiagnostic"]=json.loads(diagnostic.stdout)
+                if market=="SPOT":
+                    swing=subprocess.run(["node","--experimental-strip-types","scripts/spot-swing-research.mjs",str(filename)],cwd=ROOT,capture_output=True,text=True,check=True)
+                    coin["spotSwing"]=json.loads(swing.stdout)
             except (subprocess.CalledProcessError,ValueError) as e:
                 coin["state"]="RESEARCH_FAILED";coin["error"]=str(getattr(e,"stderr",None) or e)[-1000:];failed=True;continue
             for style in ("SCALPING","DAY"):
@@ -35,3 +38,4 @@ def main():
     print(json.dumps(report,indent=2,allow_nan=False))
     return 2 if failed else 0
 if __name__=="__main__":sys.exit(main())
+

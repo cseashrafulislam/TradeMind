@@ -19,6 +19,7 @@ on:
       - 'scripts/train-ensemble.py'
       - 'scripts/research-pi.py'
       - 'scripts/market-cost-diagnostic.mjs'
+      - 'scripts/spot-swing-research.mjs'
       - 'scripts/pi-strategy-lab.mjs'
       - 'scripts/pi-strategy-select.py'
 permissions:
@@ -76,3 +77,4 @@ jobs:
           else
             echo 'No summary produced; inspect the failed step.' >> "$GITHUB_STEP_SUMMARY"
           fi
+

@@ -10,6 +10,7 @@ on:
       - 'scripts/market-opportunity-research.mjs'
       - 'scripts/research-markets.py'
       - 'scripts/market-cost-diagnostic.mjs'
+      - 'scripts/spot-swing-research.mjs'
       - 'apps/worker/opportunity.mjs'
 permissions:
   contents: write
@@ -50,9 +51,15 @@ jobs:
                   print("-",coin["symbol"],coin["state"],"candles",coin.get("candles",0))
                   for minutes,v in coin.get("costDiagnostic",{}).get("results",{}).items():
                       print("  -",minutes,"min movement windows:",v["samples"],"stress",v["scenarios"]["stress"])
+                  swing=coin.get("spotSwing")
+                  if swing:
+                      print("  - Spot swing:",swing["decision"],"history days",round(swing["historyDays"],1))
+                      for scenario,results in swing["scenarios"].items():
+                          print("    -",scenario,"total",results["total"],"reserved",results["reserved"])
                   for style,v in coin.get("strategies",{}).items():
                       print("  -",style,v["decision"],"champion",v["champion"])
           PY
           else
             echo 'No complete research summary; inspect logs.' >> "$GITHUB_STEP_SUMMARY"
           fi
+

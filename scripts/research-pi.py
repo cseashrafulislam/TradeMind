@@ -46,6 +46,12 @@ def main():
             entry["researchError"]=diagnostic.stderr[-2500:].strip() or "Cost diagnostic failed"
             continue
         entry["costDiagnostic"]=json.loads(diagnostic.stdout)
+        if market=="SPOT":
+            swing=run(["node","--experimental-strip-types","scripts/spot-swing-research.mjs",str(data)])
+            if swing.returncode:
+                entry["researchError"]=swing.stderr[-2500:].strip() or "Spot swing research failed"
+                continue
+            entry["spotSwing"]=json.loads(swing.stdout)
         entry["styles"]={}
         for style in ("SCALPING","DAY"):
             target=out/(prefix+"-"+style.lower()+".json")
@@ -89,3 +95,4 @@ def main():
     print(json.dumps(report,indent=2))
     return 0 if report["researchCompleted"] else 2
 if __name__=="__main__":sys.exit(main())
+
