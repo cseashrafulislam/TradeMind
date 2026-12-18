@@ -1,0 +1,6 @@
+# Python 3.12 CPU research only. Install torch separately from the CPU wheel index.
+numpy==2.5.5
+scikit-learn==1.8.0
+xgboost==3.4.1
+lightgbm==4.7.0
+catboost==1.2.10

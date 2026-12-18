@@ -1,0 +1,1745 @@
+{
+  "schema": "ADVANCED_SPOT_DAILY_V1",
+  "sourceSha256": "6856f0396f8eef5b2059b807ddfcdd0a45dde2f7d60ac69fb99b9136d0c0b156",
+  "sourceHashes": {
+    "PIUSDT": "47123e8b5206ea4a8d723b268aba9b50684e8c6ca79571f48bd0bffed644330f",
+    "BTCUSDT": "c70f59bc6e310c503e413a3b507901c5b56053ee8e8e4851202257d0a4fa141f",
+    "ETHUSDT": "7d7d972336800d1a467cdf36d14de18f9f86820b3ff3096b7f25c627cdb95160",
+    "SOLUSDT": "26a088fcefc2a75088bfe4eb3ff54fed1b2fbe337a043cdfc7ef9af1e95ec856",
+    "XRPUSDT": "99e014f4936d720dffa6886c74838292eb20a63625769edc4e0b2703a82bac2d",
+    "BNBUSDT": "3e7b3a5849be02455c8f97a4482b2d7625023ae5f3885fc50c954336f0315cbf",
+    "ADAUSDT": "ea1c504c53d9ee1302f058e1f7a03c268df97fff4a62f7cf669c973e9482bbcb",
+    "DOGEUSDT": "9e9ad245dc830224257d996eac44b78fb41f81949b3a7acc791ebeecfdb48bff",
+    "LINKUSDT": "2d2c1ebefa42f3da44982179abc4bd26f36b7fa0b58007a3bb6fe8d801efe9ac",
+    "AVAXUSDT": "8057ae7fa952f2910b9eb019972fea1d97f049915a0a89dee872ad11b85b29a4",
+    "DOTUSDT": "659ae16814ceea2b6025087fd46f2d02c3fb0ff0708826b2221d4dba12518c64",
+    "LTCUSDT": "e864042ad1f6884c8acb9fc930255057da222bd868f5b1848db1705c5bd17e07"
+  },
+  "versions": {
+    "numpy": "2.5.5",
+    "scikit-learn": "1.8.0",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.7.0",
+    "catboost": "1.2.10",
+    "torch": "2.16.0+cpu"
+  },
+  "sampleRows": 7139,
+  "sampleDays": 599,
+  "outOfSampleRows": 4320,
+  "outOfSampleDays": 360,
+  "threshold": 0.6,
+  "exposurePerTrade": 0.2,
+  "lookbackDays": 64,
+  "channels": [
+    "close_return",
+    "intraday_return",
+    "range",
+    "relative_volume",
+    "momentum20",
+    "momentum50",
+    "btc_momentum20"
+  ],
+  "costs": {
+    "base": [
+      1,
+      10,
+      10
+    ],
+    "stress": [
+      2,
+      25,
+      25
+    ]
+  },
+  "folds": [
+    {
+      "start": 1766361600000,
+      "end": 1774051200000,
+      "trainRows": 2807,
+      "trainDays": 238,
+      "testRows": 1080,
+      "trainPositiveRate": 0.2871392946205914,
+      "testPositiveRate": 0.22592592592592592,
+      "models": {
+        "logistic": {
+          "classification": {
+            "accuracy": 0.7537037037037037,
+            "auc": 0.61182249588203,
+            "logLoss": 0.5611323824054686,
+            "aboveThreshold": 25,
+            "meanScore": 0.34945764914875255,
+            "maxScore": 0.7353982437019522
+          },
+          "base": {
+            "netReturn": 0.009182586349192112,
+            "trades": 15,
+            "wins": 7,
+            "profitFactor": 1.2024790193423756,
+            "markedDrawdown": 0.030267213766551376,
+            "lowEnvelopeDrawdown": 0.03698514562882549
+          },
+          "stress": {
+            "netReturn": -0.016198055360537422,
+            "trades": 15,
+            "wins": 6,
+            "profitFactor": 0.7219965705593528,
+            "markedDrawdown": 0.03824607143324779,
+            "lowEnvelopeDrawdown": 0.04486331579744406
+          }
+        },
+        "xgboost": {
+          "classification": {
+            "accuracy": 0.7731481481481481,
+            "auc": 0.5886613655973018,
+            "logLoss": 0.5357603443964795,
+            "aboveThreshold": 0,
+            "meanScore": 0.2688012719154358,
+            "maxScore": 0.5596415996551514
+          },
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "lightgbm": {
+          "classification": {
+            "accuracy": 0.6787037037037037,
+            "auc": 0.5752436465605145,
+            "logLoss": 0.5909899702824982,
+            "aboveThreshold": 184,
+            "meanScore": 0.3437390184402457,
+            "maxScore": 0.7522346715276397
+          },
+          "base": {
+            "netReturn": -0.01896684320249764,
+            "trades": 19,
+            "wins": 8,
+            "profitFactor": 0.6788181865467453,
+            "markedDrawdown": 0.039499258792077975,
+            "lowEnvelopeDrawdown": 0.0444086197476717
+          },
+          "stress": {
+            "netReturn": -0.04991761105651216,
+            "trades": 19,
+            "wins": 6,
+            "profitFactor": 0.3514535656964087,
+            "markedDrawdown": 0.054964082050496646,
+            "lowEnvelopeDrawdown": 0.061316506509197066
+          }
+        },
+        "catboost": {
+          "classification": {
+            "accuracy": 0.7435185185185185,
+            "auc": 0.5732361361675425,
+            "logLoss": 0.5560650874508901,
+            "aboveThreshold": 25,
+            "meanScore": 0.3195869735365221,
+            "maxScore": 0.7123855778908836
+          },
+          "base": {
+            "netReturn": 0.003105695197123559,
+            "trades": 7,
+            "wins": 4,
+            "profitFactor": 1.2169730311397413,
+            "markedDrawdown": 0.014072837296512259,
+            "lowEnvelopeDrawdown": 0.020797706451568816
+          },
+          "stress": {
+            "netReturn": -0.00874079369739289,
+            "trades": 7,
+            "wins": 3,
+            "profitFactor": 0.5754047883944735,
+            "markedDrawdown": 0.020345183999433063,
+            "lowEnvelopeDrawdown": 0.02727220493469064
+          }
+        },
+        "patchtst": {
+          "classification": {
+            "accuracy": 0.774074074074074,
+            "auc": 0.5073731273041022,
+            "logLoss": 0.5440916375029645,
+            "aboveThreshold": 0,
+            "meanScore": 0.20722603865519718,
+            "maxScore": 0.40865448117256165
+          },
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        }
+      }
+    },
+    {
+      "start": 1774137600000,
+      "end": 1781827200000,
+      "trainRows": 3887,
+      "trainDays": 328,
+      "testRows": 1080,
+      "trainPositiveRate": 0.26987393877025984,
+      "testPositiveRate": 0.1935185185185185,
+      "models": {
+        "logistic": {
+          "classification": {
+            "accuracy": 0.8027777777777778,
+            "auc": 0.5344404221073507,
+            "logLoss": 0.5248683084606365,
+            "aboveThreshold": 3,
+            "meanScore": 0.2491900172944135,
+            "maxScore": 0.68317739794035
+          },
+          "base": {
+            "netReturn": 0.005761387552440933,
+            "trades": 1,
+            "wins": 1,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0026438978867928675
+          },
+          "stress": {
+            "netReturn": 0.004019818017841015,
+            "trades": 1,
+            "wins": 1,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.004314324875044573
+          }
+        },
+        "xgboost": {
+          "classification": {
+            "accuracy": 0.8148148148148148,
+            "auc": 0.555015683452447,
+            "logLoss": 0.5133973105568533,
+            "aboveThreshold": 0,
+            "meanScore": 0.27951112389564514,
+            "maxScore": 0.5769609808921814
+          },
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "lightgbm": {
+          "classification": {
+            "accuracy": 0.8074074074074075,
+            "auc": 0.52792533468103,
+            "logLoss": 0.5193026621255921,
+            "aboveThreshold": 1,
+            "meanScore": 0.2724891626410754,
+            "maxScore": 0.6022838120552714
+          },
+          "base": {
+            "netReturn": 0.012368950163497372,
+            "trades": 1,
+            "wins": 1,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.002129621772476775
+          },
+          "stress": {
+            "netReturn": 0.010571454053565743,
+            "trades": 1,
+            "wins": 1,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.003804401606632646
+          }
+        },
+        "catboost": {
+          "classification": {
+            "accuracy": 0.8064814814814815,
+            "auc": 0.5157246524096485,
+            "logLoss": 0.5069943567385419,
+            "aboveThreshold": 0,
+            "meanScore": 0.2572744268600597,
+            "maxScore": 0.5365388903826014
+          },
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "patchtst": {
+          "classification": {
+            "accuracy": 0.8064814814814815,
+            "auc": 0.5209103543746121,
+            "logLoss": 0.503799211631053,
+            "aboveThreshold": 0,
+            "meanScore": 0.21696440703752967,
+            "maxScore": 0.44781821966171265
+          },
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        }
+      }
+    },
+    {
+      "start": 1781913600000,
+      "end": 1789603200000,
+      "trainRows": 4967,
+      "trainDays": 418,
+      "testRows": 1080,
+      "trainPositiveRate": 0.25327159251056974,
+      "testPositiveRate": 0.22592592592592592,
+      "models": {
+        "logistic": {
+          "classification": {
+            "accuracy": 0.7657407407407407,
+            "auc": 0.5434838026511883,
+            "logLoss": 0.5628062083363496,
+            "aboveThreshold": 0,
+            "meanScore": 0.2414304702080692,
+            "maxScore": 0.573794496899302
+          },
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "xgboost": {
+          "classification": {
+            "accuracy": 0.7574074074074074,
+            "auc": 0.5040910071378147,
+            "logLoss": 0.5605178612326677,
+            "aboveThreshold": 0,
+            "meanScore": 0.26799148321151733,
+            "maxScore": 0.5819188356399536
+          },
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "lightgbm": {
+          "classification": {
+            "accuracy": 0.7490740740740741,
+            "auc": 0.5133735979292494,
+            "logLoss": 0.555479512175569,
+            "aboveThreshold": 5,
+            "meanScore": 0.25282912938628427,
+            "maxScore": 0.6614245398938585
+          },
+          "base": {
+            "netReturn": -0.016923000966042157,
+            "trades": 3,
+            "wins": 0,
+            "profitFactor": 0.0,
+            "markedDrawdown": 0.016923000966042157,
+            "lowEnvelopeDrawdown": 0.01748480790757745
+          },
+          "stress": {
+            "netReturn": -0.021793422078271396,
+            "trades": 3,
+            "wins": 0,
+            "profitFactor": 0.0,
+            "markedDrawdown": 0.021793422078271396,
+            "lowEnvelopeDrawdown": 0.02234862179142061
+          }
+        },
+        "catboost": {
+          "classification": {
+            "accuracy": 0.7657407407407407,
+            "auc": 0.5075839281512275,
+            "logLoss": 0.5533338759966279,
+            "aboveThreshold": 2,
+            "meanScore": 0.2536302632280061,
+            "maxScore": 0.6515083487491574
+          },
+          "base": {
+            "netReturn": -0.008108032402925014,
+            "trades": 1,
+            "wins": 0,
+            "profitFactor": 0.0,
+            "markedDrawdown": 0.008108032402925014,
+            "lowEnvelopeDrawdown": 0.009198164675116471
+          },
+          "stress": {
+            "netReturn": -0.009732210819860865,
+            "trades": 1,
+            "wins": 0,
+            "profitFactor": 0.0,
+            "markedDrawdown": 0.009732210819860865,
+            "lowEnvelopeDrawdown": 0.010813116185213745
+          }
+        },
+        "patchtst": {
+          "classification": {
+            "accuracy": 0.7703703703703704,
+            "auc": 0.5184524276413837,
+            "logLoss": 0.5521155843618186,
+            "aboveThreshold": 0,
+            "meanScore": 0.254509973284547,
+            "maxScore": 0.537368655204773
+          },
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        }
+      }
+    },
+    {
+      "start": 1789689600000,
+      "end": 1797379200000,
+      "trainRows": 6047,
+      "trainDays": 508,
+      "testRows": 1080,
+      "trainPositiveRate": 0.2473954026790144,
+      "testPositiveRate": 0.2,
+      "models": {
+        "logistic": {
+          "classification": {
+            "accuracy": 0.7805555555555556,
+            "auc": 0.5306016375171467,
+            "logLoss": 0.5390840814555258,
+            "aboveThreshold": 7,
+            "meanScore": 0.2991874819518121,
+            "maxScore": 0.7281433958516147
+          },
+          "base": {
+            "netReturn": 0.0009349507142630831,
+            "trades": 6,
+            "wins": 3,
+            "profitFactor": 1.0899928471885125,
+            "markedDrawdown": 0.009434816256926104,
+            "lowEnvelopeDrawdown": 0.02851613578320067
+          },
+          "stress": {
+            "netReturn": -0.009194210391135993,
+            "trades": 6,
+            "wins": 1,
+            "profitFactor": 0.481354072166581,
+            "markedDrawdown": 0.01772733554381445,
+            "lowEnvelopeDrawdown": 0.036520440160956014
+          }
+        },
+        "xgboost": {
+          "classification": {
+            "accuracy": 0.7944444444444444,
+            "auc": 0.5416157621742113,
+            "logLoss": 0.5186909278203887,
+            "aboveThreshold": 1,
+            "meanScore": 0.255940318107605,
+            "maxScore": 0.6248566508293152
+          },
+          "base": {
+            "netReturn": 0.005414740150526454,
+            "trades": 1,
+            "wins": 1,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.011052290594459224
+          },
+          "stress": {
+            "netReturn": 0.0036761046482134407,
+            "trades": 1,
+            "wins": 1,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.012651548736365092
+          }
+        },
+        "lightgbm": {
+          "classification": {
+            "accuracy": 0.7731481481481481,
+            "auc": 0.5781571502057613,
+            "logLoss": 0.5228696039837164,
+            "aboveThreshold": 3,
+            "meanScore": 0.27668481574576964,
+            "maxScore": 0.6804047309945257
+          },
+          "base": {
+            "netReturn": -0.026624460576954778,
+            "trades": 3,
+            "wins": 1,
+            "profitFactor": 0.21735788683996002,
+            "markedDrawdown": 0.03376899571609884,
+            "lowEnvelopeDrawdown": 0.04279858487332815
+          },
+          "stress": {
+            "netReturn": -0.031378914758125154,
+            "trades": 3,
+            "wins": 1,
+            "profitFactor": 0.1523280065002865,
+            "markedDrawdown": 0.036810188887348334,
+            "lowEnvelopeDrawdown": 0.04412914158582502
+          }
+        },
+        "catboost": {
+          "classification": {
+            "accuracy": 0.774074074074074,
+            "auc": 0.5770533264746228,
+            "logLoss": 0.5131520994535493,
+            "aboveThreshold": 0,
+            "meanScore": 0.2687659445595261,
+            "maxScore": 0.5836694183793736
+          },
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        },
+        "patchtst": {
+          "classification": {
+            "accuracy": 0.7944444444444444,
+            "auc": 0.5673225308641976,
+            "logLoss": 0.5283682356204563,
+            "aboveThreshold": 0,
+            "meanScore": 0.30928097157566636,
+            "maxScore": 0.5642184019088745
+          },
+          "base": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          },
+          "stress": {
+            "netReturn": 0.0,
+            "trades": 0,
+            "wins": 0,
+            "profitFactor": null,
+            "markedDrawdown": 0.0,
+            "lowEnvelopeDrawdown": 0.0
+          }
+        }
+      }
+    }
+  ],
+  "models": {
+    "logistic": {
+      "classification": {
+        "accuracy": 0.7756944444444445,
+        "auc": 0.5554610040342816,
+        "logLoss": 0.5469727451644951,
+        "aboveThreshold": 35,
+        "meanScore": 0.2848164046507618,
+        "maxScore": 0.7353982437019522
+      },
+      "base": {
+        "netReturn": 0.015945850396703598,
+        "trades": 22,
+        "wins": 11,
+        "profitFactor": 1.2852782712568829,
+        "markedDrawdown": 0.030267213766551376,
+        "lowEnvelopeDrawdown": 0.03698514562882549,
+        "ledger": [
+          {
+            "ts": 1767052800000,
+            "exitAt": 1767139200000,
+            "symbol": "SOLUSDT",
+            "netReturnOnNotional": 0.006797425675565183,
+            "pnl": 0.0013594851351130368,
+            "equityAfter": 1.001359485135113
+          },
+          {
+            "ts": 1768262400000,
+            "exitAt": 1768348800000,
+            "symbol": "XRPUSDT",
+            "netReturnOnNotional": 0.04693272099256873,
+            "pnl": 0.00939930506582171,
+            "equityAfter": 1.0107587902009347
+          },
+          {
+            "ts": 1768521600000,
+            "exitAt": 1768608000000,
+            "symbol": "LINKUSDT",
+            "netReturnOnNotional": -0.011584567673715185,
+            "pnl": -0.0023418407213770436,
+            "equityAfter": 1.0084169494795576
+          },
+          {
+            "ts": 1768867200000,
+            "exitAt": 1768953600000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": -0.05094599025602842,
+            "pnl": -0.010274960016439889,
+            "equityAfter": 0.9981419894631177
+          },
+          {
+            "ts": 1769040000000,
+            "exitAt": 1769126400000,
+            "symbol": "XRPUSDT",
+            "netReturnOnNotional": -0.019060122365364807,
+            "pnl": -0.003804941691435139,
+            "equityAfter": 0.9943370477716825
+          },
+          {
+            "ts": 1769731200000,
+            "exitAt": 1769817600000,
+            "symbol": "XRPUSDT",
+            "netReturnOnNotional": -0.04685253313831006,
+            "pnl": -0.00931744189627443,
+            "equityAfter": 0.985019605875408
+          },
+          {
+            "ts": 1770768000000,
+            "exitAt": 1770854400000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": -0.024637418458246074,
+            "pnl": -0.004853668043905811,
+            "equityAfter": 0.9801659378315022
+          },
+          {
+            "ts": 1770854400000,
+            "exitAt": 1770940800000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": 0.013403669738994317,
+            "pnl": 0.0026275641040210186,
+            "equityAfter": 0.9827935019355232
+          },
+          {
+            "ts": 1770940800000,
+            "exitAt": 1771027200000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": 0.03221574438124519,
+            "pnl": 0.006332284847580724,
+            "equityAfter": 0.9891257867831039
+          },
+          {
+            "ts": 1771977600000,
+            "exitAt": 1772064000000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": 0.1408073546362527,
+            "pnl": 0.0278552370878862,
+            "equityAfter": 1.0169810238709902
+          },
+          {
+            "ts": 1772928000000,
+            "exitAt": 1773014400000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": -0.018120618516120346,
+            "pnl": -0.0036856650343399387,
+            "equityAfter": 1.0132953588366502
+          },
+          {
+            "ts": 1773014400000,
+            "exitAt": 1773100800000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": 0.02243218536778513,
+            "pnl": 0.004546085864348018,
+            "equityAfter": 1.0178414447009982
+          },
+          {
+            "ts": 1773100800000,
+            "exitAt": 1773187200000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": -0.012953636640807509,
+            "pnl": -0.00263694964652226,
+            "equityAfter": 1.015204495054476
+          },
+          {
+            "ts": 1773446400000,
+            "exitAt": 1773532800000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": -0.04154501449437176,
+            "pnl": -0.008435337092357914,
+            "equityAfter": 1.006769157962118
+          },
+          {
+            "ts": 1773532800000,
+            "exitAt": 1773619200000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": 0.011986006762261914,
+            "pnl": 0.002413428387074136,
+            "equityAfter": 1.0091825863491921
+          },
+          {
+            "ts": 1780790400000,
+            "exitAt": 1780876800000,
+            "symbol": "LTCUSDT",
+            "netReturnOnNotional": 0.02880693776220422,
+            "pnl": 0.005814291991132293,
+            "equityAfter": 1.0149968783403245
+          },
+          {
+            "ts": 1795219200000,
+            "exitAt": 1795305600000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": -0.019027849311127665,
+            "pnl": -0.003862641530464935,
+            "equityAfter": 1.0111342368098595
+          },
+          {
+            "ts": 1795564800000,
+            "exitAt": 1795651200000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": 0.0036694155420116115,
+            "pnl": 0.0007420543367220296,
+            "equityAfter": 1.0118762911465815
+          },
+          {
+            "ts": 1796083200000,
+            "exitAt": 1796169600000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": 0.0011197448017721268,
+            "pnl": 0.00022660864340956876,
+            "equityAfter": 1.012102899789991
+          },
+          {
+            "ts": 1796256000000,
+            "exitAt": 1796342400000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": -0.027706762207724944,
+            "pnl": -0.00560841887484603,
+            "equityAfter": 1.006494480915145
+          },
+          {
+            "ts": 1796428800000,
+            "exitAt": 1796515200000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": -0.005334910641231816,
+            "pnl": -0.00107391162331506,
+            "equityAfter": 1.0054205692918299
+          },
+          {
+            "ts": 1796515200000,
+            "exitAt": 1796601600000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": 0.05234267840913187,
+            "pnl": 0.01052528110487371,
+            "equityAfter": 1.0159458503967036
+          }
+        ]
+      },
+      "stress": {
+        "netReturn": -0.021324993027522776,
+        "trades": 22,
+        "wins": 8,
+        "profitFactor": 0.7185783888105672,
+        "markedDrawdown": 0.03824607143324779,
+        "lowEnvelopeDrawdown": 0.05518249492730762,
+        "ledger": [
+          {
+            "ts": 1767052800000,
+            "exitAt": 1767139200000,
+            "symbol": "SOLUSDT",
+            "netReturnOnNotional": -0.0017241329362180924,
+            "pnl": -0.0003448265872436185,
+            "equityAfter": 0.9996551734127563
+          },
+          {
+            "ts": 1768262400000,
+            "exitAt": 1768348800000,
+            "symbol": "XRPUSDT",
+            "netReturnOnNotional": 0.038071456236607126,
+            "pnl": 0.007611665637256332,
+            "equityAfter": 1.0072668390500126
+          },
+          {
+            "ts": 1768521600000,
+            "exitAt": 1768608000000,
+            "symbol": "LINKUSDT",
+            "netReturnOnNotional": -0.019950540633675518,
+            "pnl": -0.004019103600284235,
+            "equityAfter": 1.0032477354497282
+          },
+          {
+            "ts": 1768867200000,
+            "exitAt": 1768953600000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": -0.05897880715000725,
+            "pnl": -0.011834070942554203,
+            "equityAfter": 0.991413664507174
+          },
+          {
+            "ts": 1769040000000,
+            "exitAt": 1769126400000,
+            "symbol": "XRPUSDT",
+            "netReturnOnNotional": -0.027362822043296542,
+            "pnl": -0.005425575134640461,
+            "equityAfter": 0.9859880893725336
+          },
+          {
+            "ts": 1769731200000,
+            "exitAt": 1769817600000,
+            "symbol": "XRPUSDT",
+            "netReturnOnNotional": -0.05491999715579565,
+            "pnl": -0.010830092612797588,
+            "equityAfter": 0.975157996759736
+          },
+          {
+            "ts": 1770768000000,
+            "exitAt": 1770854400000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": -0.03289291176244391,
+            "pnl": -0.006415157188371913,
+            "equityAfter": 0.9687428395713641
+          },
+          {
+            "ts": 1770854400000,
+            "exitAt": 1770940800000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": 0.0048261957120991905,
+            "pnl": 0.0009350685076932224,
+            "equityAfter": 0.9696779080790573
+          },
+          {
+            "ts": 1770940800000,
+            "exitAt": 1771027200000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": 0.023479044483698308,
+            "pnl": 0.004553422147729542,
+            "equityAfter": 0.9742313302267869
+          },
+          {
+            "ts": 1771977600000,
+            "exitAt": 1772064000000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": 0.13115153263138146,
+            "pnl": 0.02555438641935052,
+            "equityAfter": 0.9997857166461374
+          },
+          {
+            "ts": 1772928000000,
+            "exitAt": 1773014400000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": -0.02643127017814817,
+            "pnl": -0.00528512127938551,
+            "equityAfter": 0.9945005953667518
+          },
+          {
+            "ts": 1773014400000,
+            "exitAt": 1773100800000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": 0.0137782937586175,
+            "pnl": 0.0027405042692166207,
+            "equityAfter": 0.9972410996359684
+          },
+          {
+            "ts": 1773100800000,
+            "exitAt": 1773187200000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": -0.02130802176676161,
+            "pnl": -0.0042498470115504994,
+            "equityAfter": 0.9929912526244179
+          },
+          {
+            "ts": 1773446400000,
+            "exitAt": 1773532800000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": -0.04965740148251052,
+            "pnl": -0.00986187306003835,
+            "equityAfter": 0.9831293795643795
+          },
+          {
+            "ts": 1773532800000,
+            "exitAt": 1773619200000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": 0.0034205318702871246,
+            "pnl": 0.0006725650750831135,
+            "equityAfter": 0.9838019446394626
+          },
+          {
+            "ts": 1780790400000,
+            "exitAt": 1780876800000,
+            "symbol": "LTCUSDT",
+            "netReturnOnNotional": 0.020099090089205518,
+            "pnl": 0.003954704783048828,
+            "equityAfter": 0.9877566494225114
+          },
+          {
+            "ts": 1795219200000,
+            "exitAt": 1795305600000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": -0.0273308221489984,
+            "pnl": -0.005399240262371445,
+            "equityAfter": 0.9823574091601399
+          },
+          {
+            "ts": 1795564800000,
+            "exitAt": 1795651200000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": -0.004825667513704945,
+            "pnl": -0.0009481060472462889,
+            "equityAfter": 0.9814093031128936
+          },
+          {
+            "ts": 1796083200000,
+            "exitAt": 1796169600000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": -0.0073537577769789975,
+            "pnl": -0.001443409259033196,
+            "equityAfter": 0.9799658938538605
+          },
+          {
+            "ts": 1796256000000,
+            "exitAt": 1796342400000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": -0.03593627650959941,
+            "pnl": -0.007043265066301815,
+            "equityAfter": 0.9729226287875586
+          },
+          {
+            "ts": 1796428800000,
+            "exitAt": 1796515200000,
+            "symbol": "DOTUSDT",
+            "netReturnOnNotional": -0.013753780854748765,
+            "pnl": -0.0026762729249940327,
+            "equityAfter": 0.9702463558625646
+          },
+          {
+            "ts": 1796515200000,
+            "exitAt": 1796601600000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": 0.04343562363818121,
+            "pnl": 0.008428651109912637,
+            "equityAfter": 0.9786750069724772
+          }
+        ]
+      },
+      "diagnosticPass": false
+    },
+    "xgboost": {
+      "classification": {
+        "accuracy": 0.7849537037037037,
+        "auc": 0.5442325911699738,
+        "logLoss": 0.5320916109968751,
+        "aboveThreshold": 1,
+        "meanScore": 0.26806105291125953,
+        "maxScore": 0.6248566508293152
+      },
+      "base": {
+        "netReturn": 0.005414740150526454,
+        "trades": 1,
+        "wins": 1,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.011052290594459224,
+        "ledger": [
+          {
+            "ts": 1795219200000,
+            "exitAt": 1795305600000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": 0.027073700752632712,
+            "pnl": 0.005414740150526543,
+            "equityAfter": 1.0054147401505265
+          }
+        ]
+      },
+      "stress": {
+        "netReturn": 0.0036761046482134407,
+        "trades": 1,
+        "wins": 1,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.012651548736365092,
+        "ledger": [
+          {
+            "ts": 1795219200000,
+            "exitAt": 1795305600000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": 0.018380523241067204,
+            "pnl": 0.0036761046482134407,
+            "equityAfter": 1.0036761046482134
+          }
+        ]
+      },
+      "diagnosticPass": false
+    },
+    "lightgbm": {
+      "classification": {
+        "accuracy": 0.7520833333333333,
+        "auc": 0.5453537607483594,
+        "logLoss": 0.5471604371418439,
+        "aboveThreshold": 193,
+        "meanScore": 0.2864355315533438,
+        "maxScore": 0.7522346715276397
+      },
+      "base": {
+        "netReturn": -0.04963492951056392,
+        "trades": 26,
+        "wins": 10,
+        "profitFactor": 0.5449474522446847,
+        "markedDrawdown": 0.061144890842200456,
+        "lowEnvelopeDrawdown": 0.06991864771428874,
+        "ledger": [
+          {
+            "ts": 1770595200000,
+            "exitAt": 1770681600000,
+            "symbol": "BNBUSDT",
+            "netReturnOnNotional": -0.012561325565195847,
+            "pnl": -0.0025122651130391697,
+            "equityAfter": 0.9974877348869609
+          },
+          {
+            "ts": 1770854400000,
+            "exitAt": 1770940800000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": 0.01777504596894497,
+            "pnl": 0.003546078068214905,
+            "equityAfter": 1.0010338129551757
+          },
+          {
+            "ts": 1770940800000,
+            "exitAt": 1771027200000,
+            "symbol": "ETHUSDT",
+            "netReturnOnNotional": 0.04442785088093326,
+            "pnl": 0.008894756193748918,
+            "equityAfter": 1.0099285691489246
+          },
+          {
+            "ts": 1771027200000,
+            "exitAt": 1771113600000,
+            "symbol": "ETHUSDT",
+            "netReturnOnNotional": 0.011540431742343094,
+            "pnl": 0.0023310023433810783,
+            "equityAfter": 1.0122595714923057
+          },
+          {
+            "ts": 1771113600000,
+            "exitAt": 1771200000000,
+            "symbol": "ETHUSDT",
+            "netReturnOnNotional": -0.06412863064604069,
+            "pnl": -0.012982964035629898,
+            "equityAfter": 0.9992766074566758
+          },
+          {
+            "ts": 1771200000000,
+            "exitAt": 1771286400000,
+            "symbol": "BTCUSDT",
+            "netReturnOnNotional": -0.0061895895501025144,
+            "pnl": -0.0012370224094351465,
+            "equityAfter": 0.9980395850472407
+          },
+          {
+            "ts": 1771286400000,
+            "exitAt": 1771372800000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": -0.02090147214715865,
+            "pnl": -0.004172099317725336,
+            "equityAfter": 0.9938674857295153
+          },
+          {
+            "ts": 1771372800000,
+            "exitAt": 1771459200000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": -0.03739644301247402,
+            "pnl": -0.007433421758406933,
+            "equityAfter": 0.9864340639711084
+          },
+          {
+            "ts": 1771459200000,
+            "exitAt": 1771545600000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": -0.009091167568946568,
+            "pnl": -0.001793567474255661,
+            "equityAfter": 0.9846404964968528
+          },
+          {
+            "ts": 1771545600000,
+            "exitAt": 1771632000000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": 0.010692114449883272,
+            "pnl": 0.002105577776106848,
+            "equityAfter": 0.9867460742729597
+          },
+          {
+            "ts": 1771632000000,
+            "exitAt": 1771718400000,
+            "symbol": "BNBUSDT",
+            "netReturnOnNotional": -0.007134218553737082,
+            "pnl": -0.0014079324301810756,
+            "equityAfter": 0.9853381418427786
+          },
+          {
+            "ts": 1771718400000,
+            "exitAt": 1771804800000,
+            "symbol": "XRPUSDT",
+            "netReturnOnNotional": -0.03293426440059122,
+            "pnl": -0.006490277377487465,
+            "equityAfter": 0.9788478644652912
+          },
+          {
+            "ts": 1771804800000,
+            "exitAt": 1771891200000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": -0.03356903555031954,
+            "pnl": -0.006571795752117944,
+            "equityAfter": 0.9722760687131732
+          },
+          {
+            "ts": 1771891200000,
+            "exitAt": 1771977600000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": 0.01103426095103388,
+            "pnl": 0.0021456695717253,
+            "equityAfter": 0.9744217382848985
+          },
+          {
+            "ts": 1771977600000,
+            "exitAt": 1772064000000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": 0.09670675196239875,
+            "pnl": 0.018846632270217423,
+            "equityAfter": 0.993268370555116
+          },
+          {
+            "ts": 1772150400000,
+            "exitAt": 1772236800000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": -0.03949970842749473,
+            "pnl": -0.007846762205435974,
+            "equityAfter": 0.98542160834968
+          },
+          {
+            "ts": 1772236800000,
+            "exitAt": 1772323200000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": 0.005186839937834753,
+            "pnl": 0.0010222448307586954,
+            "equityAfter": 0.9864438531804387
+          },
+          {
+            "ts": 1772323200000,
+            "exitAt": 1772409600000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": -0.033479774056759726,
+            "pnl": -0.00660518346483211,
+            "equityAfter": 0.9798386697156066
+          },
+          {
+            "ts": 1772409600000,
+            "exitAt": 1772496000000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": 0.00609532527554979,
+            "pnl": 0.001194487081895724,
+            "equityAfter": 0.9810331567975024
+          },
+          {
+            "ts": 1780790400000,
+            "exitAt": 1780876800000,
+            "symbol": "SOLUSDT",
+            "netReturnOnNotional": 0.06184475081748708,
+            "pnl": 0.012134350225166854,
+            "equityAfter": 0.9931675070226692
+          },
+          {
+            "ts": 1783382400000,
+            "exitAt": 1783468800000,
+            "symbol": "LINKUSDT",
+            "netReturnOnNotional": -0.027031660698569993,
+            "pnl": -0.0053693934133362846,
+            "equityAfter": 0.9877981136093329
+          },
+          {
+            "ts": 1787875200000,
+            "exitAt": 1787961600000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": -0.015638807922440545,
+            "pnl": -0.0030895969929770925,
+            "equityAfter": 0.9847085166163558
+          },
+          {
+            "ts": 1789603200000,
+            "exitAt": 1789689600000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": -0.042390129330655224,
+            "pnl": -0.008348384274472997,
+            "equityAfter": 0.9763601323418828
+          },
+          {
+            "ts": 1789689600000,
+            "exitAt": 1789776000000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": 0.036971154452030586,
+            "pnl": 0.007219432250723355,
+            "equityAfter": 0.9835795645926061
+          },
+          {
+            "ts": 1796342400000,
+            "exitAt": 1796428800000,
+            "symbol": "BTCUSDT",
+            "netReturnOnNotional": -0.14516229460720131,
+            "pnl": -0.028555733305002936,
+            "equityAfter": 0.9550238312876032
+          },
+          {
+            "ts": 1797292800000,
+            "exitAt": 1797379200000,
+            "symbol": "SOLUSDT",
+            "netReturnOnNotional": -0.024390809137642022,
+            "pnl": -0.004658760798167113,
+            "equityAfter": 0.9503650704894361
+          }
+        ]
+      },
+      "stress": {
+        "netReturn": -0.09026942328494747,
+        "trades": 26,
+        "wins": 8,
+        "profitFactor": 0.3195431168234563,
+        "markedDrawdown": 0.0951015610249581,
+        "lowEnvelopeDrawdown": 0.10197757735670594,
+        "ledger": [
+          {
+            "ts": 1770595200000,
+            "exitAt": 1770681600000,
+            "symbol": "BNBUSDT",
+            "netReturnOnNotional": -0.020919031221913853,
+            "pnl": -0.004183806244382771,
+            "equityAfter": 0.9958161937556173
+          },
+          {
+            "ts": 1770854400000,
+            "exitAt": 1770940800000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": 0.009160572504220754,
+            "pnl": 0.001824449288755095,
+            "equityAfter": 0.9976406430443724
+          },
+          {
+            "ts": 1770940800000,
+            "exitAt": 1771027200000,
+            "symbol": "ETHUSDT",
+            "netReturnOnNotional": 0.035587787408294824,
+            "pnl": 0.007100764622907534,
+            "equityAfter": 1.0047414076672798
+          },
+          {
+            "ts": 1771027200000,
+            "exitAt": 1771113600000,
+            "symbol": "ETHUSDT",
+            "netReturnOnNotional": 0.002978728208489878,
+            "pnl": 0.000598570314651271,
+            "equityAfter": 1.0053399779819312
+          },
+          {
+            "ts": 1771113600000,
+            "exitAt": 1771200000000,
+            "symbol": "ETHUSDT",
+            "netReturnOnNotional": -0.0720498693417877,
+            "pnl": -0.014486922811534773,
+            "equityAfter": 0.9908530551703965
+          },
+          {
+            "ts": 1771200000000,
+            "exitAt": 1771286400000,
+            "symbol": "BTCUSDT",
+            "netReturnOnNotional": -0.01460122573994116,
+            "pnl": -0.002893533826730666,
+            "equityAfter": 0.9879595213436658
+          },
+          {
+            "ts": 1771286400000,
+            "exitAt": 1771372800000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": -0.029188586594446897,
+            "pnl": -0.00576742840810958,
+            "equityAfter": 0.9821920929355562
+          },
+          {
+            "ts": 1771372800000,
+            "exitAt": 1771459200000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": -0.045543943613477245,
+            "pnl": -0.008946580259652035,
+            "equityAfter": 0.9732455126759042
+          },
+          {
+            "ts": 1771459200000,
+            "exitAt": 1771545600000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": -0.017478244729805414,
+            "pnl": -0.003402124650546879,
+            "equityAfter": 0.9698433880253573
+          },
+          {
+            "ts": 1771545600000,
+            "exitAt": 1771632000000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": 0.0021375910948271404,
+            "pnl": 0.00041462571792399733,
+            "equityAfter": 0.9702580137432812
+          },
+          {
+            "ts": 1771632000000,
+            "exitAt": 1771718400000,
+            "symbol": "BNBUSDT",
+            "netReturnOnNotional": -0.015537859380044261,
+            "pnl": -0.0030151465159808316,
+            "equityAfter": 0.9672428672273005
+          },
+          {
+            "ts": 1771718400000,
+            "exitAt": 1771804800000,
+            "symbol": "XRPUSDT",
+            "netReturnOnNotional": -0.04111953299305693,
+            "pnl": -0.007954514998250393,
+            "equityAfter": 0.9592883522290501
+          },
+          {
+            "ts": 1771804800000,
+            "exitAt": 1771891200000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": -0.04174893142388514,
+            "pnl": -0.008009852726588478,
+            "equityAfter": 0.9512784995024616
+          },
+          {
+            "ts": 1771891200000,
+            "exitAt": 1771977600000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": 0.002476841659427853,
+            "pnl": 0.000471233243457143,
+            "equityAfter": 0.9517497327459187
+          },
+          {
+            "ts": 1771977600000,
+            "exitAt": 1772064000000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": 0.08742419856242845,
+            "pnl": 0.01664119152346348,
+            "equityAfter": 0.9683909242693821
+          },
+          {
+            "ts": 1772150400000,
+            "exitAt": 1772236800000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": -0.047629406937378826,
+            "pnl": -0.009224777081298161,
+            "equityAfter": 0.9591661471880839
+          },
+          {
+            "ts": 1772236800000,
+            "exitAt": 1772323200000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": -0.003321086635950099,
+            "pnl": -0.0006370947746164183,
+            "equityAfter": 0.9585290524134675
+          },
+          {
+            "ts": 1772323200000,
+            "exitAt": 1772409600000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": -0.04166042544184123,
+            "pnl": -0.007986545624381999,
+            "equityAfter": 0.9505425067890856
+          },
+          {
+            "ts": 1772409600000,
+            "exitAt": 1772496000000,
+            "symbol": "ADAUSDT",
+            "netReturnOnNotional": -0.0024202907408736873,
+            "pnl": -0.0004601178455976976,
+            "equityAfter": 0.9500823889434878
+          },
+          {
+            "ts": 1780790400000,
+            "exitAt": 1780876800000,
+            "symbol": "SOLUSDT",
+            "netReturnOnNotional": 0.05285727026782827,
+            "pnl": 0.010043752321817975,
+            "equityAfter": 0.9601261412653058
+          },
+          {
+            "ts": 1783382400000,
+            "exitAt": 1783468800000,
+            "symbol": "LINKUSDT",
+            "netReturnOnNotional": -0.035266889076516095,
+            "pnl": -0.006772132424693393,
+            "equityAfter": 0.9533540088406124
+          },
+          {
+            "ts": 1787875200000,
+            "exitAt": 1787961600000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": -0.02397046569145489,
+            "pnl": -0.004570467912144977,
+            "equityAfter": 0.9487835409284674
+          },
+          {
+            "ts": 1789603200000,
+            "exitAt": 1789689600000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": -0.05049536324566595,
+            "pnl": -0.009581833908138425,
+            "equityAfter": 0.939201707020329
+          },
+          {
+            "ts": 1789689600000,
+            "exitAt": 1789776000000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": 0.028194204644613086,
+            "pnl": 0.00529600902606022,
+            "equityAfter": 0.9444977160463892
+          },
+          {
+            "ts": 1796342400000,
+            "exitAt": 1796428800000,
+            "symbol": "BTCUSDT",
+            "netReturnOnNotional": -0.1523976623428498,
+            "pnl": -0.028787848802726092,
+            "equityAfter": 0.9157098672436631
+          },
+          {
+            "ts": 1797292800000,
+            "exitAt": 1797379200000,
+            "symbol": "SOLUSDT",
+            "netReturnOnNotional": -0.03264838974930229,
+            "pnl": -0.005979290528610594,
+            "equityAfter": 0.9097305767150525
+          }
+        ]
+      },
+      "diagnosticPass": false
+    },
+    "catboost": {
+      "classification": {
+        "accuracy": 0.7724537037037037,
+        "auc": 0.5416642689443903,
+        "logLoss": 0.5323863549099023,
+        "aboveThreshold": 27,
+        "meanScore": 0.27481440204602847,
+        "maxScore": 0.7123855778908836
+      },
+      "base": {
+        "netReturn": -0.005027518283093335,
+        "trades": 8,
+        "wins": 4,
+        "profitFactor": 0.7760266818976275,
+        "markedDrawdown": 0.021772963456331368,
+        "lowEnvelopeDrawdown": 0.022848077376902632,
+        "ledger": [
+          {
+            "ts": 1770854400000,
+            "exitAt": 1770940800000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": 0.022941743218164223,
+            "pnl": 0.004588348643632845,
+            "equityAfter": 1.004588348643633
+          },
+          {
+            "ts": 1770940800000,
+            "exitAt": 1771027200000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": 0.03221574438124519,
+            "pnl": 0.0064727122896561014,
+            "equityAfter": 1.011061060933289
+          },
+          {
+            "ts": 1771027200000,
+            "exitAt": 1771113600000,
+            "symbol": "LINKUSDT",
+            "netReturnOnNotional": 0.029954161558864323,
+            "pnl": 0.006057097273014502,
+            "equityAfter": 1.0171181582063036
+          },
+          {
+            "ts": 1771113600000,
+            "exitAt": 1771200000000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": -0.03803993548178464,
+            "pnl": -0.007738221823103882,
+            "equityAfter": 1.0093799363831997
+          },
+          {
+            "ts": 1771372800000,
+            "exitAt": 1771459200000,
+            "symbol": "BTCUSDT",
+            "netReturnOnNotional": -0.022049163488602308,
+            "pnl": -0.004451196647885633,
+            "equityAfter": 1.004928739735314
+          },
+          {
+            "ts": 1771459200000,
+            "exitAt": 1771545600000,
+            "symbol": "ETHUSDT",
+            "netReturnOnNotional": -0.010569505064286,
+            "pnl": -0.00212431988077579,
+            "equityAfter": 1.002804419854538
+          },
+          {
+            "ts": 1771545600000,
+            "exitAt": 1771632000000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": 0.001502164014341112,
+            "pnl": 0.00030127534258554055,
+            "equityAfter": 1.0031056951971236
+          },
+          {
+            "ts": 1783382400000,
+            "exitAt": 1783468800000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": -0.04054016201462485,
+            "pnl": -0.008133213480216856,
+            "equityAfter": 0.9949724817169067
+          }
+        ]
+      },
+      "stress": {
+        "netReturn": -0.01838793727025778,
+        "trades": 8,
+        "wins": 3,
+        "profitFactor": 0.3917990234773858,
+        "markedDrawdown": 0.02987939119944255,
+        "lowEnvelopeDrawdown": 0.030938305346251374,
+        "ledger": [
+          {
+            "ts": 1770854400000,
+            "exitAt": 1770940800000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": 0.014283538698596443,
+            "pnl": 0.002856707739719289,
+            "equityAfter": 1.0028567077397192
+          },
+          {
+            "ts": 1770940800000,
+            "exitAt": 1771027200000,
+            "symbol": "DOGEUSDT",
+            "netReturnOnNotional": 0.023479044483698308,
+            "pnl": 0.004709223450359221,
+            "equityAfter": 1.0075659311900784
+          },
+          {
+            "ts": 1771027200000,
+            "exitAt": 1771113600000,
+            "symbol": "LINKUSDT",
+            "netReturnOnNotional": 0.02123660375493519,
+            "pnl": 0.004279455687531198,
+            "equityAfter": 1.0118453868776096
+          },
+          {
+            "ts": 1771113600000,
+            "exitAt": 1771200000000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": -0.04618198954642061,
+            "pnl": -0.009345806615875137,
+            "equityAfter": 1.0024995802617345
+          },
+          {
+            "ts": 1771372800000,
+            "exitAt": 1771459200000,
+            "symbol": "BTCUSDT",
+            "netReturnOnNotional": -0.0303265638476492,
+            "pnl": -0.0060804735056098035,
+            "equityAfter": 0.9964191067561247
+          },
+          {
+            "ts": 1771459200000,
+            "exitAt": 1771545600000,
+            "symbol": "ETHUSDT",
+            "netReturnOnNotional": -0.018944069539580166,
+            "pnl": -0.003775246569790876,
+            "equityAfter": 0.9926438601863338
+          },
+          {
+            "ts": 1771545600000,
+            "exitAt": 1771632000000,
+            "symbol": "PIUSDT",
+            "netReturnOnNotional": -0.0069745753701973,
+            "pnl": -0.0013846538837266353,
+            "equityAfter": 0.9912592063026071
+          },
+          {
+            "ts": 1783382400000,
+            "exitAt": 1783468800000,
+            "symbol": "AVAXUSDT",
+            "netReturnOnNotional": -0.048661054099304324,
+            "pnl": -0.009647143572864926,
+            "equityAfter": 0.9816120627297422
+          }
+        ]
+      },
+      "diagnosticPass": false
+    },
+    "patchtst": {
+      "classification": {
+        "accuracy": 0.7863425925925925,
+        "auc": 0.5224855983959319,
+        "logLoss": 0.5320936672790731,
+        "aboveThreshold": 0,
+        "meanScore": 0.24699534763823505,
+        "maxScore": 0.5642184019088745
+      },
+      "base": {
+        "netReturn": 0.0,
+        "trades": 0,
+        "wins": 0,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0,
+        "ledger": []
+      },
+      "stress": {
+        "netReturn": 0.0,
+        "trades": 0,
+        "wins": 0,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0,
+        "ledger": []
+      },
+      "diagnosticPass": false
+    }
+  },
+  "baselines": {
+    "cash": {
+      "base": {
+        "netReturn": 0.0,
+        "trades": 0,
+        "wins": 0,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0
+      },
+      "stress": {
+        "netReturn": 0.0,
+        "trades": 0,
+        "wins": 0,
+        "profitFactor": null,
+        "markedDrawdown": 0.0,
+        "lowEnvelopeDrawdown": 0.0
+      }
+    },
+    "btc": {
+      "base": {
+        "netReturn": -0.46350526802295766,
+        "trades": 360,
+        "wins": 110,
+        "profitFactor": 0.3652496953900858,
+        "markedDrawdown": 0.46350526802295766,
+        "lowEnvelopeDrawdown": 0.4671885265098187
+      },
+      "stress": {
+        "netReturn": -0.707229487452878,
+        "trades": 360,
+        "wins": 56,
+        "profitFactor": 0.14915049341934053,
+        "markedDrawdown": 0.707229487452878,
+        "lowEnvelopeDrawdown": 0.7092258098100085
+      }
+    },
+    "momentum": {
+      "base": {
+        "netReturn": -0.37925444058860647,
+        "trades": 238,
+        "wins": 78,
+        "profitFactor": 0.5035287608976315,
+        "markedDrawdown": 0.37925444058860647,
+        "lowEnvelopeDrawdown": 0.38123107785906607
+      },
+      "stress": {
+        "netReturn": -0.583874134933062,
+        "trades": 238,
+        "wins": 56,
+        "profitFactor": 0.29440837195112607,
+        "markedDrawdown": 0.583874134933062,
+        "lowEnvelopeDrawdown": 0.5851900946748235
+      }
+    }
+  },
+  "decision": "RESEARCH_ONLY_NO_TRADE_AUTHORIZATION",
+  "limitations": "Previously inspected fixed universe; no truly independent future holdout, actual exchange fills, historical quotes/depth/fees or order-size validation. Daily fixed-clock one-position simulation, not a production strategy replay. Classifier probabilities uncalibrated; selection threshold fixed before fit. Cost assumptions are hypothetical. Cross-coin same-date samples are correlated; grouped purged temporal folds. PatchTST-style supervised classifier, not pretrained foundation model. No persisted weights or promotion."
+}
