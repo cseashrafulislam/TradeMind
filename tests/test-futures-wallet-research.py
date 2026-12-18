@@ -24,13 +24,15 @@ class Tests(unittest.TestCase):
         b,why=m.size_order(x,D(1),sig,D(50),c)
         self.assertEqual(why,"OK");self.assertGreaterEqual(b["margin"],D(5));self.assertLessEqual(b["risk"],D(".50"));self.assertLessEqual(b["margin"]+b["fee"],D(40))
         self.assertIsNone(m.size_order(x,D(10),{"side":1,"stop":D("9.99")},D(10),c)[0])
-    def test_wallet_budget_accepts_all_cent_amounts_and_rejects_invalid_values(self):
+    def test_wallet_budget_accepts_positive_precise_amounts_and_rejects_invalid_values(self):
         for cents in range(1000,5001):
             amount=D(cents)/100
             self.assertEqual(m.wallet_budget(str(amount)),amount)
-        for value in ("9.99","50.01","10.001","NaN","Infinity","1e1","-10","",None,True,23.75):
+        for value in ("0","0.000000001","10000000000000000","NaN","Infinity","1e1","-10","",None,True,23.75):
             with self.subTest(value=value),self.assertRaises(ValueError):
                 m.wallet_budget(value)
+        for amount in ("0.00000001","1","9.99","50.01","10.001","10000000.12345678"):
+            self.assertEqual(m.wallet_budget(amount),D(amount))
         self.assertEqual(m.wallet_budget("23.75"),D("23.75"))
         self.assertEqual(m.wallet_budget("50.00"),D(50))
     def test_fractional_wallet_simulation_and_report(self):

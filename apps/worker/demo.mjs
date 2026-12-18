@@ -1,3 +1,4 @@
+import {capitalAmount} from "../../packages/strategy/src/capital.mjs";
 import Decimal from "decimal.js";
 import {ema,rsi,atr,aggregateClosed,isEntryWindow} from "../../packages/strategy/src/index.ts";
 import {closedCandles} from "./market.mjs";
@@ -9,6 +10,7 @@ import {costRank,reconcileProfit,addProfit,dailyProfit,profitLocked} from "./dem
 import {paperModes,paperActive,paperModels,paperStart,paperStop,paperTick} from "./demo-paper.mjs";
 import {validFuture,coinSettings,safeConfig,scanPool,scanBatch,stylePlan,styleChoices,closeDeadline} from "./demo-scan.mjs";
 const D=x=>new Decimal(x),category="USDT-FUTURES",symbol="BTCUSDT",root="https://api.bitget.com",key="demo.auto.v1";
+const maxOpenPath="/api/v3/account/max-open-available";
 const readPaths=new Set(["/api/v3/account/settings","/api/v3/account/assets","/api/v3/position/current-position","/api/v3/position/history-position","/api/v3/trade/unfilled-orders","/api/v3/trade/unfilled-strategy-orders","/api/v3/trade/order-info","/api/v3/market/tickers","/api/v3/market/instruments","/api/v3/market/candles"]);
 export const configured=env=>[env.BITGET_DEMO_KEY,env.BITGET_DEMO_SECRET,env.BITGET_DEMO_PASSPHRASE].every(x=>typeof x==="string"&&x.trim().length>0);
 const numeric=x=>x!==null&&x!==undefined&&x!==""&&Number.isFinite(Number(x)),positive=x=>numeric(x)&&Number(x)>0;
@@ -28,9 +30,11 @@ export function transportCode(e){
 }
 export async function demoRequest(env,path,params={},body=null,fetcher=fetch,clock=Date.now){
  requireOk(configured(env),"DEMO_KEYS_NOT_CONFIGURED");
- requireOk(body===null?readPaths.has(path):path==="/api/v3/trade/place-order","DEMO_ENDPOINT_NOT_ALLOWED");
+ requireOk(body===null?readPaths.has(path):path==="/api/v3/trade/place-order"||path===maxOpenPath,"DEMO_ENDPOINT_NOT_ALLOWED");
  // Only this tightly scoped futures demo order type is allowed. Never accept order JSON from the browser.
- if(body!==null){
+ if(path===maxOpenPath){
+  requireOk(Object.keys(params).length===0&&body&&Object.keys(body).length===7&&body.category===category&&validFuture(body.symbol)&&body.orderType==="limit"&&body.marginMode==="isolated"&&["buy","sell"].includes(body.side)&&positive(body.price)&&positive(body.size),"DEMO_PREFLIGHT_NOT_ALLOWED");
+ }else if(body!==null){
   const base=body.category===category&&validFuture(body.symbol)&&body.marginMode==="isolated"&&["buy","sell"].includes(body.side)&&positive(body.qty)&&/^[a-z0-9]{1,32}$/.test(body.clientOid);
   const entry=body.orderType==="limit"&&body.timeInForce==="fok"&&body.reduceOnly==="no"&&positive(body.price)&&positive(body.stopLoss)&&positive(body.takeProfit);
   const close=body.orderType==="market"&&body.reduceOnly==="yes"&&body.price===undefined&&body.stopLoss===undefined&&body.takeProfit===undefined;
@@ -92,6 +96,15 @@ async function snapshot(api){
  requireOk(numeric(asset?.available)&&numeric(asset?.debt)&&D(asset.debt).eq(0),"DEMO_USDT_BALANCE_OR_DEBT_INVALID");
  return {uid:settings.uid,configs:settings.symbolConfigList,equity:D(assets.usdtEquity),available:D(asset.available),...lists};
 }
+// Signed read-only check of venue margin and position-tier limits for the exact intended order.
+export async function entryFeasible(api,plan,budget,available){
+ const q=await api(maxOpenPath,{}, {category,symbol:plan.symbol||symbol,orderType:"limit",side:plan.side,price:plan.price,size:plan.qty,marginMode:"isolated"});
+ const fields=[q?.available,plan.side==="buy"?q?.maxBuyOpen:q?.maxSellOpen,plan.side==="buy"?q?.buyOpenCost:q?.sellOpenCost];
+ requireOk(fields.every(x=>typeof x==="string"&&/^\d+(?:\.\d+)?$/.test(x)),"DEMO_PREFLIGHT_INVALID");
+ const [free,max,cost]=fields.map(D);
+ requireOk(cost.gt(0)||max.eq(0),"DEMO_PREFLIGHT_INVALID");
+ return cost.gt(0)&&D(plan.qty).lte(max)&&cost.lte(Decimal.min(free,D(available),D(budget)));
+}
 function stepRound(value,step,up=false){const n=D(value).div(step);return (up?n.ceil():n.floor()).times(step);}
 export function demoPlan(ticker,instrument,bars,budget,available,now){
  const wait=reason=>({reason});
@@ -99,7 +112,7 @@ export function demoPlan(ticker,instrument,bars,budget,available,now){
  if(t?.category!==category||t.symbol!==symbol||i?.category!==category||i.symbol!==symbol||i.status!=="online"||i.type!=="perpetual"||i.quoteCoin!=="USDT"||i.instrumentType!=="crypto")return wait("Instrument not eligible");
  const bid=Number(t.bid1Price),ask=Number(t.ask1Price),ts=Number(t.ts);
  if(![bid,ask].every(positive)||ask<bid||!Number.isSafeInteger(ts)||ts>now||now-ts>15000||(ask-bid)/bid>.0025)return wait("No fresh narrow-spread demo quote");
- if(![i.minOrderQty,i.minOrderAmount,i.quantityMultiplier,i.priceMultiplier,i.maxOrderQty].every(positive)||!numeric(i.takerFeeRate)||Number(i.takerFeeRate)<0||Number(i.takerFeeRate)>.01)return wait("Unknown instrument limits or fee");
+ if(![i.minOrderQty,i.minOrderAmount,i.quantityMultiplier,i.priceMultiplier,i.maxOrderQty,i.maxMarketOrderQty,t.bid1Size,t.ask1Size].every(positive)||!numeric(i.takerFeeRate)||Number(i.takerFeeRate)<0||Number(i.takerFeeRate)>.01)return wait("Unknown instrument limits or fee");
  const cap=Decimal.min(D(budget),D(available));
  const fee=Decimal.max(D(i.takerFeeRate),D(".001"));
  const entryMax=D(ask).times("1.001"),step=D(i.quantityMultiplier),pxStep=D(i.priceMultiplier);
@@ -117,7 +130,7 @@ export function demoPlan(ticker,instrument,bars,budget,available,now){
  if(!stop.gt(0)||!target.gt(0)||(long?stop.gte(bid)||target.lte(ask):stop.lte(ask)||target.gte(bid)))return wait("Invalid protective prices");
  const cost=price.times(fee.times(2).plus(".002")),loss=price.minus(stop).abs().plus(cost),reward=price.minus(target).abs().minus(cost);
  if(reward.lt(loss.times(2)))return wait("Insufficient modeled reward after costs");
- const qty=stepRound(Decimal.min(maxQty,D(i.maxOrderQty),cap.times(".01").div(loss)),step);
+ const qty=stepRound(Decimal.min(maxQty,D(i.maxOrderQty),D(i.maxMarketOrderQty),Decimal.min(D(t.bid1Size),D(t.ask1Size)).div(2),cap.times(".01").div(loss)),step);
  if(qty.lt(i.minOrderQty)||qty.times(Decimal.min(price,stop)).lt(i.minOrderAmount))return wait("Risk-sized quantity below exchange minimum");
  return {side:long?"buy":"sell",qty:qty.toFixed(),price:price.toFixed(),stopLoss:stop.toFixed(),takeProfit:target.toFixed(),reason:long?"LONG demo setup":"SHORT demo setup"};
 }
@@ -127,11 +140,11 @@ export function demoTestPlan(t,i,budget,available,now){
  if(t?.category!==category||t.symbol!==symbol||i?.category!==category||i.symbol!==symbol||i.status!=="online"||i.type!=="perpetual"||i.quoteCoin!=="USDT"||i.instrumentType!=="crypto")return wait("Instrument not eligible");
  const bid=Number(t.bid1Price),ask=Number(t.ask1Price),ts=Number(t.ts);
  if(![bid,ask].every(positive)||ask<bid||!Number.isSafeInteger(ts)||ts>now||now-ts>15000||(ask-bid)/bid>.0025)return wait("No fresh narrow-spread demo quote");
- if(![i.minOrderQty,i.minOrderAmount,i.quantityMultiplier,i.priceMultiplier,i.maxOrderQty,i.maxMarketOrderQty].every(positive)||!numeric(i.takerFeeRate)||Number(i.takerFeeRate)<0||Number(i.takerFeeRate)>.01)return wait("Unknown instrument limits or fee");
+ if(![i.minOrderQty,i.minOrderAmount,i.quantityMultiplier,i.priceMultiplier,i.maxOrderQty,i.maxMarketOrderQty,t.bid1Size,t.ask1Size].every(positive)||!numeric(i.takerFeeRate)||Number(i.takerFeeRate)<0||Number(i.takerFeeRate)>.01)return wait("Unknown instrument limits or fee");
  const cap=Decimal.min(D(budget),D(available)),fee=Decimal.max(D(i.takerFeeRate),D(".001")),step=D(i.quantityMultiplier),px=D(i.priceMultiplier);
  const price=stepRound(D(ask).times("1.001"),px,true),stop=stepRound(D(bid).times(".99"),px),target=stepRound(price.times("1.02"),px,true);
  const qty=stepRound(Decimal.max(D(i.minOrderQty),D(i.minOrderAmount).times("1.01").div(stop)),step,true);
- if(!stop.gt(0)||!qty.gt(0)||qty.gt(i.maxOrderQty)||qty.gt(i.maxMarketOrderQty)||qty.times(price).times(D(1).plus(fee.times(2)).plus(".02")).gt(cap))return wait("Test budget below minimum size and fee reserve");
+ if(!stop.gt(0)||!qty.gt(0)||qty.gt(i.maxOrderQty)||qty.gt(i.maxMarketOrderQty)||qty.times(2).gt(Decimal.min(D(t.bid1Size),D(t.ask1Size)))||qty.times(price).times(D(1).plus(fee.times(2)).plus(".02")).gt(cap))return wait("Test budget below minimum size and fee reserve");
  return {side:"buy",qty:qty.toFixed(),price:price.toFixed(),stopLoss:stop.toFixed(),takeProfit:target.toFixed(),reason:"Demo execution test only"};
 }
 export function demoCloseOrder(position,qty,id){
@@ -181,7 +194,7 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
  const s=await read(storage);
  if(b?.action==="stop"&&paperActive(s.paper)){await save(storage,s,{paper:paperStop(s.paper,Date.now())});return demoStatus(env,storage);}
  if(b?.action==="stop"){await save(storage,s,{enabled:false,status:s.pending||s.position?"MONITOR_ONLY":"OFF",reason:"New entries disabled; existing exchange TP/SL remains active"});return demoStatus(env,storage);}
- if(!["start","start-test","save-settings"].includes(b?.action)||b.confirm!=="DEMO_ONLY"||typeof b.budget!=="string"||!/^\d{1,3}(\.\d{1,2})?$/.test(b.budget)||!D(b.budget).gte(1)||!D(b.budget).lte(100))return {error:"Invalid demo settings",statusCode:400};
+ if(!["start","start-test","save-settings"].includes(b?.action)||b.confirm!=="DEMO_ONLY"||!capitalAmount(b.budget))return {error:"Invalid demo settings",statusCode:400};
  if(s.enabled||s.pending||s.position||paperActive(s.paper))return {error:"Stop or reconcile existing demo run first",statusCode:409};
  const hasCoin=Object.hasOwn(b,"coinMode")||Object.hasOwn(b,"fixedSymbol");
  const selection=hasCoin?coinSettings(b.coinMode,b.fixedSymbol):coinSettings(s.settings?.coinMode||"AUTO",s.settings?.fixedSymbol??null);
@@ -189,7 +202,7 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
  const marketType=b.marketType??s.settings?.marketType??"FUTURES";
  if(!["SPOT","FUTURES","AUTO"].includes(marketType))return {error:"Invalid market type",statusCode:400};
  if(b.technicalTest!==undefined&&(typeof b.technicalTest!=="boolean"||b.technicalTest&&marketType!=="SPOT"))return {error:"Technical test is Spot paper only",statusCode:400};
- const settings={...selection,budget:D(b.budget).toFixed(),...(marketType==="SPOT"&&b.technicalTest===true?{technicalTest:true}:{}),...(marketType==="FUTURES"&&!Object.hasOwn(b,"marketType")&&!s.settings?.marketType?{}:{marketType})};
+ const settings={...selection,budget:capitalAmount(b.budget),...(marketType==="SPOT"&&b.technicalTest===true?{technicalTest:true}:{}),...(marketType==="FUTURES"&&!Object.hasOwn(b,"marketType")&&!s.settings?.marketType?{}:{marketType})};
  if(b.action==="save-settings"){await save(storage,s,{settings,runMarket:marketType});return demoStatus(env,storage);}
  if(paperModes.includes(marketType)){if(b.action!=="start")return {error:"Exchange execution test requires Futures mode",statusCode:400};try{await save(storage,s,{settings,runMarket:marketType,paper:paperStart(s.paper,settings,Date.now())});return demoStatus(env,storage);}catch(e){return {error:safe(e),statusCode:409};}}
  if(b.action==="start-test"&&selection.coinMode==="FIXED")return {error:"BTCUSDT execution test requires Auto coin mode",statusCode:400};
@@ -207,7 +220,7 @@ export async function demoControl(env,storage,b,api=(...args)=>demoRequest(env,.
    if(profitLocked(today,risk.budget)||riskBlocked(risk,snap.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true}});throw Error("DEMO_DAILY_RISK_LOCKED");}
    await save(storage,s,{dailyRisk:risk,dailyProfit:today});
   }
-  await save(storage,s,{settings,runMarket:"FUTURES",runCoin:selection,singlePhase:!testing,enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",autoContinue:!testing,multi:!testing,selectedSymbol:null,selectedStyle:null,mlReview:null,economics:null,profitSummary:null,ensembleRequired:!testing,scan:null,scanSeen:{},protectionSeen:false,regime:null,lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:D(b.budget).toFixed(),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
+  await save(storage,s,{settings,runMarket:"FUTURES",runCoin:selection,singlePhase:!testing,enabled:true,mode:testing?"EXECUTION_TEST":"STRATEGY",autoContinue:!testing,multi:!testing,selectedSymbol:null,selectedStyle:null,mlReview:null,economics:null,profitSummary:null,ensembleRequired:!testing,scan:null,scanSeen:{},protectionSeen:false,regime:null,lastAI:null,aiHistory:[],testCycles:0,testEvents:[],testStartedAt:testing?Date.now():null,testCloseConfirmed:false,budget:capitalAmount(b.budget),status:"ARMED",reason:testing?"Demo execution test armed; two round trips, five-minute hold after fill":"Demo account verified; waiting for next scan",flatObservedAt:null,unrealized:null,rounds:0,baseline:snap.equity.toFixed(),equity:snap.equity.toFixed(),available:snap.available.toFixed(),identity:await fingerprint(env),uid:snap.uid});
   return demoStatus(env,storage);
  }catch(e){await save(storage,s,{enabled:false,status:"BLOCKED",reason:safe(e)});return {error:safe(e),statusCode:409};}
 }
@@ -300,7 +313,7 @@ export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...arg
   const [instruments,tickers,raw]=await Promise.all([api("/api/v3/market/instruments",params),api("/api/v3/market/tickers",params),testing?Promise.resolve([]):api("/api/v3/market/candles",{...params,interval:"1m",limit:360,type:"MARKET"})]);
   requireOk(Array.isArray(instruments)&&Array.isArray(tickers)&&Array.isArray(raw),"DEMO_MARKET_RESPONSE_INVALID");
   const now=clock(),ticker=tickers.find(x=>x.symbol===symbol),instrument=instruments.find(x=>x.symbol===symbol),bars=testing?[]:closedCandles(raw,now);
-  let plan=testing?demoTestPlan(ticker,instrument,s.budget,snap.available,now):demoPlan(ticker,instrument,bars,s.budget,snap.available,now);
+  let planAt=Number(ticker?.ts),plan=testing?demoTestPlan(ticker,instrument,s.budget,snap.available,now):demoPlan(ticker,instrument,bars,s.budget,snap.available,now);
   if(!testing){
    const regime=marketRegime(bars,now);
    await save(storage,s,{regime});
@@ -316,17 +329,18 @@ export async function demoTick(env,storage,api=(...args)=>demoRequest(env,...arg
    if(review.decision!=="APPROVE"){await save(storage,s,{...balance,status:"WAIT",reason:"AI review: "+review.decision+"; no entry"});return;}
    // Inference takes time. Re-read account and quote, and re-run all deterministic entry checks.
    const verified=await snapshot(api);
-   requireOk(verified.uid===s.uid&&!verified.positions.length&&!verified.orders.length&&!verified.strategies.length,"DEMO_POST_AI_ACCOUNT_CHANGED");
-   const updated=await api("/api/v3/market/tickers",params),checked=clock();
-   requireOk(Array.isArray(updated),"DEMO_MARKET_RESPONSE_INVALID");
-   const fresh=updated.find(x=>x.symbol===symbol),next=demoPlan(fresh,instrument,bars,s.budget,verified.available,checked);
+   requireOk(verified.uid===s.uid&&!verified.positions.length&&!verified.orders.length&&!verified.strategies.length&&safeConfig(verified.configs,symbol),"DEMO_POST_AI_ACCOUNT_CHANGED");
+   const [updated,updatedRules]=await Promise.all([api("/api/v3/market/tickers",params),api("/api/v3/market/instruments",params)]),checked=clock();
+   requireOk(Array.isArray(updated)&&Array.isArray(updatedRules),"DEMO_MARKET_RESPONSE_INVALID");
+   const fresh=updated.find(x=>x.symbol===symbol),next=demoPlan(fresh,updatedRules.find(x=>x.symbol===symbol),bars,s.budget,verified.available,checked);
    if(checked-now>60000||verified.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||next.side!==plan.side||!positive(next.price)||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||D(next.qty).gt(plan.qty)){
     await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),status:"WAIT",reason:"Market or account changed after AI review; no entry"});return;
    }
    const risk=dailyRisk(s.dailyRisk,checked,verified.equity,s.budget);
    if(riskBlocked(risk,verified.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true},enabled:false,status:"STOPPED",reason:"UTC daily strategy risk limit reached after AI review"});return;}
-   s.dailyRisk=risk;plan=next;balance.equity=verified.equity.toFixed();balance.available=verified.available.toFixed();
+   s.dailyRisk=risk;plan=next;planAt=Number(fresh.ts);balance.equity=verified.equity.toFixed();balance.available=verified.available.toFixed();
   }
+  if(!await entryFeasible(api,plan,s.budget,balance.available)||clock()-planAt>15000){await save(storage,s,{...balance,status:"WAIT",reason:"Exchange opening capacity or quote freshness insufficient"});return;}
   const body=demoOrder(plan,newId());
   // Persist intent before sending. Never resend even after an ambiguous response or Worker restart.
   await save(storage,s,{...balance,pending:body,rounds:s.rounds+1,...(!testing?{dailyRisk:{...s.dailyRisk,attempts:s.dailyRisk.attempts+1}}:{}),status:"SUBMITTING",reason:"Demo order intent persisted"});
@@ -380,15 +394,16 @@ async function multiTick(env,storage,s,api,clock,snap,balance){
  if(review.decision!=="APPROVE"){await save(storage,s,{...balance,status:"WAIT",reason:"AI review: "+review.decision});return;}
  const verified=await snapshot(api);
  requireOk(verified.uid===s.uid&&!verified.positions.length&&!verified.orders.length&&!verified.strategies.length&&safeConfig(verified.configs,plan.symbol),"DEMO_POST_AI_ACCOUNT_CHANGED");
- const tick=await api("/api/v3/market/tickers",{category,symbol:plan.symbol}),checked=clock();
- requireOk(Array.isArray(tick),"DEMO_MARKET_RESPONSE_INVALID");
- const next=stylePlan(tick.find(t=>t.symbol===plan.symbol),instrument,bars,s.budget,verified.available,checked,plan.style);
+ const params={category,symbol:plan.symbol},[tick,rules]=await Promise.all([api("/api/v3/market/tickers",params),api("/api/v3/market/instruments",params)]),checked=clock();
+ requireOk(Array.isArray(tick)&&Array.isArray(rules),"DEMO_MARKET_RESPONSE_INVALID");
+ const fresh=tick.find(t=>t.symbol===plan.symbol),next=stylePlan(fresh,rules.find(x=>x.symbol===plan.symbol),bars,s.budget,verified.available,checked,plan.style);
  if(checked-now>60000||verified.equity.lt(D(s.baseline).minus(D(s.budget).times(".02")))||next.side!==plan.side||ensembleReview(next.features,undefined,checked,s.budget).decision!=="APPROVE"||Math.abs(Number(next.price)/Number(plan.price)-1)>.001||D(next.qty).gt(plan.qty)){
   await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),status:"WAIT",reason:"Market or account changed after AI review"});return;
  }
  const risk=dailyRisk(s.dailyRisk,checked,verified.equity,s.budget);
  if(profitLocked(dailyProfit(s.dailyProfit,checked),risk.budget)||riskBlocked(risk,verified.equity)){await save(storage,s,{dailyRisk:{...risk,locked:true},enabled:false,status:"STOPPED",reason:"Daily risk limit reached"});return;}
  requireOk(fixed===null||next.symbol===fixed,"DEMO_FIXED_SYMBOL_MISMATCH");
+ if(!await entryFeasible(api,next,s.budget,verified.available)||clock()-Number(fresh.ts)>15000){await save(storage,s,{...balance,status:"WAIT",reason:"Exchange opening capacity or quote freshness insufficient"});return;}
  const body=demoOrder(next,newId());
  await save(storage,s,{equity:verified.equity.toFixed(),available:verified.available.toFixed(),pending:body,pendingProfit:{clientOid:body.clientOid,at:checked},economics:next.economics,rounds:s.rounds+1,dailyRisk:{...risk,attempts:risk.attempts+1},status:"SUBMITTING",reason:"Demo order intent persisted"});
  await api("/api/v3/trade/place-order",{},body);

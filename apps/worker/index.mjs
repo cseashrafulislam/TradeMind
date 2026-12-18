@@ -1,3 +1,4 @@
+import {validCapital} from "../../packages/strategy/src/capital.mjs";
 import {DurableObject} from "cloudflare:workers";
 import {assess,defaults,isEntryWindow} from "../../packages/strategy/src/index.ts";
 import {paperEntry,paperExit,exitReason,advanceTrail,scanWindow} from "../../packages/strategy/src/paper.mjs";
@@ -34,7 +35,7 @@ export class Coordinator extends DurableObject{
    catch(e){console.error("Opportunity scan unavailable",marketFailure(e));return json({error:"Market discovery unavailable"},503);}
   });
   if(path==="/opportunity-status")return this.serial(async()=>{
-   const b=await assistant.bounded(req);if(!b||typeof b.budget!=="string"||!/^\\d{1,3}(\\.\\d{1,2})?$/.test(b.budget)||Number(b.budget)<1||Number(b.budget)>100)return json({error:"Invalid virtual budget"},400);
+   const b=await assistant.bounded(req);if(!b||!validCapital(b.budget))return json({error:"Invalid virtual budget"},400);
    const now=Date.now(),markets={};for(const market of ["SPOT","FUTURES"])markets[market]=opportunityView(await this.ctx.storage.get("opportunity:"+market),b.budget,now);
    return json({budget:b.budget,markets,notice:"Research screening only; no trade authorization. Fresh quotes and risk checks required at execution."});
   });

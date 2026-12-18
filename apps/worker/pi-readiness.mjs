@@ -1,10 +1,11 @@
+import {validCapital} from "../../packages/strategy/src/capital.mjs";
 import Decimal from "decimal.js";
 import {getMarket,quote} from "./market.mjs";
 import {spotInputs,spotPool,spotCoverage} from "./demo-spot.mjs";
 import {scanPool} from "./demo-scan.mjs";
 import {modelCoverage} from "./demo-ensemble.mjs";
 const D=x=>new Decimal(x),symbol="PIUSDT",category="USDT-FUTURES";
-export const validPiBudget=b=>typeof b==="string"&&/^\d{1,3}(\.\d{1,2})?$/.test(b)&&D(b).gte(1)&&D(b).lte(100);
+export const validPiBudget=validCapital;
 const positive=x=>x!=null&&x!==""&&Number.isFinite(Number(x))&&Number(x)>0;
 const fresh=(t,now)=>Number.isSafeInteger(Number(t?.ts))&&Number(t.ts)<=now&&now-Number(t.ts)<=15000;
 export function piMarketCheck(m,i,t,budget,now){
@@ -19,7 +20,7 @@ export function piMarketCheck(m,i,t,budget,now){
  return {...base,status,bid:bid.toFixed(),ask:ask.toFixed(),exchangeMinimum: D(rule.minOrderAmount).toFixed(),minimumQuantity:qty.toFixed(),minimumBudget:minimum.toFixed(),feeRate:String(rule.takerFeeRate),spreadPct:ask.minus(bid).div(bid).times(100).toFixed(4),value25Pi:spot?bid.times(25).toFixed():null,net25PiEstimate:spot?bid.times(25).times(D(1).minus(fee)).toFixed():null,reason:status==="BELOW_MINIMUM"?"Virtual budget below modeled 1x order minimum and reserve":status==="MARKET_FILTER_WAIT"?"Market liquidity, spread, depth or instrument limit failed":status==="MODEL_WAIT"?"PIUSDT needs a validated market/style model (legacy weights also require exact budget)":"Public scan eligible only; risk-sized order and account checks still required",quoteAt:Number(t.ts)};
 }
 export async function piReadiness(budget,market=getMarket,clock=Date.now){
- if(!validPiBudget(budget))return {error:"Invalid virtual budget (1–100 USDT)",statusCode:400};
+ if(!validPiBudget(budget))return {error:"Invalid virtual budget (positive exact USDT amount)",statusCode:400};
  const checks=await Promise.all(["SPOT","FUTURES"].map(async m=>{
   const spot=m==="SPOT",p=spot?{symbol}:{category,symbol};
   try{

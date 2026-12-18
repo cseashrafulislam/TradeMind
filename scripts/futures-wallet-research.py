@@ -7,7 +7,6 @@ H4=source.H4;DAY=source.DAY;ZERO=D(0);ONE=D(1)
 STRATEGIES=("BREAKOUT_BOTH","BREAKOUT_LONG","BREAKOUT_SHORT","ROTATION_BOTH","RANGE_BOTH")
 COSTS={"BASE":{"feeMult":1,"spreadBps":10,"slippageBps":10,"worstStop":False},"STRESS":{"feeMult":2,"spreadBps":25,"slippageBps":25,"worstStop":False},"WORST_STOP":{"feeMult":2,"spreadBps":25,"slippageBps":25,"worstStop":True}}
 RISK=D(".01"); DAILY_LOSS=D(".02"); MAX_MARGIN=D(".80")
-MIN_BUDGET=D("10");MAX_BUDGET=D("50")
 # Fixed challenger rules, not fitted to the replay. The historical baseline is unchanged.
 GUARD_RISK=D(".005");GUARD_DAILY=D(".01");GUARD_DRAWDOWN=D(".03");GUARD_COST_SHARE=D(".30")
 POLICIES=("BASELINE","CAPITAL_GUARD","REGIME_GUARD")
@@ -23,18 +22,23 @@ def regime_allows(markets,i,side,strategy):
     threshold=(3*len(fs)+4)//5 # ceil(60% breadth)
     return max(up,down)<threshold if strategy=="RANGE_BOTH" else (up if side==1 else down)>=threshold
 def wallet_budget(value):
-    """Initial USDT wallet; accept any cent amount in the supported research range."""
+    """Initial USDT wallet; exact positive decimal with a finite serialization boundary."""
     if isinstance(value,bool) or not isinstance(value,(str,int,D)):
-        raise ValueError("budget must be an exact USDT amount from 10 to 50, at most two decimal places")
+        raise ValueError("budget must be a positive exact USDT amount (16 whole digits, 8 decimal places)")
     raw=format(value,"f") if isinstance(value,D) else str(value)
-    if not re.fullmatch(r"[0-9]{1,2}(?:\.[0-9]{1,2})?",raw):
-        raise ValueError("budget must be an exact USDT amount from 10 to 50, at most two decimal places")
+    if not re.fullmatch(r"[0-9]{1,16}(?:\.[0-9]{1,8})?",raw):
+        raise ValueError("budget must be a positive exact USDT amount (16 whole digits, 8 decimal places)")
     amount=D(raw)
-    if not MIN_BUDGET<=amount<=MAX_BUDGET:
-        raise ValueError("budget must be between 10 and 50 USDT")
+    if amount<=0:
+        raise ValueError("budget must be a positive USDT amount")
     return D(format(amount.normalize(),"f"))
 def budget_key(value):return format(value,"f")
-def budget_json(value):return int(value) if value==value.to_integral_value() else float(value)
+def budget_json(value):
+    # Keep historic numeric results where the decimal survives JSON round-trip.
+    # Otherwise preserve the exact amount as a string, including unsafe JS integers.
+    if value==value.to_integral_value():return int(value) if value<=9007199254740991 else budget_key(value)
+    approximate=float(value)
+    return approximate if D(str(approximate))==value else budget_key(value)
 Q=lambda x:D(str(x))
 def n(x):return float(x)
 def bar(row):return {"ts":row[0],**dict(zip(("open","high","low","close","volume"),map(D,row[1:])))}
@@ -243,7 +247,7 @@ def run(markets,budgets=(10,50),summary_only=False):
     return {"schema":"FUTURES_SMALL_WALLET_V1","sourceHashes":{s:m.hash for s,m in markets.items()},"start":source.START,"evaluationStart":source.EVAL_START,"end":source.END,"wallets":[budget_json(b) for b in budgets],"universe":source.UNIVERSE,"leverage":1,"riskPerTrade":str(RISK),"maxMargin":str(MAX_MARGIN),"dailyLossGuard":str(DAILY_LOSS),"costs":COSTS,"affordability":affordability(markets,budgets),"candidates":candidates,"results":results,"limitations":"Historical simulation only, fixed non-PI/BTC currently listed universe and previously observed market era; no independent future validation. Current contract rules applied retrospectively; actual size rules/ticks/fees/account eligibility may differ. Actual public historical funding rates, modeled settlement mark prices and synthetic spread/slippage. Fixed 1x notional cap and conservative margin-distress check are not exact venue liquidation. Intrabar path and order book unavailable; stops simulated, adverse worst scenario uses candle extreme. Full and half windows overlap. No borrowed leverage above 1x, account access, actual order or automatic model promotion."}
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("directory",type=pathlib.Path);p.add_argument("report",type=pathlib.Path)
-    p.add_argument("--budget",action="append",metavar="USDT",help="exact wallet amount 10–50 USDT, cent precision; repeat for comparison; omitted = legacy 10/50 benchmark")
+    p.add_argument("--budget",action="append",metavar="USDT",help="positive exact USDT wallet amount; repeat for comparison; omitted = legacy 10/50 benchmark")
     p.add_argument("--summary-only",action="store_true",help="omit trade ledgers from the report")
     a=p.parse_args()
     try:

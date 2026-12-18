@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {demoRequest,demoOrder,demoPlan,demoControl,demoTick,demoStatus,demoConnectionTest,transportCode,demoList,demoTestPlan,demoCloseOrder} from "../apps/worker/demo.mjs";
+import {demoRequest,demoOrder,demoPlan,demoControl,demoTick,demoStatus,demoConnectionTest,transportCode,demoList,demoTestPlan,demoCloseOrder,entryFeasible} from "../apps/worker/demo.mjs";
 const env={BITGET_DEMO_KEY:"demo-key",BITGET_DEMO_SECRET:"demo-secret",BITGET_DEMO_PASSPHRASE:"demo-pass"};
 const now=Date.UTC(2026,0,2,12);
 const category="USDT-FUTURES",symbol="BTCUSDT";
-const ticker={category,symbol,bid1Price:"100",ask1Price:"100.01",ts:now};
-const instrument={category,symbol,status:"online",type:"perpetual",quoteCoin:"USDT",instrumentType:"crypto",minOrderQty:".01",minOrderAmount:"5",quantityMultiplier:".01",priceMultiplier:".01",maxOrderQty:"100",takerFeeRate:".0006"};
+const ticker={category,symbol,bid1Price:"100",ask1Price:"100.01",bid1Size:"100",ask1Size:"100",ts:now};
+const instrument={category,symbol,status:"online",type:"perpetual",quoteCoin:"USDT",instrumentType:"crypto",minOrderQty:".01",minOrderAmount:"5",quantityMultiplier:".01",priceMultiplier:".01",maxOrderQty:"100",maxMarketOrderQty:"100",takerFeeRate:".0006"};
 const storage=()=>{const map=new Map();return {async get(k){return structuredClone(map.get(k));},async put(k,v){map.set(k,structuredClone(v));}};};
 const plan={side:"buy",qty:".05",price:"100",stopLoss:"98",takeProfit:"106"};
 test("demo signing is hardcoded to paptrading and restricts endpoint",async()=>{
@@ -133,6 +133,7 @@ test("timed test closes after five minutes, confirms fills and flat account befo
  const api=async(path,params,body)=>{
   if(path.endsWith("instruments"))return [{...instrument,maxMarketOrderQty:"100"}];
   if(path.endsWith("tickers"))return [{...ticker,ts:tm}];
+  if(path.endsWith("max-open-available"))return {available:"100",maxBuyOpen:"1",buyOpenCost:"10"};
   if(path.endsWith("place-order")){orders.push(body);last=body;holding=body.reduceOnly!=="yes";return {orderId:"9"};}
   if(path.endsWith("order-info"))return {clientOid:last.clientOid,orderId:"9",symbol,category,side:last.side,cumExecQty:last.qty,avgPrice:"100",orderStatus:"filled",reduceOnly:last.reduceOnly};
   if(path.endsWith("current-position"))return {list:holding?[{symbol,category,holdMode:"one_way_mode",posSide:"long",marginMode:"isolated",leverage:"1",total:last.qty,available:last.qty,unrealisedPnl:"0"}]:[]};
@@ -200,4 +201,27 @@ test("technical test explicitly permits Spot paper only, no account API",async()
  assert.equal(started.execution,"PAPER");assert.equal(started.ml.state,"RULE_TEST");assert.equal(started.enabled,true);assert.equal(started.settings.technicalTest,true);
  assert.equal((await demoControl({},st,{...body,marketType:"SPOT"},api)).statusCode,409);
  const stopped=await demoControl({},st,{action:"stop"},api);assert.equal(stopped.enabled,false);
+});
+
+test("dynamic wallet settings accept positive precise amounts but arm only with sufficient available balance",async()=>{
+ for(const budget of ["0.00000001","1","50.01","10000000.12345678"]){
+  const st=storage(),b={action:"save-settings",budget,confirm:"DEMO_ONLY"};
+  assert.equal((await demoControl({},st,b)).settings.budget,budget);
+ }
+ for(const budget of ["0","-1","1e3","12.000000001"," 1","1\n",1,null]){
+  assert.equal((await demoControl({},storage(),{action:"save-settings",budget,confirm:"DEMO_ONLY"})).statusCode,400);
+ }
+ assert.equal((await demoControl(env,storage(),{action:"start",budget:"101",confirm:"DEMO_ONLY"},snap)).error,"DEMO_INSUFFICIENT_BALANCE");
+});
+test("opening preflight requires exact side capacity and available margin before submitting",async()=>{
+ const path="/api/v3/account/max-open-available";
+ const buy={...plan,qty:"0.05"},good={available:"100",maxBuyOpen:"0.05",buyOpenCost:"5"};
+ const read=async(p,params,b)=>{assert.equal(p,path);assert.deepEqual(b,{category,symbol,marginMode:"isolated",orderType:"limit",side:"buy",price:"100",size:"0.05"});return good;};
+ assert.equal(await entryFeasible(read,buy,"10","100"),true);
+ for(const response of [{...good,maxBuyOpen:"0.04"},{...good,available:"4"},{...good,buyOpenCost:"11"}])assert.equal(await entryFeasible(async()=>response,buy,"10","100"),false);
+ await assert.rejects(entryFeasible(async()=>({...good,buyOpenCost:""}),buy,"10","100"),/DEMO_PREFLIGHT_INVALID/);
+ const st=storage();await demoControl(env,st,{action:"start-test",budget:"100",confirm:"DEMO_ONLY"},snap);
+ const api=async p=>p.endsWith("instruments")?[instrument]:p.endsWith("tickers")?[ticker]:p===path?{...good,maxBuyOpen:"0",buyOpenCost:"0"}:p.endsWith("place-order")?assert.fail("must not place order"):snap(p);
+ await demoTick(env,st,api,()=>now);
+ const result=await demoStatus(env,st);assert.equal(result.pending,null);assert.equal(result.status,"WAIT");
 });
