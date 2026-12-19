@@ -12,7 +12,7 @@ const stamp=t=>new Date(t).toISOString();
 function config(market,stress=false){
  return {halfSpread:(market==="SPOT"?.0005:.00025)*(stress?2:1),slip:.001*(stress?2:1),feeMult:stress?2:1,tickRounding:true,worstStop:stress};
 }
-function fill(row,scenario,equity=null,trace=null){
+export function fill(row,scenario,equity=null,trace=null,options={}){
  const {a,c,market,j,end}=row,stress=scenario==="STRESS",cfg=config(market,stress),i=a.instrument,sign=c.side;
  const span=a.span??HOUR,delay=scenario==="DELAY"?H4/span:0,k=j+delay,at=c.signalAt+delay*span;
  if(at+c.holdHours*HOUR>end)return null;
@@ -34,13 +34,13 @@ function fill(row,scenario,equity=null,trace=null){
  }
  const f=exitTrade(equity===null?{...a,instrument:{...i,minOrderAmount:"0"}}:a,k,
   {side:sign>0?"buy":"sell",qty:qty.toFixed(),signalAt:at,price:limit,stopLoss:stop,takeProfit:target},
-  {...cfg,holdHours:c.holdHours,trace:(t,e,p,funding)=>trace?.(t,new D(p).sub(e).mul(sign).mul(qty).sub(new D(e).mul(qty).mul(fee)).add(funding))},end);
+  {...cfg,profitLock:!!options.lock,exitAudit:!!options.audit,holdHours:c.holdHours,trace:(t,e,p,funding)=>trace?.(t,new D(p).sub(e).mul(sign).mul(qty).sub(new D(e).mul(qty).mul(fee)).add(funding))},end);
  if(!f)return null;
  const raw=new D(f.reference).sub(op).mul(sign).mul(qty),basis=op.mul(qty),net=new D(f.net);
  if(equity!==null&&new D(f.entry).mul(qty).mul(fee.add(1)).gt(new D(equity).mul(".2")))throw Error("Exposure invariant");
  return {...f,rawBps:+raw.div(basis).mul(10000),netBps:+net.div(basis).mul(10000),raw:+raw,net:+net,cost:+raw.sub(net)};
 }
-function rowsFor(sample,market,start=sample.start){
+export function rowsFor(sample,market,start=sample.start){
  const result=[];
  for(const source of sample.markets){
   const a={...source,instrument:{...source.instrument,takerFeeRate:String(Math.max(market==="SPOT"?.002:.0006,+source.instrument.takerFeeRate))}},span=a.span??HOUR;
@@ -100,9 +100,9 @@ export function train(rows,before,calDays){
   calDates:dates(cal),calBlocks:blocks.size,fitEnd:Math.max(...fit.map(r=>r.label.at)),calEnd:Math.max(...cal.map(r=>r.label.at))};
 }
 const trainAll=(rows,at,days)=>Object.fromEntries(Object.keys(policies).map(p=>[p,train(rows.filter(r=>r.c.policy===p),at,days)]));
-function portfolio(rows,folds,mode,scenario,start,end){
+export function portfolio(rows,folds,mode,scenario,start,end,options={}){
  let cash=100,peak=100,dd=0,next=start,halt=false,skips=0,edge=0;
- const ledger=[],marks=[],reasons={};
+ const ledger=[],marks=[],reasons={},paired=[];
  function mark(t,value){peak=Math.max(peak,value);dd=Math.max(dd,1-value/peak);marks.push([t,value]);if(dd>=.08)halt=true;}
  for(let i=0;i<rows.length;){
   const t=rows[i].c.signalAt,group=[];
@@ -121,8 +121,13 @@ function portfolio(rows,folds,mode,scenario,start,end){
   if(mode==="ADAPTIVE")choices.sort((a,b)=>b.review.score-a.review.score||b.r.c.priorTurnover-a.r.c.priorTurnover);
   const {r}=choices[0];edge++;
   next=t+H4*(scenario==="DELAY"?2:1);
-  const f=fill(r,scenario,cash,(at,delta)=>mark(at,cash+Number(delta)));
+  const f=fill(r,scenario,cash,(at,delta)=>mark(at,cash+Number(delta)),options);
   if(!f){skips++;continue;}
+  if(options.pair){
+   const cf=fill(r,scenario,cash,null,{lock:true,audit:true});
+   if(!cf||cf.entry!==f.entry||cf.qty!==f.qty)throw Error("Paired entry mismatch");
+   paired.push({baseline:f,challenger:cf,policy:r.c.policy});
+  }
   cash+=f.net;mark(f.at,cash);next=f.at+H4;ledger.push(f);
  }
  const days=Math.ceil((end-start)/DAY),daily=[];let pos=0,prior=100;
@@ -143,7 +148,7 @@ function portfolio(rows,folds,mode,scenario,start,end){
  return {trades:ledger.length,signals:edge,skips,winRate:ledger.length?round(100*ledger.filter(x=>x.net>0).length/ledger.length):null,
   grossWin:round(grossWin),grossLoss:round(grossLoss),cost:round(sum(ledger.map(x=>x.cost))),net:round(cash-100),pf:loss?round(profit/loss):null,
   drawdown:round(dd*100),sharpe:sd&&days>=30?round(Math.sqrt(365)*m/sd):null,bootstrap95:draws.length?[round(draws[50]),round(draws[1949])]:null,
-  withoutBest:ledger.length?round(cash-100-Math.max(...ledger.map(x=>x.net))):null,foldReturns,halt,reasons};
+  withoutBest:ledger.length?round(cash-100-Math.max(...ledger.map(x=>x.net))):null,foldReturns,halt,reasons,...(options.audit?{ledger,paired}:{} )};
 }
 function study(rows,start,end,calDays,foldDays){
  const folds=[];

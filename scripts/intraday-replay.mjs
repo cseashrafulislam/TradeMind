@@ -59,26 +59,62 @@ export function exitTrade(a,j,plan,c,endAt=Infinity){
    (long?entry.lte(plan.stopLoss):entry.gte(plan.stopLoss))))return null;
  if(long?entry.gt(plan.price):entry.lt(plan.price))return null;
  const deadline=c.holdHours?plan.signalAt+c.holdHours*HOUR:closeDeadline(plan.style,plan.signalAt);
- let funding=D(0),exit,reason,k,at,reference;
+ let funding=D(0),exit,reason,k,at,reference,stop=D(plan.stopLoss),lockAt=null;
+ const audit=c.exitAudit?{heldBars:0,maxNet:null,minNet:null,lockAt:null}:null;
+ const initialRisk=entry.minus(stop).abs();
  for(k=j;k<a.market.length;k++){
   const [t,open,high,low,close]=a.mark[k],end=t+(a.span??HOUR);
-  const stopped=long?D(low).lte(plan.stopLoss):D(high).gte(plan.stopLoss);
+  const stopped=long?D(low).lte(stop):D(high).gte(stop);
   const target=long?D(high).gte(plan.takeProfit):D(low).lte(plan.takeProfit);
   const due=end>=deadline||end>=endAt||k===a.market.length-1;
   const charge=D(a.funding.get(end)??0).times(q).times(close).times(-sign);
   // Stop wins all ambiguous bars. Do not award a funding credit on uncertain intrabar exits.
   funding=funding.plus(stopped||target?Decimal.min(0,charge):charge);
   if(c.trace&&!stopped&&!target&&!due)c.trace(end,entry,D(close),funding);
-  if(!stopped&&!target&&!due)continue;
-  const anchor=stopped?(long?Decimal.min(open,plan.stopLoss):Decimal.max(open,plan.stopLoss)):target?D(plan.takeProfit):D(a.market[k][4]);
+  if(!stopped&&!target&&!due){
+   // Use only a fully held, completed bar. Exit-bar extrema may follow
+   // an actual exit; neither an audit nor adaptive stop may use them.
+   const market=a.market[k],marketClose=D(market[4]),markClose=D(close);
+   if(audit){
+    const favorable=long?Decimal.min(high,market[2]):Decimal.max(low,market[3]);
+    const adversePrice=long?Decimal.min(low,market[3]):Decimal.max(high,market[2]);
+    const netAt=anchor=>{
+     const p=adverse(anchor.times(D(1).minus(friction.times(sign))),-sign);
+     return p.minus(entry).times(sign).times(q).minus(entry.plus(p).times(q).times(fee)).plus(funding);
+    };
+    const best=netAt(favorable),worst=netAt(adversePrice);
+    audit.heldBars++;
+    audit.maxNet=audit.maxNet===null?best:Decimal.max(audit.maxNet,best);
+    audit.minNet=audit.minNet===null?worst:Decimal.min(audit.minNet,worst);
+   }
+   // One fixed challenger: after a completed close advances at least one
+   // initial R, ratchet to a cost-covering anchor. Effective NEXT bar.
+   // No future funding credit; adverse gaps still lose money.
+   if(c.profitLock&&lockAt===null&&initialRisk.gt(0)){
+    const confirmed=long?Decimal.min(marketClose,markClose):Decimal.max(marketClose,markClose);
+    if(confirmed.minus(entry).times(sign).gte(initialRisk)){
+     const debit=Decimal.max(0,funding.neg()).div(q),one=D(1),priceTick=D(tick);
+     const needed=long?entry.times(one.plus(fee)).plus(debit).div(one.minus(fee)):
+      entry.times(one.minus(fee)).minus(debit).div(one.plus(fee));
+     const anchor=long?needed.plus(priceTick).div(one.minus(friction)):needed.minus(priceTick).div(one.plus(friction));
+     const floor=adverse(anchor,sign);
+     if(floor.gt(0)&&floor.minus(stop).times(sign).gt(0)&&confirmed.minus(floor).times(sign).gt(0)&&D(plan.takeProfit).minus(floor).times(sign).gt(0)){
+      stop=floor;lockAt=end;
+     }
+    }
+   }
+   continue;
+  }
+  const anchor=stopped?(long?Decimal.min(open,stop):Decimal.max(open,stop)):target?D(plan.takeProfit):D(a.market[k][4]);
   const worst=stopped&&c.worstStop?(long?Decimal.min(anchor,a.market[k][3],low):Decimal.max(anchor,a.market[k][2],high)):anchor;
   reference=worst;
   exit=adverse(worst.times(D(1).minus(friction.times(sign))),-sign);at=end;
-  reason=stopped?"STOP":target?"TARGET":end>=deadline?"TIME":"END";break;
+  reason=stopped?(lockAt===null?"STOP":"LOCKED_STOP"):target?"TARGET":end>=deadline?"TIME":"END";break;
  }
  const gross=exit.minus(entry).times(sign).times(q),fees=entry.plus(exit).times(q).times(fee);
  return {symbol:a.symbol,side:plan.side,qty:plan.qty,entryAt:plan.signalAt,at,reason,entry:entry.toFixed(),exit:exit.toFixed(),
   ...(c.trace?{reference:reference.toFixed()}:{}),
+  ...(audit?{exitAudit:{heldBars:audit.heldBars,maxNet:audit.maxNet?.toFixed()??null,minNet:audit.minNet?.toFixed()??null,lockAt}}:{}),
   gross:gross.toFixed(),fee:fees.toFixed(),funding:funding.toFixed(),net:gross.minus(fees).plus(funding).toFixed()};
 }
 // Breadth compares two already closed UTC hourly candles per instrument.
