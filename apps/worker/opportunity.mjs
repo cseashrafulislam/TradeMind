@@ -1,4 +1,5 @@
 // Read-only market discovery. Snapshots are never order authorization.
+import {adaptiveView} from "./adaptive.mjs";
 import {admission} from "./admission.mjs";
 import Decimal from "decimal.js";
 import {getMarket,quote} from "./market.mjs";
@@ -38,7 +39,10 @@ export function rankOpportunities(market,instruments,tickers,now,limit=20){
   if(qty.gt(rule.maxOrderQty)||qty.gt(rule.maxMarketOrderQty)||D(depth).lt(notional.times(2)))continue;
   if(spot&&(notional.gt(i.maxMarketOrderValue)||notional.gt(i.maxLimitOrderValue)))continue;
   seen.add(i.symbol);
-  out.push({symbol:i.symbol,market,score,quoteAt:ts,bid,ask,spreadBps:spread*10000,volume,depth,rangePct:range===null?null:range*100,feeBps:Number(i.takerFeeRate)*10000,minimumBudget:minimum.toFixed(),exchangeMinimum:String(rule.minOrderAmount),areaSymbol:spot?i.areaSymbol:null});
+  out.push({symbol:i.symbol,market,score,quoteAt:ts,bid,ask,spreadBps:spread*10000,volume,depth,rangePct:range===null?null:range*100,feeBps:Number(i.takerFeeRate)*10000,minimumBudget:minimum.toFixed(),exchangeMinimum:String(rule.minOrderAmount),areaSymbol:spot?i.areaSymbol:null,
+   fundingRate:spot?null:Number(t.fundingRate),fundInterval:spot?null:Number(i.fundInterval),
+   orderRules:{step:String(rule.quantityMultiplier),priceTick:String(rule.priceMultiplier),minQty:String(rule.minOrderQty),
+    minAmount:String(rule.minOrderAmount),maxQty:Decimal.min(rule.maxOrderQty,rule.maxMarketOrderQty).toFixed()}});
   if(out.length>=limit)break;
  }
  return out;
@@ -57,7 +61,12 @@ export function opportunityView(snapshot,budget,now){
  const items=snapshot.items.map(x=>{
   const coverage=x.market==="SPOT"?spotCoverage(x.symbol,budget,now):modelCoverage(x.symbol,budget,undefined,now);
   const affordable=D(x.minimumBudget).lte(budget);
-  return {...x,decision:admission.decision,rejectionReason:!affordable?"BELOW_MINIMUM":admission.reason,expectedNetReturn:null,confidence:null,recommendedQty:"0",expiresAt:x.quoteAt+15000,affordable,validatedStyles:coverage.validatedStyles,modelState:coverage.state,status:!affordable?"BELOW_MINIMUM":!coverage.validatedStyles.length?"MODEL_WAIT":"COVERAGE_ONLY"};
+  return {...x,adaptive:adaptiveView(snapshot.adaptive,x,budget,now),decision:admission.decision,rejectionReason:!affordable?"BELOW_MINIMUM":admission.reason,expectedNetReturn:null,confidence:null,recommendedQty:"0",expiresAt:x.quoteAt+15000,affordable,validatedStyles:coverage.validatedStyles,modelState:coverage.state,status:!affordable?"BELOW_MINIMUM":!coverage.validatedStyles.length?"MODEL_WAIT":"COVERAGE_ONLY"};
  });
- return {status:"SCREENING_ONLY",checkedAt:snapshot.checkedAt,items};
+ const ranked=items.filter(x=>x.adaptive.reason==="RESEARCH_EDGE"&&x.adaptive.capacity?.state==="MODELED_ONLY")
+  .sort((a,b)=>b.adaptive.detail.score-a.adaptive.detail.score||a.symbol.localeCompare(b.symbol));
+ ranked.forEach((x,j)=>x.adaptive.rank=j+1);
+ const research=snapshot.adaptive?{revision:snapshot.adaptive.revision,cutoff:snapshot.adaptive.cutoff,modelStatus:snapshot.adaptive.modelStatus,
+  modelDataEnd:snapshot.adaptive.modelDataEnd,modelDigest:snapshot.adaptive.modelDigest,evaluated:Object.keys(snapshot.adaptive.items).length,bestResearchPair:ranked[0]?.symbol??null}:null;
+ return {status:"SCREENING_ONLY",checkedAt:snapshot.checkedAt,research,items};
 }

@@ -14,6 +14,7 @@ import * as assistant from "./assistant.mjs";
 import {admission} from "./admission.mjs";
 import * as demo from "./demo.mjs";
 import {piReadiness} from "./pi-readiness.mjs";
+import {adaptiveScan,adaptiveWrites,adaptivePage} from "./adaptive.mjs";
 import {recordShadow,shadowPage} from "./shadow.mjs";
 import {discoverOpportunities,opportunityView} from "./opportunity.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
@@ -35,8 +36,23 @@ export class Coordinator extends DurableObject{
    if(!await this.cooldown("opportunityAt:"+b.market,600))return json({ok:true,skipped:true});
    try{const snapshot=await discoverOpportunities(b.market,undefined,Date.now,async(...args)=>{
     try{await recordShadow(this.ctx.storage,...args);}catch{console.error("Shadow observation unavailable");}
-   });await this.ctx.storage.put("opportunity:"+b.market,snapshot);return json({ok:true,count:snapshot.items.length});}
+   });
+    const key="adaptive-cache:"+b.market;
+    try{
+     const {cache,result}=await adaptiveScan(snapshot,await this.ctx.storage.get(key)??{});
+     snapshot.adaptive=result;
+     // Cache, current snapshot and prospective cursor commit atomically.
+     const writes=await adaptiveWrites(this.ctx.storage,snapshot,result);
+     // The bounded cache remains below storage per-value limits.
+     await this.ctx.storage.put({[key]:cache,["opportunity:"+b.market]:snapshot,...writes});
+    }catch{console.error("Adaptive research unavailable");delete snapshot.adaptive;await this.ctx.storage.put("opportunity:"+b.market,snapshot);}
+    return json({ok:true,count:snapshot.items.length});}
    catch(e){console.error("Opportunity scan unavailable",marketFailure(e));return json({error:"Market discovery unavailable"},503);}
+  });
+  if(path==="/adaptive-research")return this.serial(async()=>{
+   const b=await assistant.bounded(req);
+   if(!b||!["SPOT","FUTURES"].includes(b.market)||b.before!==null&&(typeof b.before!=="string"||!/^\d{1,10}$/.test(b.before)))return json({error:"Invalid research cursor"},400);
+   return json(await adaptivePage(this.ctx.storage,b.market,b.before));
   });
   if(path==="/shadow")return this.serial(async()=>{
    const b=await assistant.bounded(req);
@@ -322,6 +338,10 @@ export default{
    }
    const auth=await authResponse(req,env);
    if(auth)return auth;
+   if(url.pathname==="/api/research/adaptive"&&req.method==="GET"){
+    const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
+    return d.fetch("https://internal/adaptive-research",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({market:url.searchParams.get("market"),before:url.searchParams.get("before")})});
+   }
    if(url.pathname==="/api/research/shadow"&&req.method==="GET"){
     const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
     return d.fetch("https://internal/shadow",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({before:url.searchParams.get("before")})});

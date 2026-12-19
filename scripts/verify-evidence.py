@@ -42,6 +42,10 @@ def verify():
         def compare(name, result):
             check(json.loads((reports/f"{name}-{stamp}.json").read_text()), result, name)
             print(name, "verified", flush=True)
+        run("adaptive-study.mjs", ".", "adaptive.json", "adaptive-models.mjs")
+        compare("adaptive-study", json.loads((folder/"adaptive.json").read_text()))
+        if (folder/"adaptive-models.mjs").read_bytes() != (root/"apps/worker/adaptive-models.mjs").read_bytes():
+            raise ValueError("adaptive model artifact mismatch")
         run("channel-study.mjs", ".", "channel.json")
         compare("channel-study", json.loads((folder/"channel.json").read_text()))
         for name, extra in [("hourly-validation", []), ("increment", ["extension"])]:

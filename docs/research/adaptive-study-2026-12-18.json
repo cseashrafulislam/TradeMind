@@ -1,0 +1,1239 @@
+{
+  "revision": "adaptive-4h-v1",
+  "digest": "06165415bf3d9213bc24b696e5a48676b6968f035f70dc99607946fbd869fb1a",
+  "decision": "NO APPROVED STRATEGY",
+  "SPOT": {
+    "start": "2024-12-19T00:00:00.000Z",
+    "end": "2026-12-18T08:00:00.000Z",
+    "observations": 2020,
+    "labeled": 2020,
+    "folds": [
+      {
+        "start": "2024-12-19T00:00:00.000Z",
+        "end": "2025-06-17T00:00:00.000Z",
+        "models": {
+          "SLOW_BREAKOUT": null,
+          "TREND_PULLBACK": {
+            "fitRows": 62,
+            "fitDates": 47,
+            "calRows": 37,
+            "calDates": 26,
+            "calBlocks": 9,
+            "fitEnd": "2024-09-16T00:00:00.000Z",
+            "calEnd": "2024-12-18T04:00:00.000Z"
+          },
+          "RANGE_RECLAIM": null
+        }
+      },
+      {
+        "start": "2025-06-17T00:00:00.000Z",
+        "end": "2025-12-14T00:00:00.000Z",
+        "models": {
+          "SLOW_BREAKOUT": {
+            "fitRows": 136,
+            "fitDates": 70,
+            "calRows": 84,
+            "calDates": 21,
+            "calBlocks": 7,
+            "fitEnd": "2025-02-18T20:00:00.000Z",
+            "calEnd": "2025-06-13T00:00:00.000Z"
+          },
+          "TREND_PULLBACK": {
+            "fitRows": 144,
+            "fitDates": 90,
+            "calRows": 105,
+            "calDates": 38,
+            "calBlocks": 10,
+            "fitEnd": "2025-03-16T12:00:00.000Z",
+            "calEnd": "2025-06-12T08:00:00.000Z"
+          },
+          "RANGE_RECLAIM": null
+        }
+      },
+      {
+        "start": "2025-12-14T00:00:00.000Z",
+        "end": "2026-06-12T00:00:00.000Z",
+        "models": {
+          "SLOW_BREAKOUT": null,
+          "TREND_PULLBACK": {
+            "fitRows": 411,
+            "fitDates": 183,
+            "calRows": 61,
+            "calDates": 27,
+            "calBlocks": 9,
+            "fitEnd": "2025-09-14T12:00:00.000Z",
+            "calEnd": "2025-12-11T04:00:00.000Z"
+          },
+          "RANGE_RECLAIM": {
+            "fitRows": 217,
+            "fitDates": 86,
+            "calRows": 59,
+            "calDates": 21,
+            "calBlocks": 9,
+            "fitEnd": "2025-09-10T16:00:00.000Z",
+            "calEnd": "2025-12-12T20:00:00.000Z"
+          }
+        }
+      },
+      {
+        "start": "2026-06-12T00:00:00.000Z",
+        "end": "2026-12-09T00:00:00.000Z",
+        "models": {
+          "SLOW_BREAKOUT": {
+            "fitRows": 490,
+            "fitDates": 152,
+            "calRows": 60,
+            "calDates": 20,
+            "calBlocks": 6,
+            "fitEnd": "2026-03-13T16:00:00.000Z",
+            "calEnd": "2026-06-01T04:00:00.000Z"
+          },
+          "TREND_PULLBACK": {
+            "fitRows": 548,
+            "fitDates": 236,
+            "calRows": 86,
+            "calDates": 30,
+            "calBlocks": 9,
+            "fitEnd": "2026-03-13T00:00:00.000Z",
+            "calEnd": "2026-06-01T04:00:00.000Z"
+          },
+          "RANGE_RECLAIM": {
+            "fitRows": 354,
+            "fitDates": 124,
+            "calRows": 52,
+            "calDates": 21,
+            "calBlocks": 8,
+            "fitEnd": "2026-03-09T00:00:00.000Z",
+            "calEnd": "2026-06-02T16:00:00.000Z"
+          }
+        }
+      },
+      {
+        "start": "2026-12-09T00:00:00.000Z",
+        "end": "2026-12-18T08:00:00.000Z",
+        "models": {
+          "SLOW_BREAKOUT": null,
+          "TREND_PULLBACK": {
+            "fitRows": 768,
+            "fitDates": 312,
+            "calRows": 65,
+            "calDates": 23,
+            "calBlocks": 7,
+            "fitEnd": "2026-09-09T16:00:00.000Z",
+            "calEnd": "2026-12-03T08:00:00.000Z"
+          },
+          "RANGE_RECLAIM": null
+        }
+      }
+    ],
+    "runs": {
+      "RULES": {
+        "BASE": {
+          "trades": 152,
+          "signals": 152,
+          "skips": 0,
+          "winRate": 35.52631579,
+          "grossWin": 24.9323332,
+          "grossLoss": -19.42903806,
+          "cost": 10.51337647,
+          "net": -5.01008133,
+          "pf": 0.80366375,
+          "drawdown": 8.1014719,
+          "sharpe": -0.72631781,
+          "bootstrap95": [
+            -13.64154943,
+            5.40070002
+          ],
+          "withoutBest": -7.63890187,
+          "foldReturns": [
+            -2.17579665,
+            2.16227631,
+            -4.95251385,
+            0,
+            0
+          ],
+          "halt": true,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 130,
+            "UNCERTAIN_NET_EDGE": 122,
+            "RESEARCH_EDGE": 1,
+            "STRESS_COST_VETO": 1
+          }
+        },
+        "STRESS": {
+          "trades": 96,
+          "signals": 96,
+          "skips": 0,
+          "winRate": 34.375,
+          "grossWin": 15.252298,
+          "grossLoss": -12.44100854,
+          "cost": 11.10499962,
+          "net": -8.29371016,
+          "pf": 0.56757292,
+          "drawdown": 8.3443832,
+          "sharpe": -1.36250406,
+          "bootstrap95": [
+            -16.27561864,
+            1.1540175
+          ],
+          "withoutBest": -10.56723852,
+          "foldReturns": [
+            -5.01730778,
+            -3.44947306,
+            0,
+            0,
+            0
+          ],
+          "halt": true,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 93,
+            "UNCERTAIN_NET_EDGE": 65,
+            "RESEARCH_EDGE": 1,
+            "STRESS_COST_VETO": 1
+          }
+        },
+        "DELAY": {
+          "trades": 155,
+          "signals": 255,
+          "skips": 100,
+          "winRate": 38.06451613,
+          "grossWin": 20.84412429,
+          "grossLoss": -14.84301202,
+          "cost": 11.52463235,
+          "net": -5.52352007,
+          "pf": 0.73892683,
+          "drawdown": 8.07329247,
+          "sharpe": -1.06164034,
+          "bootstrap95": [
+            -12.15543684,
+            2.22667645
+          ],
+          "withoutBest": -7.01705614,
+          "foldReturns": [
+            -0.43449207,
+            1.6800322,
+            -4.83983379,
+            -1.9327667,
+            0
+          ],
+          "halt": true,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 175,
+            "UNCERTAIN_NET_EDGE": 293,
+            "STRESS_COST_VETO": 4,
+            "RESEARCH_EDGE": 2
+          }
+        }
+      },
+      "SLOW_BREAKOUT": {
+        "BASE": {
+          "trades": 42,
+          "signals": 42,
+          "skips": 0,
+          "winRate": 30.95238095,
+          "grossWin": 6.86983033,
+          "grossLoss": -9.46052767,
+          "cost": 1.80422774,
+          "net": -4.39492508,
+          "pf": 0.58345087,
+          "drawdown": 6.07990831,
+          "sharpe": -1.03109275,
+          "bootstrap95": [
+            -9.7832951,
+            1.22873214
+          ],
+          "withoutBest": -5.47351595,
+          "foldReturns": [
+            -0.13380326,
+            -0.71363569,
+            -3.15257035,
+            -0.44003653,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 204,
+            "UNCERTAIN_NET_EDGE": 309,
+            "RESEARCH_EDGE": 1,
+            "STRESS_COST_VETO": 2
+          }
+        },
+        "STRESS": {
+          "trades": 35,
+          "signals": 35,
+          "skips": 0,
+          "winRate": 22.85714286,
+          "grossWin": 4.9314181,
+          "grossLoss": -9.1513239,
+          "cost": 2.66631991,
+          "net": -6.88622571,
+          "pf": 0.37202155,
+          "drawdown": 8.03784939,
+          "sharpe": -1.70065198,
+          "bootstrap95": [
+            -12.26438664,
+            -1.38904687
+          ],
+          "withoutBest": -7.87314517,
+          "foldReturns": [
+            -0.55396134,
+            -2.13796115,
+            -3.61907966,
+            -0.7292932,
+            0
+          ],
+          "halt": true,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 193,
+            "UNCERTAIN_NET_EDGE": 239,
+            "RESEARCH_EDGE": 1,
+            "STRESS_COST_VETO": 2
+          }
+        },
+        "DELAY": {
+          "trades": 29,
+          "signals": 58,
+          "skips": 29,
+          "winRate": 44.82758621,
+          "grossWin": 7.8520436,
+          "grossLoss": -4.97870775,
+          "cost": 1.44732872,
+          "net": 1.42600713,
+          "pf": 1.24792482,
+          "drawdown": 2.58062613,
+          "sharpe": 0.37343893,
+          "bootstrap95": [
+            -3.87942942,
+            7.86611542
+          ],
+          "withoutBest": -0.15774252,
+          "foldReturns": [
+            -0.10086093,
+            1.56182599,
+            -0.66336358,
+            0.63467128,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 262,
+            "UNCERTAIN_NET_EDGE": 383,
+            "RESEARCH_EDGE": 1,
+            "STRESS_COST_VETO": 2
+          }
+        }
+      },
+      "TREND_PULLBACK": {
+        "BASE": {
+          "trades": 206,
+          "signals": 206,
+          "skips": 0,
+          "winRate": 38.83495146,
+          "grossWin": 28.82532926,
+          "grossLoss": -20.22809768,
+          "cost": 14.38687189,
+          "net": -5.78964031,
+          "pf": 0.79413431,
+          "drawdown": 6.85390691,
+          "sharpe": -0.93968123,
+          "bootstrap95": [
+            -12.72505533,
+            2.01622237
+          ],
+          "withoutBest": -6.54420366,
+          "foldReturns": [
+            -1.93118547,
+            1.60005343,
+            -2.66878704,
+            -2.71602824,
+            -0.14257303
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 376,
+            "UNCERTAIN_NET_EDGE": 554,
+            "STRESS_COST_VETO": 3,
+            "RESEARCH_EDGE": 3
+          }
+        },
+        "STRESS": {
+          "trades": 94,
+          "signals": 94,
+          "skips": 0,
+          "winRate": 38.29787234,
+          "grossWin": 11.83827583,
+          "grossLoss": -8.46100107,
+          "cost": 10.86217577,
+          "net": -7.48490102,
+          "pf": 0.4896474,
+          "drawdown": 8.18355785,
+          "sharpe": -1.89707041,
+          "bootstrap95": [
+            -13.20465948,
+            -2.17171971
+          ],
+          "withoutBest": -8.10065196,
+          "foldReturns": [
+            -4.76793895,
+            -2.85299094,
+            0,
+            0,
+            0
+          ],
+          "halt": true,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 259,
+            "UNCERTAIN_NET_EDGE": 165,
+            "STRESS_COST_VETO": 3,
+            "RESEARCH_EDGE": 2
+          }
+        },
+        "DELAY": {
+          "trades": 129,
+          "signals": 219,
+          "skips": 90,
+          "winRate": 35.65891473,
+          "grossWin": 14.96634539,
+          "grossLoss": -12.41394295,
+          "cost": 9.4369406,
+          "net": -6.88453815,
+          "pf": 0.62170967,
+          "drawdown": 8.04362209,
+          "sharpe": -1.55502201,
+          "bootstrap95": [
+            -11.93084594,
+            -1.18207655
+          ],
+          "withoutBest": -7.59325031,
+          "foldReturns": [
+            0.10425195,
+            -1.37295518,
+            -3.97161292,
+            -1.78594955,
+            0
+          ],
+          "halt": true,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 428,
+            "UNCERTAIN_NET_EDGE": 590,
+            "STRESS_COST_VETO": 4,
+            "RESEARCH_EDGE": 2
+          }
+        }
+      },
+      "RANGE_RECLAIM": {
+        "BASE": {
+          "trades": 102,
+          "signals": 102,
+          "skips": 0,
+          "winRate": 36.2745098,
+          "grossWin": 12.05103046,
+          "grossLoss": -12.33305018,
+          "cost": 7.76618671,
+          "net": -8.04820642,
+          "pf": 0.52587493,
+          "drawdown": 8.14494808,
+          "sharpe": -1.85564255,
+          "bootstrap95": [
+            -13.48273603,
+            -2.39919954
+          ],
+          "withoutBest": -8.73579429,
+          "foldReturns": [
+            -3.38998105,
+            -2.22487249,
+            -1.99847109,
+            -0.67083253,
+            0
+          ],
+          "halt": true,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 462,
+            "UNCERTAIN_NET_EDGE": 657,
+            "STRESS_COST_VETO": 8,
+            "RESEARCH_EDGE": 2
+          }
+        },
+        "STRESS": {
+          "trades": 52,
+          "signals": 52,
+          "skips": 0,
+          "winRate": 34.61538462,
+          "grossWin": 6.33471832,
+          "grossLoss": -7.80984562,
+          "cost": 6.55701299,
+          "net": -8.03214029,
+          "pf": 0.32118533,
+          "drawdown": 8.08295786,
+          "sharpe": -2.2272368,
+          "bootstrap95": [
+            -13.3966887,
+            -3.13761569
+          ],
+          "withoutBest": -8.60348431,
+          "foldReturns": [
+            -5.37494139,
+            -2.80813449,
+            0,
+            0,
+            0
+          ],
+          "halt": true,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 272,
+            "UNCERTAIN_NET_EDGE": 396,
+            "STRESS_COST_VETO": 8,
+            "RESEARCH_EDGE": 2
+          }
+        },
+        "DELAY": {
+          "trades": 102,
+          "signals": 145,
+          "skips": 43,
+          "winRate": 37.25490196,
+          "grossWin": 12.50256494,
+          "grossLoss": -8.4973703,
+          "cost": 8.21502699,
+          "net": -4.20983235,
+          "pf": 0.67457526,
+          "drawdown": 4.96629505,
+          "sharpe": -1.12446338,
+          "bootstrap95": [
+            -8.14025907,
+            0.26173338
+          ],
+          "withoutBest": -4.77290434,
+          "foldReturns": [
+            -1.73021073,
+            1.39686867,
+            -2.11306181,
+            -2.0238568,
+            0.23774345
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 482,
+            "UNCERTAIN_NET_EDGE": 908,
+            "STRESS_COST_VETO": 8,
+            "RESEARCH_EDGE": 3
+          }
+        }
+      },
+      "ADAPTIVE": {
+        "BASE": {
+          "trades": 3,
+          "signals": 3,
+          "skips": 0,
+          "winRate": 33.33333333,
+          "grossWin": 0.09075,
+          "grossLoss": -0.3828862,
+          "cost": 0.23705871,
+          "net": -0.52919491,
+          "pf": 0.01663711,
+          "drawdown": 0.8237311,
+          "sharpe": -0.42098318,
+          "bootstrap95": [
+            -1.70240636,
+            0.41532843
+          ],
+          "withoutBest": -0.53814814,
+          "foldReturns": [
+            -0.35565461,
+            0,
+            0,
+            -0.17415971,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 636,
+            "UNCERTAIN_NET_EDGE": 1075,
+            "STRESS_COST_VETO": 8,
+            "RESEARCH_EDGE": 3
+          }
+        },
+        "STRESS": {
+          "trades": 3,
+          "signals": 3,
+          "skips": 0,
+          "winRate": 0,
+          "grossWin": 0.0781,
+          "grossLoss": -0.45040803,
+          "cost": 0.40634983,
+          "net": -0.77865786,
+          "pf": 0,
+          "drawdown": 0.91919233,
+          "sharpe": -0.64377733,
+          "bootstrap95": [
+            -2.14982872,
+            0.18096269
+          ],
+          "withoutBest": -0.71611027,
+          "foldReturns": [
+            -0.56957693,
+            0,
+            0,
+            -0.21027863,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 636,
+            "UNCERTAIN_NET_EDGE": 1075,
+            "STRESS_COST_VETO": 8,
+            "RESEARCH_EDGE": 3
+          }
+        },
+        "DELAY": {
+          "trades": 3,
+          "signals": 3,
+          "skips": 0,
+          "winRate": 33.33333333,
+          "grossWin": 0.10725,
+          "grossLoss": -0.30414844,
+          "cost": 0.23763983,
+          "net": -0.43453827,
+          "pf": 0.05399036,
+          "drawdown": 0.82316933,
+          "sharpe": -0.34757312,
+          "bootstrap95": [
+            -1.55468321,
+            0.52120462
+          ],
+          "withoutBest": -0.4593381,
+          "foldReturns": [
+            -0.32654367,
+            0,
+            0,
+            -0.1083484,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 635,
+            "UNCERTAIN_NET_EDGE": 1075,
+            "STRESS_COST_VETO": 8,
+            "RESEARCH_EDGE": 3
+          }
+        }
+      }
+    }
+  },
+  "FUTURES": {
+    "start": "2026-11-20T00:00:00.000Z",
+    "end": "2026-12-18T15:00:00.000Z",
+    "observations": 505,
+    "labeled": 505,
+    "folds": [
+      {
+        "start": "2026-11-20T00:00:00.000Z",
+        "end": "2026-12-04T00:00:00.000Z",
+        "models": {
+          "SLOW_BREAKOUT": null,
+          "TREND_PULLBACK": null,
+          "RANGE_RECLAIM": null
+        }
+      },
+      {
+        "start": "2026-12-04T00:00:00.000Z",
+        "end": "2026-12-18T00:00:00.000Z",
+        "models": {
+          "SLOW_BREAKOUT": null,
+          "TREND_PULLBACK": null,
+          "RANGE_RECLAIM": null
+        }
+      },
+      {
+        "start": "2026-12-18T00:00:00.000Z",
+        "end": "2026-12-18T15:00:00.000Z",
+        "models": {
+          "SLOW_BREAKOUT": null,
+          "TREND_PULLBACK": {
+            "fitRows": 169,
+            "fitDates": 47,
+            "calRows": 65,
+            "calDates": 20,
+            "calBlocks": 4,
+            "fitEnd": "2026-11-17T04:00:00.000Z",
+            "calEnd": "2026-12-17T11:00:00.000Z"
+          },
+          "RANGE_RECLAIM": null
+        }
+      }
+    ],
+    "runs": {
+      "RULES": {
+        "BASE": {
+          "trades": 11,
+          "signals": 15,
+          "skips": 4,
+          "winRate": 54.54545455,
+          "grossWin": 1.39878,
+          "grossLoss": -0.6686,
+          "cost": 0.43668028,
+          "net": 0.29349972,
+          "pf": 1.36906123,
+          "drawdown": 0.88389239,
+          "sharpe": null,
+          "bootstrap95": [
+            -0.89732546,
+            1.38354987
+          ],
+          "withoutBest": -0.42726535,
+          "foldReturns": [
+            0.01705309,
+            0.2763995,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 32
+          }
+        },
+        "STRESS": {
+          "trades": 11,
+          "signals": 15,
+          "skips": 4,
+          "winRate": 45.45454545,
+          "grossWin": 1.26964,
+          "grossLoss": -0.5961,
+          "cost": 0.75453806,
+          "net": -0.08099806,
+          "pf": 0.90912848,
+          "drawdown": 1.00254821,
+          "sharpe": null,
+          "bootstrap95": [
+            -1.20406166,
+            0.97498063
+          ],
+          "withoutBest": -0.69454116,
+          "foldReturns": [
+            -0.23527061,
+            0.15463637,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 32
+          }
+        },
+        "DELAY": {
+          "trades": 7,
+          "signals": 17,
+          "skips": 10,
+          "winRate": 42.85714286,
+          "grossWin": 0.4432,
+          "grossLoss": -0.68421,
+          "cost": 0.28813575,
+          "net": -0.52914575,
+          "pf": 0.38146525,
+          "drawdown": 1.25859387,
+          "sharpe": null,
+          "bootstrap95": [
+            -2.08858606,
+            1.12088178
+          ],
+          "withoutBest": -0.71826258,
+          "foldReturns": [
+            -0.19105232,
+            -0.3387406,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 58
+          }
+        }
+      },
+      "SLOW_BREAKOUT": {
+        "BASE": {
+          "trades": 1,
+          "signals": 5,
+          "skips": 4,
+          "winRate": 100,
+          "grossWin": 1.27328,
+          "grossLoss": 0,
+          "cost": 0.06485846,
+          "net": 1.20842154,
+          "pf": null,
+          "drawdown": 0.72686972,
+          "sharpe": null,
+          "bootstrap95": [
+            -0.69200065,
+            3.69007551
+          ],
+          "withoutBest": 0,
+          "foldReturns": [
+            0.6198439,
+            0.58495185,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 89
+          }
+        },
+        "STRESS": {
+          "trades": 1,
+          "signals": 5,
+          "skips": 4,
+          "winRate": 100,
+          "grossWin": 1.13488,
+          "grossLoss": 0,
+          "cost": 0.10086437,
+          "net": 1.03401563,
+          "pf": null,
+          "drawdown": 0.66161987,
+          "sharpe": null,
+          "bootstrap95": [
+            -0.63843887,
+            3.21936744
+          ],
+          "withoutBest": 0,
+          "foldReturns": [
+            0.53001255,
+            0.50134589,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 89
+          }
+        },
+        "DELAY": {
+          "trades": 1,
+          "signals": 4,
+          "skips": 3,
+          "winRate": 100,
+          "grossWin": 1.27512,
+          "grossLoss": 0,
+          "cost": 0.06427315,
+          "net": 1.21084685,
+          "pf": null,
+          "drawdown": 0.79756464,
+          "sharpe": null,
+          "bootstrap95": [
+            -0.77167242,
+            3.86422095
+          ],
+          "withoutBest": 0,
+          "foldReturns": [
+            0.70411593,
+            0.50318789,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 84
+          }
+        }
+      },
+      "TREND_PULLBACK": {
+        "BASE": {
+          "trades": 14,
+          "signals": 16,
+          "skips": 2,
+          "winRate": 35.71428571,
+          "grossWin": 1.83844,
+          "grossLoss": -1.4259,
+          "cost": 0.47000558,
+          "net": -0.05746558,
+          "pf": 0.96549811,
+          "drawdown": 1.41167121,
+          "sharpe": null,
+          "bootstrap95": [
+            -1.50434915,
+            1.7941116
+          ],
+          "withoutBest": -0.77823065,
+          "foldReturns": [
+            -0.55537097,
+            0.50068606,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 47
+          }
+        },
+        "STRESS": {
+          "trades": 14,
+          "signals": 16,
+          "skips": 2,
+          "winRate": 35.71428571,
+          "grossWin": 1.70211,
+          "grossLoss": -1.3626,
+          "cost": 0.83429361,
+          "net": -0.49478361,
+          "pf": 0.7304968,
+          "drawdown": 1.5611644,
+          "sharpe": null,
+          "bootstrap95": [
+            -1.8550134,
+            1.25252311
+          ],
+          "withoutBest": -1.10832672,
+          "foldReturns": [
+            -0.80188397,
+            0.30958286,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 47
+          }
+        },
+        "DELAY": {
+          "trades": 8,
+          "signals": 19,
+          "skips": 11,
+          "winRate": 50,
+          "grossWin": 1.27327,
+          "grossLoss": -0.9588,
+          "cost": 0.36833893,
+          "net": -0.05386893,
+          "pf": 0.95097205,
+          "drawdown": 0.81951157,
+          "sharpe": null,
+          "bootstrap95": [
+            -1.3239461,
+            1.24926498
+          ],
+          "withoutBest": -0.69902279,
+          "foldReturns": [
+            -0.68940027,
+            0.63994311,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 77
+          }
+        }
+      },
+      "RANGE_RECLAIM": {
+        "BASE": {
+          "trades": 10,
+          "signals": 10,
+          "skips": 0,
+          "winRate": 90,
+          "grossWin": 2.7349,
+          "grossLoss": -0.252,
+          "cost": 0.32349175,
+          "net": 2.15940825,
+          "pf": 8.50710334,
+          "drawdown": 0.46213094,
+          "sharpe": null,
+          "bootstrap95": [
+            0.50228467,
+            3.80764424
+          ],
+          "withoutBest": 1.52396943,
+          "foldReturns": [
+            0.46354565,
+            1.68803777,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 90
+          }
+        },
+        "STRESS": {
+          "trades": 10,
+          "signals": 10,
+          "skips": 0,
+          "winRate": 90,
+          "grossWin": 2.5779,
+          "grossLoss": -0.252,
+          "cost": 0.59975534,
+          "net": 1.72614466,
+          "pf": 6.43342007,
+          "drawdown": 0.50769422,
+          "sharpe": null,
+          "bootstrap95": [
+            0.09779967,
+            3.28416762
+          ],
+          "withoutBest": 1.17038403,
+          "foldReturns": [
+            0.27069893,
+            1.45151649,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 90
+          }
+        },
+        "DELAY": {
+          "trades": 7,
+          "signals": 11,
+          "skips": 4,
+          "winRate": 85.71428571,
+          "grossWin": 1.6151,
+          "grossLoss": -0.242,
+          "cost": 0.27676312,
+          "net": 1.09633688,
+          "pf": 4.94873348,
+          "drawdown": 0.70100433,
+          "sharpe": null,
+          "bootstrap95": [
+            -0.13353006,
+            2.19114582
+          ],
+          "withoutBest": 0.49124447,
+          "foldReturns": [
+            0.29013317,
+            0.80387142,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 87
+          }
+        }
+      },
+      "ADAPTIVE": {
+        "BASE": {
+          "trades": 0,
+          "signals": 0,
+          "skips": 0,
+          "winRate": null,
+          "grossWin": 0,
+          "grossLoss": 0,
+          "cost": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0,
+          "sharpe": null,
+          "bootstrap95": null,
+          "withoutBest": null,
+          "foldReturns": [
+            0,
+            0,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 136
+          }
+        },
+        "STRESS": {
+          "trades": 0,
+          "signals": 0,
+          "skips": 0,
+          "winRate": null,
+          "grossWin": 0,
+          "grossLoss": 0,
+          "cost": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0,
+          "sharpe": null,
+          "bootstrap95": null,
+          "withoutBest": null,
+          "foldReturns": [
+            0,
+            0,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 136
+          }
+        },
+        "DELAY": {
+          "trades": 0,
+          "signals": 0,
+          "skips": 0,
+          "winRate": null,
+          "grossWin": 0,
+          "grossLoss": 0,
+          "cost": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0,
+          "sharpe": null,
+          "bootstrap95": null,
+          "withoutBest": null,
+          "foldReturns": [
+            0,
+            0,
+            0
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 136
+          }
+        }
+      }
+    }
+  },
+  "rangeEarlierDiagnostic": [
+    {
+      "start": "2026-09-20T12:00:00.000Z",
+      "end": "2026-10-19T12:00:00.000Z",
+      "policy": "RANGE_RECLAIM",
+      "runs": {
+        "BASE": {
+          "trades": 12,
+          "signals": 14,
+          "skips": 2,
+          "winRate": 50,
+          "grossWin": 2.2888,
+          "grossLoss": -0.5888,
+          "cost": 0.51182485,
+          "net": 1.18817515,
+          "pf": 2.44128804,
+          "drawdown": 0.60132921,
+          "sharpe": null,
+          "bootstrap95": [
+            0.4281927,
+            1.86593877
+          ],
+          "withoutBest": 0.56125038,
+          "foldReturns": [
+            1.18817515
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 84
+          }
+        },
+        "STRESS": {
+          "trades": 12,
+          "signals": 14,
+          "skips": 2,
+          "winRate": 50,
+          "grossWin": 2.13825,
+          "grossLoss": -1.0123,
+          "cost": 0.90488988,
+          "net": 0.22106012,
+          "pf": 1.14949103,
+          "drawdown": 1.12371293,
+          "sharpe": null,
+          "bootstrap95": [
+            -1.22435407,
+            1.30119202
+          ],
+          "withoutBest": -0.30747494,
+          "foldReturns": [
+            0.22106012
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 84
+          }
+        },
+        "DELAY": {
+          "trades": 9,
+          "signals": 13,
+          "skips": 4,
+          "winRate": 44.44444444,
+          "grossWin": 1.3394,
+          "grossLoss": -0.39322,
+          "cost": 0.39909713,
+          "net": 0.54708287,
+          "pf": 1.82998942,
+          "drawdown": 0.45930078,
+          "sharpe": null,
+          "bootstrap95": [
+            -0.55370734,
+            1.65214561
+          ],
+          "withoutBest": -0.05458274,
+          "foldReturns": [
+            0.54708287
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 87
+          }
+        }
+      }
+    },
+    {
+      "start": "2026-10-19T15:00:00.000Z",
+      "end": "2026-11-20T00:00:00.000Z",
+      "policy": "RANGE_RECLAIM",
+      "runs": {
+        "BASE": {
+          "trades": 12,
+          "signals": 15,
+          "skips": 3,
+          "winRate": 41.66666667,
+          "grossWin": 2.16233,
+          "grossLoss": -1.339,
+          "cost": 0.64781493,
+          "net": 0.17551507,
+          "pf": 1.10382388,
+          "drawdown": 0.72949276,
+          "sharpe": 0.52807737,
+          "bootstrap95": [
+            -1.28685043,
+            1.77766133
+          ],
+          "withoutBest": -0.43575991,
+          "foldReturns": [
+            0.17551507
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 128
+          }
+        },
+        "STRESS": {
+          "trades": 12,
+          "signals": 15,
+          "skips": 3,
+          "winRate": 33.33333333,
+          "grossWin": 1.77083,
+          "grossLoss": -1.36264,
+          "cost": 1.16472028,
+          "net": -0.75653028,
+          "pf": 0.63940538,
+          "drawdown": 0.81013573,
+          "sharpe": -2.3805513,
+          "bootstrap95": [
+            -2.03411991,
+            0.59391964
+          ],
+          "withoutBest": -1.27878632,
+          "foldReturns": [
+            -0.75653028
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 128
+          }
+        },
+        "DELAY": {
+          "trades": 9,
+          "signals": 14,
+          "skips": 5,
+          "winRate": 33.33333333,
+          "grossWin": 0.85709,
+          "grossLoss": -0.91225,
+          "cost": 0.50405987,
+          "net": -0.55921987,
+          "pf": 0.53443045,
+          "drawdown": 1.08857561,
+          "sharpe": -2.9088925,
+          "bootstrap95": [
+            -2.44546882,
+            1.23311148
+          ],
+          "withoutBest": -0.96197666,
+          "foldReturns": [
+            -0.55921987
+          ],
+          "halt": false,
+          "reasons": {
+            "MODEL_UNAVAILABLE_OR_OUT_OF_RANGE": 120
+          }
+        }
+      }
+    }
+  ]
+}
