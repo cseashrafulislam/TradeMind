@@ -33,6 +33,12 @@ function AdaptiveDetails({row}){
  <small style={{display:"block"}}>{d.reason.replaceAll("_"," ")}</small></>}
  <small className="muted" style={{display:"block"}}>{a.reason?.replaceAll("_"," ")} {a.rank&&a.capacity?.state==="MODELED_ONLY"?" · Research rank "+a.rank:""}</small></>;
 }
+function ForwardSummary({state}){
+ if(!state)return <p className="muted">Awaiting prospective observations.</p>;
+ return <><p className="muted">Frozen forward simulations · independent 100 USDT reference accounts · modeled closed-candle fills, not demo or actual trades. Updated {time(state.checkedAt)}. No approvals.</p>
+ <div className="tablewrap"><table><thead><tr><th>Research lane</th><th>Settled</th><th>Net P&amp;L</th><th>Profit factor</th><th>Observed drawdown</th><th>State</th></tr></thead>
+ <tbody>{Object.entries(state.lanes).map(([k,a])=><tr key={k}><td>{k.replaceAll("_"," ")}</td><td>{a.trades}</td><td>{money(a.net)}</td><td>{fmt(a.profitFactor)}</td><td>{fmt(a.maxDrawdown*100)}%</td><td>{a.halted?"Risk halt":a.lastReason?.replaceAll("_"," ")||"Waiting"}</td></tr>)}</tbody></table></div></>;
+}
 function OpportunityPanel({budget,marketType,coinMode,fixedSymbol}){
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const seq=useRef(0);
@@ -46,7 +52,7 @@ function OpportunityPanel({budget,marketType,coinMode,fixedSymbol}){
  <h3>{m} · {v?.status||"Awaiting snapshot"} · {time(v?.checkedAt)}</h3>
  {r&&<p className="muted">Analyzed {r.evaluated} pairs · Model {r.modelStatus.replaceAll("_"," ")} · Data through {time(r.modelDataEnd)}{coinMode!=="FIXED"&&r.bestResearchPair?" · Highest research rank "+r.bestResearchPair:""}</p>}
  <div className="tablewrap"><table><thead><tr><th>Pair</th><th>24h turnover</th><th>Spread (bps)</th><th>Minimum USDT</th><th>Adaptive research</th><th>Decision</th></tr></thead>
- <tbody>{rows.map(x=><tr key={x.symbol}><td>{x.symbol}</td><td>{fmt(x.volume)}</td><td>{fmt(x.spreadBps)}</td><td>{money(x.minimumBudget)}</td><td><AdaptiveDetails row={x}/></td><td>{x.decision} · {x.status==="BELOW_MINIMUM"?"Below minimum":Date.now()>x.expiresAt?"Quote expired":x.rejectionReason}</td></tr>)}</tbody></table></div>{!rows.length&&<p>{v?.status==="SCREENING_ONLY"?"No matching screened coin in the bounded snapshot. Fixed PI readiness is separate.":"No fresh screening snapshot; no opportunity claim."}</p>}</div>})}</section>;
+ <tbody>{rows.map(x=><tr key={x.symbol}><td>{x.symbol}</td><td>{fmt(x.volume)}</td><td>{fmt(x.spreadBps)}</td><td>{money(x.minimumBudget)}</td><td><AdaptiveDetails row={x}/></td><td>{x.decision} · {x.status==="BELOW_MINIMUM"?"Below minimum":Date.now()>x.expiresAt?"Quote expired":x.rejectionReason}</td></tr>)}</tbody></table></div>{!rows.length&&<p>{v?.status==="SCREENING_ONLY"?"No matching screened coin in the bounded snapshot. Fixed PI readiness is separate.":"No fresh screening snapshot; no opportunity claim."}</p>}{coinMode!=="FIXED"&&<ForwardSummary state={data?.forward?.[m]}/>}</div>})}</section>;
 }
 
 function Admission({data}){

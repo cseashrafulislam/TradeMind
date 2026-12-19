@@ -15,6 +15,7 @@ import {admission} from "./admission.mjs";
 import * as demo from "./demo.mjs";
 import {piReadiness} from "./pi-readiness.mjs";
 import {adaptiveScan,adaptiveWrites,adaptivePage} from "./adaptive.mjs";
+import {forwardTick,forwardPage} from "./forward.mjs";
 import {recordShadow,shadowPage} from "./shadow.mjs";
 import {discoverOpportunities,opportunityView} from "./opportunity.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
@@ -46,13 +47,21 @@ export class Coordinator extends DurableObject{
      // The bounded cache remains below storage per-value limits.
      await this.ctx.storage.put({[key]:cache,["opportunity:"+b.market]:snapshot,...writes});
     }catch{console.error("Adaptive research unavailable");delete snapshot.adaptive;await this.ctx.storage.put("opportunity:"+b.market,snapshot);}
+    try{await forwardTick(this.ctx.storage,b.market,snapshot,snapshot.adaptive);}catch{console.error("Forward evaluation unavailable",b.market);}
     return json({ok:true,count:snapshot.items.length});}
-   catch(e){console.error("Opportunity scan unavailable",marketFailure(e));return json({error:"Market discovery unavailable"},503);}
+   catch(e){console.error("Opportunity scan unavailable",marketFailure(e));
+    try{await forwardTick(this.ctx.storage,b.market,null,null);}catch{console.error("Forward evaluation unavailable",b.market);}
+    return json({error:"Market discovery unavailable"},503);}
   });
   if(path==="/adaptive-research")return this.serial(async()=>{
    const b=await assistant.bounded(req);
    if(!b||!["SPOT","FUTURES"].includes(b.market)||b.before!==null&&(typeof b.before!=="string"||!/^\d{1,10}$/.test(b.before)))return json({error:"Invalid research cursor"},400);
    return json(await adaptivePage(this.ctx.storage,b.market,b.before));
+  });
+  if(path==="/forward-research")return this.serial(async()=>{
+   const b=await assistant.bounded(req);
+   if(!b||!["SPOT","FUTURES"].includes(b.market)||b.before!==null&&(typeof b.before!=="string"||!/^\d{1,9}$/.test(b.before)))return json({error:"Invalid research cursor"},400);
+   return json(await forwardPage(this.ctx.storage,b.market,b.before));
   });
   if(path==="/shadow")return this.serial(async()=>{
    const b=await assistant.bounded(req);
@@ -62,7 +71,8 @@ export class Coordinator extends DurableObject{
   if(path==="/opportunity-status")return this.serial(async()=>{
    const b=await assistant.bounded(req);if(!b||!validCapital(b.budget))return json({error:"Invalid virtual budget"},400);
    const now=Date.now(),markets={};for(const market of ["SPOT","FUTURES"])markets[market]=opportunityView(await this.ctx.storage.get("opportunity:"+market),b.budget,now);
-   return json({budget:b.budget,markets,notice:"Research screening only; no trade authorization. Fresh quotes and risk checks required at execution."});
+   const forward={};for(const market of ["SPOT","FUTURES"])forward[market]=(await forwardPage(this.ctx.storage,market,null,false)).state;
+   return json({budget:b.budget,markets,forward,notice:"Research screening only; no trade authorization. Fresh quotes and risk checks required at execution."});
   });
   if(path==="/demo-status")return this.serial(async()=>json(await demo.demoStatus(this.env,this.ctx.storage)));
   if(path==="/demo-test")return this.serial(async()=>{
@@ -338,6 +348,10 @@ export default{
    }
    const auth=await authResponse(req,env);
    if(auth)return auth;
+   if(url.pathname==="/api/research/forward"&&req.method==="GET"){
+    const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
+    return d.fetch("https://internal/forward-research",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({market:url.searchParams.get("market"),before:url.searchParams.get("before")})});
+   }
    if(url.pathname==="/api/research/adaptive"&&req.method==="GET"){
     const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
     return d.fetch("https://internal/adaptive-research",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({market:url.searchParams.get("market"),before:url.searchParams.get("before")})});
