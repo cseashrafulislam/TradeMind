@@ -1,3 +1,4 @@
+import btcStudy from "../../docs/research/btc-v1.json";
 import Decimal from "decimal.js";
 import {validCapital} from "../../packages/strategy/src/capital.mjs";
 import React,{useEffect,useState,useRef} from "react";
@@ -39,13 +40,44 @@ function ForwardSummary({state}){
  <div className="tablewrap"><table><thead><tr><th>Research lane</th><th>Settled</th><th>Net P&amp;L</th><th>Profit factor</th><th>Observed drawdown</th><th>State</th></tr></thead>
  <tbody>{Object.entries(state.lanes).map(([k,a])=><tr key={k}><td>{k.replaceAll("_"," ")}</td><td>{a.trades}</td><td>{money(a.net)}</td><td>{fmt(a.profitFactor)}</td><td>{fmt(a.maxDrawdown*100)}%</td><td>{a.halted?"Risk halt":a.lastReason?.replaceAll("_"," ")||"Waiting"}</td></tr>)}</tbody></table></div></>;
 }
+function BtcEvidence(){
+ const [view,setView]=useState(null),[now,setNow]=useState(Date.now());
+ useEffect(()=>{
+  let active=true;
+  async function update(){
+   try{const page=await req("/api/research/btc");if(active){setView(page);setNow(Date.now());}}
+   catch{if(active)setView(null);}
+  }
+  update();
+  const refresh=setInterval(update,60000),clock=setInterval(()=>setNow(Date.now()),1000);
+  return ()=>{active=false;clearInterval(refresh);clearInterval(clock);};
+ },[]);
+ const row=view?.rows?.[0],t=row?.sources.ticker.data;
+ const status=!t?"MISSING":now>view.expiresAt||now<t.at?"STALE":view.status;
+ const r=btcStudy.runs["F-ridge"]["100"],m=r.BASE;
+ return <section>
+  <h2>BTCUSDT perpetual · NO TRADE</h2>
+  <p>1× isolated simulation · One position maximum · No approved model or forecast</p>
+  <p>15-minute observer · {status} · {view?.state?.count??0} snapshots
+   {t&&<> · Last {money(t.last)} at {time(t.at)} · Basis {fmt(t.basisBps)} bps</>}</p>
+  <p>Unavailable feeds · {row?(row.missing.join(", ")||"None at capture"):"Awaiting data"}</p>
+  <details><summary>Historical BTC v1 · Rejected · {money(m.net)} on 100 USDT</summary>
+   <p>Dec 2021 – Nov 2026 · {fmt(btcStudy.coverage.hours)} Bitget hours · 33 expanding fits complete · Test Sep 2023 – Aug 2026</p>
+   <p>Combined Ridge · {m.trades} trades · Win {fmt(m.winPct)}% · PF {fmt(m.pf)} · Sharpe {fmt(m.sharpe)} · Marked drawdown {fmt(m.markedDD)}%</p>
+   <p>Gross {money(m.gross)} · Fees {money(m.fees)} · Spread and slippage {money(m.friction)} · Funding {money(m.funding)} · Expectancy {money(m.expectancy)}</p>
+   <p>Double cost {money(r.STRESS.net)} · Delayed {money(r.DELAY.net)} · Below cost {m.reasons.BELOW_BASE_COST} · Size or price veto {m.reasons.SIZE_OR_PRICE_VETO}</p>
+   <p>Losses by primary reason · Direction {m.losses.DIRECTION} · Stop {m.losses.STOP} · Costs {m.losses.COST}</p>
+   <p>Shadow data only. No BTC-v1 paper, demo or live performance. 150 forward paper trades still required.</p>
+  </details>
+ </section>;
+}
 function OpportunityPanel({budget,marketType,coinMode,fixedSymbol}){
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const seq=useRef(0);
  async function load(){const id=++seq.current;setBusy(true);setError("");try{const d=await req("/api/opportunities?budget="+encodeURIComponent(budget));if(id===seq.current)setData(d);}catch(e){if(id===seq.current)setError(e.message);}finally{if(id===seq.current)setBusy(false);}}
  useEffect(()=>{setData(null);if(validCapital(budget)){load();const timer=setInterval(load,60000);return()=>{clearInterval(timer);seq.current++;};}setBusy(false);return()=>{seq.current++;};},[budget]);
  const markets=marketType==="AUTO"?["SPOT","FUTURES"]:[marketType];
- return <section><div className="sectionhead"><div><h2>Adaptive market opportunities</h2><p>Automatic screening · closed 4-hour candles · cost-aware research</p></div><button disabled={busy||!(validCapital(budget))} onClick={load}>Refresh snapshot</button></div>
+ return <section><BtcEvidence/><div className="sectionhead"><div><h2>Adaptive market opportunities</h2><p>Automatic screening · closed 4-hour candles · cost-aware research</p></div><button disabled={busy||!(validCapital(budget))} onClick={load}>Refresh snapshot</button></div>
  <p className="muted">The four highest-liquidity pairs per market receive regime and strategy analysis. Estimates are exploratory and snapshot-based. The empirical probability and cost buffer do not authorize trading. Fixed mode only displays the selected coin.</p>
  {error&&<p className="bad" role="alert">{error}</p>}
  {markets.map(m=>{const v=data?.markets?.[m],rows=(v?.items||[]).filter(x=>coinMode!=="FIXED"||x.symbol===fixedSymbol),r=v?.research;return <div key={m}>

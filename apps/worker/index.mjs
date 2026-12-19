@@ -1,3 +1,4 @@
+import {observeBTC,btcPage} from "./btc.mjs";
 import {validCapital} from "../../packages/strategy/src/capital.mjs";
 import {DurableObject} from "cloudflare:workers";
 import {assess,defaults,isEntryWindow} from "../../packages/strategy/src/index.ts";
@@ -33,6 +34,11 @@ export class Coordinator extends DurableObject{
  async fetch(req){
   const path=new URL(req.url).pathname;
   if(req.method!=="POST")return new Response("Not found",{status:404});
+  if(path==="/btc-tick")return this.serial(async()=>json(await observeBTC(this.ctx.storage,(await req.json()).scheduled)??null));
+  if(path==="/btc-page")return this.serial(async()=>{
+   const page=await btcPage(this.ctx.storage,(await req.json()).before);
+   return page?json(page):json({error:"Invalid cursor"},400);
+  });
   if(path==="/context-tick")return this.serial(async()=>{
    // This endpoint is internal to the cron binding. There is no public write route.
    const b=await req.json();
@@ -342,6 +348,9 @@ export default{
  async scheduled(event,env,ctx){
   const stub=env.COORDINATOR.get(env.COORDINATOR.idFromName("single-paper-account"));
   if(event.cron==="*/15 * * * *"){
+   const btc=env.COORDINATOR.get(env.COORDINATOR.idFromName("btc-v1"));
+   ctx.waitUntil(btc.fetch("https://internal/btc-tick",{method:"POST",body:JSON.stringify({scheduled:event.scheduledTime||Date.now()})})
+    .then(r=>{if(!r.ok)console.error("BTC observer unavailable");}));
    const market=Math.floor((event.scheduledTime||Date.now())/900000)%2===0?"SPOT":"FUTURES";
    const discovery=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
    ctx.waitUntil((async()=>{
@@ -380,6 +389,10 @@ export default{
    }
    const auth=await authResponse(req,env);
    if(auth)return auth;
+   if(url.pathname==="/api/research/btc"&&req.method==="GET"){
+    const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("btc-v1"));
+    return d.fetch("https://internal/btc-page",{method:"POST",body:JSON.stringify({before:url.searchParams.get("before")})});
+   }
    if(url.pathname==="/api/research/context"&&req.method==="GET"){
     const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("context-v1"));
     return d.fetch("https://internal/context-page",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({before:url.searchParams.get("before")})});

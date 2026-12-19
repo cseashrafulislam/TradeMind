@@ -1,3 +1,12 @@
+# BTC v1 checkpoint · 19 December 2026 Dhaka
+
+**NO APPROVED STRATEGY — NO TRADE.** Admission stays locked across markets, including demo and paper. Keep monitoring and reconciliation. No order permissions, migrations or live weights added.
+
+- [BTC evidence](research/btc-v1.json) and [procedure](research/btc-v1.md). Rejected 11 expanding variants plus a rolling sensitivity across four balances and three execution scenarios. Combined Ridge on 100 USDT lost 0.21694 in eight trades, stress −0.34306, delay −0.02578. Do not retry on the same dates. No additional paper trades credited. Keep the existing thresholds and owner review.
+- Private BTC checkpoint SHA-256 5d8508a011d9291802a09cd816d2e123ad1710436a96e4f261dd21af419c9665. Extract TradeMind-BTC-v1-checkpoint.zip in the checkout, then run `python research/btc_run.py`. Replayed from this archive and matched the report byte for byte.
+- Next after deployment: authenticate as owner, GET /api/research/btc after two 15-minute slots. Verify increasing count, slot continuity, timestamps, missing feeds, expiry and no approval. Archive older pages with before=oldest slot. Keep the September–November 2026 BTC holdout sealed. Prospective evidence is separate from the 150 forward paper trades. No automatic selection. To roll back only this observer remove the dedicated btc-tick scheduling, preserve its storage and the veto.
+- All pre-existing frozen studies and follow-up checks below still apply.
+
 # Project checkpoint · 19 December 2026 Dhaka
 
 **NO APPROVED STRATEGY · NO TRADE.** Zero approved paper or live entries. Preserve the Worker admission veto. No real orders were submitted. Existing exits, reconciliation, manual fill records and screening remain available. Never replace credentials while orders or positions remain unresolved.

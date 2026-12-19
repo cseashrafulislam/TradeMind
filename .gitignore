@@ -5,3 +5,5 @@ node_modules/
 !.env.example
 dist/
 coverage/
+.btc-cache/
+__pycache__/
