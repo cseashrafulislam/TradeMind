@@ -18,7 +18,7 @@
 ## Prospective settlement upgrade · 19 December
 
 - [Frozen forward evaluation and audit](research/forward-validation-2026-12-19.md): five independent read-only model accounts, frozen decisions, future closed-hour market/mark data, settlement coverage, modeled costs, position limits, conservative TP/SL and gap treatment, drawdown/daily-loss veto, chronological journal and held-hour excursion attribution. Owner API and existing opportunity panel report realized modeled outcomes, distinct from prior forecasts, demo and actual fills. No new order path, cron or database migration.
-- 191 JavaScript and 46 Python tests; build, dry run, six historical evidence reproductions, local HTTPS owner/invalid/blocked-demo tests and actual ETHUSDT market/mark/funding parser smoke. No prospective result claimed. Keep the admission veto.
+- 192 JavaScript and 46 Python tests; build, dry run, six historical evidence reproductions, local HTTPS owner/invalid/blocked-demo tests and actual ETHUSDT market/mark/funding parser smoke. No prospective result claimed. Keep the admission veto.
 
 ## Exact next action
 

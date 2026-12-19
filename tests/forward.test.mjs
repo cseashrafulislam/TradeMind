@@ -133,3 +133,12 @@ test("90 day enrollment cutoff does not retroactively create decisions and recor
  await forwardTick(storage,"SPOT",s3,r3,unexpected,()=>late);
  assert.equal((await forwardPage(storage,"SPOT",null)).state.seq,view.state.seq);
 });
+test("decision skipped before the hour if storage publication is late",async()=>{
+ const storage=db(),t=base+H-120000,[s,r]=setup("SPOT",t);
+ let calls=0;const clock=()=>++calls<=2?t:base+H-30000;
+ await forwardTick(storage,"SPOT",s,r,unexpected,clock);
+ const page=await forwardPage(storage,"SPOT",null);
+ assert.ok(page.events.every(e=>e.kind==="NO_TRADE"&&e.reason==="DECISION_TOO_LATE"));
+ assert.ok(Object.values(page.state.lanes).every(a=>a.position===null));
+ assert.equal(selectForward("SPOT","ADAPTIVE",{equity:"100"},...setup("SPOT",base+H-30000),base+H-30000),null);
+});

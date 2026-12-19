@@ -25,6 +25,7 @@ function validSetup(c,q,market,cutoff){
 // Freeze one decision per lane per observed four-hour slot. Even NO_SETUP is final.
 export function selectForward(market,lane,account,snapshot,result,now){
  const cutoff=slotStart(now);
+ if((Math.floor(now/H)+1)*H-now<=60000)return null;
  if(!snapshot||snapshot.market!==market||result?.revision!==revision||result.cutoff!==cutoff||
     result.checkedAt!==snapshot.checkedAt||!Number.isSafeInteger(snapshot.checkedAt)||now<snapshot.checkedAt||now-snapshot.checkedAt>15000)return null;
  const eligible=[];
@@ -168,6 +169,7 @@ export async function forwardTick(storage,market,snapshot,result,request=getMark
   state.missingSlots+=state.lastSlot===null?0:(currentSlot-state.lastSlot)/H4-1;
   for(const [lane,a] of Object.entries(state.lanes)){
    const reason=a.position?"POSITION_BUSY":a.halted?"DRAWDOWN_HALTED":a.pausedDay===Math.floor(decisionAt/DAY)?"DAILY_LOSS_PAUSE":
+    (Math.floor(decisionAt/H)+1)*H-decisionAt<=60000?"DECISION_TOO_LATE":
     !snapshot||!result?"SCAN_UNAVAILABLE":result.modelDigest!==state.modelDigest&&lane==="ADAPTIVE"?"FROZEN_MODEL_CHANGED":null;
    const selected=reason?null:selectForward(market,lane,a,snapshot,result,decisionAt);
    if(selected){a.position=selected;a.lastReason="PENDING_MODEL_ENTRY";record(lane,{kind:"DECISION",at:decisionAt,slot:currentSlot,candidate:selected});}
@@ -195,7 +197,16 @@ export async function forwardTick(storage,market,snapshot,result,request=getMark
   }
   if(a.position)a.lastReason="OPEN_MODEL";
  }
+ // A slow settlement read must not allow an unpersisted forecast to cross
+ // its proposed entry boundary. Leave a publication margin before commit.
  state.checkedAt=clock();
+ for(const [k,event] of Object.entries(writes)){
+  if(event.kind!=="DECISION"||event.candidate.entryAt-state.checkedAt>60000)continue;
+  const a=state.lanes[event.lane];
+  if(a.position!==event.candidate)throw Error("Unexpected decision state");
+  a.position=null;a.lastReason="DECISION_TOO_LATE";
+  writes[k]={seq:event.seq,lane:event.lane,recordedAt:state.checkedAt,kind:"NO_TRADE",at:event.at,slot:event.slot,reason:a.lastReason};
+ }
  await storage.put({...writes,[key]:state});
 }
 export async function forwardPage(storage,market,before,includeEvents=true){
