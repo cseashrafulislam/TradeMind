@@ -46,6 +46,10 @@ def verify():
         compare("adaptive-study", json.loads((folder/"adaptive.json").read_text()))
         if (folder/"adaptive-models.mjs").read_bytes() != (root/"apps/worker/adaptive-models.mjs").read_bytes():
             raise ValueError("adaptive model artifact mismatch")
+        run("context-study.mjs", ".", "context-study.json", "context-exits.mjs")
+        if (folder/"context-exits.mjs").read_bytes() != (root/"apps/worker/context-exits.mjs").read_bytes():
+            raise ValueError("context reference mismatch")
+        compare("context-study", json.loads((folder/"context-study.json").read_text()))
         run("exit-study.mjs", ".", "exit-study.json")
         compare("exit-study", json.loads((folder/"exit-study.json").read_text()))
         run("channel-study.mjs", ".", "channel.json")

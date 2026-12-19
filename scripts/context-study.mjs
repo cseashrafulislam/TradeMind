@@ -1,0 +1,103 @@
+// Fixed hypotheses only. No fitting, current headlines, or future labels at selection.
+import {writeFileSync} from "node:fs";
+import {pathToFileURL} from "node:url";
+import {inputs} from "./channel-study.mjs";
+import {rowsFor,portfolio} from "./adaptive-study.mjs";
+import {H4} from "../packages/strategy/src/adaptive.mjs";
+const day=6*H4,round=x=>Number(x.toFixed(8)),iso=t=>new Date(t).toISOString();
+export function crossIndex(spot){
+ const closes=new Map(spot.markets.map(a=>[a.symbol,new Map(a.market.map(b=>[b[0]+H4,Number(b[4])]))]));
+ return (t,symbol,side,lookback)=>{
+  const signed=[];
+  for(const [name,series] of closes){
+   if(name===symbol)continue;
+   const last=series.get(t),prior=series.get(t-lookback);
+   if(!(last>0&&prior>0))continue;
+   const move=side*(last/prior-1);
+   if((name==="BTCUSDT"||name==="ETHUSDT")&&move<0)return false;
+   signed.push(move);
+  }
+  if(["BTCUSDT","ETHUSDT"].some(name=>name!==symbol&&!(closes.get(name)?.has(t)&&closes.get(name).has(t-lookback))))return false;
+  return signed.length>=5&&signed.filter(x=>x>0).length>signed.length/2;
+ };
+}
+export function carryOK({a,c,j,q}){
+ const mark=a.mark[j-1],trade=a.market[j-1];
+ if(!mark||!trade||mark[0]!==trade[0]||mark[0]+3600000!==c.signalAt||!Number.isFinite(q.fundingRate)||!(mark[4]>0&&trade[4]>0))return false;
+ return !(c.side*q.fundingRate>0&&c.side*(trade[4]/mark[4]-1)>0);
+}
+// Same sampled calendar days in each pair, preserving dependence within ten-day blocks.
+// 3 Spot + 5 Futures comparisons, including the specified 12h and 48h sensitivities.
+export function pairedInterval(base,test){
+ if(!base.length||base.length!==test.length)throw Error("Unmatched dates");
+ const n=base.length,draws=[];
+ let seed=48163;
+ for(let j=0;j<10000;j++){
+  let a=1,b=1;
+  for(let i=0;i<n;i+=10){
+   seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+   const start=Math.floor(seed/4294967296*n);
+   for(let k=0;k<10&&i+k<n;k++){const t=(start+k)%n;a*=1+base[t];b*=1+test[t];}
+  }
+  draws.push((b-a)*100);
+ }
+ draws.sort((a,b)=>a-b);
+ return [round(draws[31]),round(draws[9968])];
+}
+// Secondary estimates for subsequent shadow observations only. Never feed historical
+// outcomes back through the ablation portfolios or update the frozen adaptive model.
+export function describeExits(rows,end){
+ const groups=new Map(),out={};
+ for(const r of rows){
+  if(!r.label||r.label.at>=end||r.label.at<=r.c.signalAt)continue;
+  const key=r.c.policy+":"+r.c.side;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+ }
+ for(const [key,items] of groups){
+  const dates=new Set(items.map(r=>Math.floor(r.c.signalAt/day))).size;
+  if(items.length<30||dates<15)continue;
+  const hours=items.map(r=>(r.label.at-r.c.signalAt)/3600000).sort((a,b)=>a-b);
+  const gross=items.map(r=>r.label.gross).sort((a,b)=>a-b);
+  out[key]={observations:items.length,dates,medianHours:hours[Math.floor(hours.length/2)],p10GrossBps:round(gross[Math.floor(gross.length/10)])};
+ }
+ return {end,groups:out};
+}
+export function study(root){
+ const data=inputs(root),spot=data.find(x=>x.name==="SPOT"),cross=crossIndex(spot);
+ const out={exitReference:{},version:"context-v1",decision:"NO APPROVED STRATEGY",untouched:false,
+  unavailable:["NEWS","BOOK_FLOW","MACRO_FUNDAMENTALS","CHAIN","FULL_COMBINATION"],markets:{}};
+ for(const s of data.filter(x=>["SPOT","FUTURES"].includes(x.name))){
+  const futures=s.name==="FUTURES",start=s.start,end=Math.min(s.end,spot.end),folds=[];
+  const step=(futures?20:180)*day;
+  for(let t=start;t<end;t+=step)folds.push({start:t,end:Math.min(end,t+step),models:{}});
+  const rows=rowsFor({...s,end},s.name);
+  out.exitReference[s.name]=describeExits(rows,end);
+  const runs={},bench={};
+  const confirm=(r,h=24)=>cross(r.c.signalAt,r.a.symbol,r.c.side,h*3600000);
+  const filters={TECHNICAL:()=>true,CROSS:r=>confirm(r),CROSS_12H:r=>confirm(r,12),CROSS_48H:r=>confirm(r,48)};
+  if(futures)Object.assign(filters,{CARRY:carryOK,COMBINED_AVAILABLE:r=>carryOK(r)&&confirm(r)});
+  for(const [name,ok] of Object.entries(filters)){
+   const eligible=rows.filter(ok),run=runs[name]={eligible:eligible.length};
+   for(const scenario of ["BASE","STRESS","DELAY"]){
+    const r=portfolio(eligible,folds,"RULES",scenario,start,end,{captureDaily:v=>bench[name+scenario]=v});
+    delete r.reasons;
+    run[scenario]=r;
+   }
+   run.expectancyUSDT=run.BASE.trades?round(run.BASE.net/run.BASE.trades):null;
+   if(name!=="TECHNICAL"){
+    run.deltaPctPoints=round(run.BASE.net-runs.TECHNICAL.BASE.net);
+    run.pairedFamily95=pairedInterval(bench.TECHNICALBASE,bench[name+"BASE"]);
+   }
+  }
+  out.markets[s.name]={start:iso(start),end:iso(end),folds:folds.map(f=>iso(f.start)),runs};
+ }
+ return out;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const report=study(process.argv[2]);
+ writeFileSync(process.argv[3],JSON.stringify(report,null,2)+"\n");
+ if(process.argv[4])writeFileSync(process.argv[4],"// Generated by context-study.mjs. Descriptive only.\nexport default "+JSON.stringify(report.exitReference,null,2)+";\n");
+ for(const [m,{runs}] of Object.entries(report.markets))for(const [name,r] of Object.entries(runs))
+  console.log(m,name,r.BASE.net,r.BASE.trades,r.BASE.pf,r.BASE.sharpe,r.BASE.drawdown,r.STRESS.net,r.DELAY.net,r.pairedFamily95,r.BASE.foldReturns);
+}

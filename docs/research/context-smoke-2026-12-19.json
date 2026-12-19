@@ -1,0 +1,439 @@
+{
+  "purpose": "Adapter smoke only. Independent Node probes, excluded from forward evidence and model fitting.",
+  "probes": [
+    {
+      "market": "SPOT",
+      "observedAt": 1797682776668,
+      "elapsedMs": 9898,
+      "tickerUrl": "https://api.bitget.com/api/v2/spot/market/tickers",
+      "symbols": [
+        "ETHUSDT",
+        "BTCUSDT",
+        "NEARUSDT",
+        "SOLUSDT"
+      ],
+      "basketSize": 16,
+      "breadth": 0.9375,
+      "eventChanges": 13,
+      "blsThrough": 1796916600000,
+      "firstFomcWindow": {
+        "title": "FOMC decision day",
+        "from": 1801026000000,
+        "to": 1801112400000
+      },
+      "btc": {
+        "quoteAt": 1797682765355,
+        "expiresAt": 1797682780355,
+        "book": {
+          "at": 1797682770260,
+          "bid": {
+            "price": 47181.74,
+            "depth": "99483.92154674",
+            "wall": 0.358711265676372,
+            "vwap": 47181.74
+          },
+          "ask": {
+            "price": 47181.75,
+            "depth": "54861.50673779",
+            "wall": 0.5185180075478169,
+            "vwap": 47181.75
+          },
+          "spreadBps": 0.0021194637888101147,
+          "imbalance": 0.289107460485906,
+          "sweep100Bps": 0.0021194637888101147,
+          "concentrated": true
+        },
+        "flow": {
+          "first": 1797682762886,
+          "at": 1797682770193,
+          "count": 50,
+          "buy": "39980.75625357",
+          "sell": "38709.25417677",
+          "imbalance": 0.016158367114788883,
+          "notionalPerSecond": 10769.126923544547
+        },
+        "futures": null
+      },
+      "feeds": {
+        "book:BTCUSDT": [
+          "OK",
+          1797682770355,
+          "https://api.bitget.com/api/v3/market/orderbook?category=SPOT&symbol=BTCUSDT&limit=15"
+        ],
+        "book:ETHUSDT": [
+          "OK",
+          1797682770358,
+          "https://api.bitget.com/api/v3/market/orderbook?category=SPOT&symbol=ETHUSDT&limit=15"
+        ],
+        "flow:ETHUSDT": [
+          "OK",
+          1797682770359,
+          "https://api.bitget.com/api/v3/market/fills?category=SPOT&symbol=ETHUSDT&limit=50"
+        ],
+        "flow:BTCUSDT": [
+          "OK",
+          1797682770373,
+          "https://api.bitget.com/api/v3/market/fills?category=SPOT&symbol=BTCUSDT&limit=50"
+        ],
+        "book:NEARUSDT": [
+          "OK",
+          1797682770547,
+          "https://api.bitget.com/api/v3/market/orderbook?category=SPOT&symbol=NEARUSDT&limit=15"
+        ],
+        "book:SOLUSDT": [
+          "OK",
+          1797682770549,
+          "https://api.bitget.com/api/v3/market/orderbook?category=SPOT&symbol=SOLUSDT&limit=15"
+        ],
+        "flow:NEARUSDT": [
+          "OK",
+          1797682770582,
+          "https://api.bitget.com/api/v3/market/fills?category=SPOT&symbol=NEARUSDT&limit=50"
+        ],
+        "flow:SOLUSDT": [
+          "OK",
+          1797682770725,
+          "https://api.bitget.com/api/v3/market/fills?category=SPOT&symbol=SOLUSDT&limit=50"
+        ],
+        "bitget": [
+          "OK",
+          1797682770765,
+          "https://api.bitget.com/api/v2/public/annoucements?language=en_US"
+        ],
+        "delist": [
+          "OK",
+          1797682770912,
+          "https://api.bitget.com/api/v2/public/annoucements?language=en_US&annType=symbol_delisting"
+        ],
+        "list": [
+          "OK",
+          1797682770993,
+          "https://api.bitget.com/api/v2/public/annoucements?language=en_US&annType=coin_listings"
+        ],
+        "venue:SOLUSDT": [
+          "OK",
+          1797682772393,
+          "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=SOLUSDT"
+        ],
+        "venue:BTCUSDT": [
+          "OK",
+          1797682772394,
+          "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT"
+        ],
+        "venue:ETHUSDT": [
+          "OK",
+          1797682772452,
+          "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=ETHUSDT"
+        ],
+        "fed": [
+          "OK",
+          1797682773593,
+          "https://www.federalreserve.gov/feeds/press_monetary.xml"
+        ],
+        "press": [
+          "HTTP_429",
+          1797682773787,
+          "https://www.coindesk.com/arc/outboundfeeds/rss/"
+        ],
+        "fomc": [
+          "OK",
+          1797682773849,
+          "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+        ],
+        "jobs": [
+          "OK",
+          1797682775898,
+          "https://www.bls.gov/feed/empsit.rss"
+        ],
+        "cpi": [
+          "OK",
+          1797682775929,
+          "https://www.bls.gov/feed/cpi.rss"
+        ],
+        "bls": [
+          "OK",
+          1797682775941,
+          "https://www.bls.gov/schedule/news_release/bls.ics"
+        ],
+        "sec": [
+          "OK",
+          1797682776481,
+          "https://www.sec.gov/news/pressreleases.rss"
+        ],
+        "fundamentals": [
+          "OK",
+          1797682776667,
+          "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,pi-network,ripple,binancecoin,cardano,dogecoin,chainlink,avalanche-2,polkadot,litecoin,tron,bitcoin-cash,sui,hyperliquid"
+        ],
+        "global": [
+          "OK",
+          1797682776744,
+          "https://api.coingecko.com/api/v3/global"
+        ],
+        "dollar": [
+          "OK",
+          1797682776768,
+          "https://www.federalreserve.gov/releases/h10/current/"
+        ],
+        "attention": [
+          "OK",
+          1797682778815,
+          "https://api.coingecko.com/api/v3/search/trending"
+        ],
+        "stableSupply": [
+          "OK",
+          1797682779269,
+          "https://stablecoins.llama.fi/stablecoincharts/all"
+        ],
+        "ethRevenue": [
+          "OK",
+          1797682779280,
+          "https://api.llama.fi/summary/fees/ethereum?dataType=dailyRevenue"
+        ],
+        "tvl": [
+          "OK",
+          1797682779281,
+          "https://api.llama.fi/v2/chains"
+        ],
+        "btcChain": [
+          "OK",
+          1797682779485,
+          "https://api.blockchair.com/bitcoin/stats"
+        ],
+        "btcDev": [
+          "OK",
+          1797682781998,
+          "https://api.github.com/repos/bitcoin/bitcoin/commits?per_page=5"
+        ]
+      }
+    },
+    {
+      "market": "FUTURES",
+      "observedAt": 1797682737705,
+      "elapsedMs": 9499,
+      "tickerUrl": "https://api.bitget.com/api/v3/market/tickers?category=USDT-FUTURES",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "XRPUSDT"
+      ],
+      "basketSize": 16,
+      "breadth": 0.9375,
+      "eventChanges": 27,
+      "blsThrough": 1796916600000,
+      "firstFomcWindow": {
+        "title": "FOMC decision day",
+        "from": 1801026000000,
+        "to": 1801112400000
+      },
+      "btc": {
+        "quoteAt": 1797682727158,
+        "expiresAt": 1797682742158,
+        "book": {
+          "at": 1797682730800,
+          "bid": {
+            "price": 47175.6,
+            "depth": "216075.31963",
+            "wall": 0.5094717100893547,
+            "vwap": 47175.6
+          },
+          "ask": {
+            "price": 47175.7,
+            "depth": "584954.15466",
+            "wall": 0.5366434666191212,
+            "vwap": 47175.7
+          },
+          "spreadBps": 0.021197376188466895,
+          "imbalance": -0.4605059449990392,
+          "sweep100Bps": 0.021197376188466895,
+          "concentrated": true
+        },
+        "flow": {
+          "first": 1797682721153,
+          "at": 1797682729459,
+          "count": 50,
+          "buy": "13552.09824",
+          "sell": "6160.83322",
+          "imbalance": 0.37494499663826253,
+          "notionalPerSecond": 2373.336318324103
+        },
+        "futures": {
+          "openInterest": 36586.9704000005,
+          "funding": 0.000037,
+          "mark": 47172.8,
+          "index": 47197.03717391304,
+          "basisBps": -5.135316825869429
+        },
+        "positioning": {
+          "at": 1797681600000,
+          "longShare": 0.7062,
+          "shortShare": 0.2938,
+          "ratio": 2.4036
+        }
+      },
+      "feeds": {
+        "book:ETHUSDT": [
+          "OK",
+          1797682730879,
+          "https://api.bitget.com/api/v3/market/orderbook?category=USDT-FUTURES&symbol=ETHUSDT&limit=15"
+        ],
+        "flow:ETHUSDT": [
+          "OK",
+          1797682730885,
+          "https://api.bitget.com/api/v3/market/fills?category=USDT-FUTURES&symbol=ETHUSDT&limit=50"
+        ],
+        "book:BTCUSDT": [
+          "OK",
+          1797682730888,
+          "https://api.bitget.com/api/v3/market/orderbook?category=USDT-FUTURES&symbol=BTCUSDT&limit=15"
+        ],
+        "flow:BTCUSDT": [
+          "OK",
+          1797682730891,
+          "https://api.bitget.com/api/v3/market/fills?category=USDT-FUTURES&symbol=BTCUSDT&limit=50"
+        ],
+        "book:SOLUSDT": [
+          "OK",
+          1797682731068,
+          "https://api.bitget.com/api/v3/market/orderbook?category=USDT-FUTURES&symbol=SOLUSDT&limit=15"
+        ],
+        "flow:SOLUSDT": [
+          "OK",
+          1797682731069,
+          "https://api.bitget.com/api/v3/market/fills?category=USDT-FUTURES&symbol=SOLUSDT&limit=50"
+        ],
+        "flow:XRPUSDT": [
+          "OK",
+          1797682731239,
+          "https://api.bitget.com/api/v3/market/fills?category=USDT-FUTURES&symbol=XRPUSDT&limit=50"
+        ],
+        "book:XRPUSDT": [
+          "OK",
+          1797682731242,
+          "https://api.bitget.com/api/v3/market/orderbook?category=USDT-FUTURES&symbol=XRPUSDT&limit=15"
+        ],
+        "ratio:BTCUSDT": [
+          "OK",
+          1797682731421,
+          "https://api.bitget.com/api/v2/mix/market/long-short?symbol=BTCUSDT&period=1h"
+        ],
+        "bitget": [
+          "OK",
+          1797682731589,
+          "https://api.bitget.com/api/v2/public/annoucements?language=en_US"
+        ],
+        "delist": [
+          "OK",
+          1797682731766,
+          "https://api.bitget.com/api/v2/public/annoucements?language=en_US&annType=symbol_delisting"
+        ],
+        "list": [
+          "OK",
+          1797682731997,
+          "https://api.bitget.com/api/v2/public/annoucements?language=en_US&annType=coin_listings"
+        ],
+        "venue:XRPUSDT": [
+          "OK",
+          1797682733907,
+          "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=XRPUSDT"
+        ],
+        "venue:SOLUSDT": [
+          "OK",
+          1797682733908,
+          "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=SOLUSDT"
+        ],
+        "venue:BTCUSDT": [
+          "OK",
+          1797682733974,
+          "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT"
+        ],
+        "venue:ETHUSDT": [
+          "OK",
+          1797682733978,
+          "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=ETHUSDT"
+        ],
+        "press": [
+          "OK",
+          1797682735569,
+          "https://www.coindesk.com/arc/outboundfeeds/rss/"
+        ],
+        "fed": [
+          "OK",
+          1797682735656,
+          "https://www.federalreserve.gov/feeds/press_monetary.xml"
+        ],
+        "fomc": [
+          "OK",
+          1797682735787,
+          "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+        ],
+        "jobs": [
+          "OK",
+          1797682736282,
+          "https://www.bls.gov/feed/empsit.rss"
+        ],
+        "cpi": [
+          "OK",
+          1797682736323,
+          "https://www.bls.gov/feed/cpi.rss"
+        ],
+        "bls": [
+          "OK",
+          1797682736333,
+          "https://www.bls.gov/schedule/news_release/bls.ics"
+        ],
+        "sec": [
+          "OK",
+          1797682736889,
+          "https://www.sec.gov/news/pressreleases.rss"
+        ],
+        "fundamentals": [
+          "OK",
+          1797682737704,
+          "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,pi-network,ripple,binancecoin,cardano,dogecoin,chainlink,avalanche-2,polkadot,litecoin,tron,bitcoin-cash,sui,hyperliquid"
+        ],
+        "global": [
+          "OK",
+          1797682737781,
+          "https://api.coingecko.com/api/v3/global"
+        ],
+        "dollar": [
+          "OK",
+          1797682737800,
+          "https://www.federalreserve.gov/releases/h10/current/"
+        ],
+        "attention": [
+          "OK",
+          1797682739643,
+          "https://api.coingecko.com/api/v3/search/trending"
+        ],
+        "stableSupply": [
+          "OK",
+          1797682740324,
+          "https://stablecoins.llama.fi/stablecoincharts/all"
+        ],
+        "btcChain": [
+          "OK",
+          1797682741627,
+          "https://api.blockchair.com/bitcoin/stats"
+        ],
+        "tvl": [
+          "OK",
+          1797682742442,
+          "https://api.llama.fi/v2/chains"
+        ],
+        "ethRevenue": [
+          "OK",
+          1797682742446,
+          "https://api.llama.fi/summary/fees/ethereum?dataType=dailyRevenue"
+        ],
+        "btcDev": [
+          "OK",
+          1797682744128,
+          "https://api.github.com/repos/bitcoin/bitcoin/commits?per_page=5"
+        ]
+      }
+    }
+  ]
+}

@@ -132,6 +132,7 @@ export function portfolio(rows,folds,mode,scenario,start,end,options={}){
  }
  const days=Math.ceil((end-start)/DAY),daily=[];let pos=0,prior=100;
  for(let j=1;j<=days;j++){let val=prior;while(pos<marks.length&&marks[pos][0]<=start+j*DAY)val=marks[pos++][1];daily.push(val/prior-1);prior=val;}
+ if(options.captureDaily)options.captureDaily(daily);
  const m=avg(daily),sd=Math.sqrt(sum(daily.map(x=>(x-m)**2))/Math.max(1,days-1));
  const grossWin=sum(ledger.map(x=>Math.max(x.raw,0))),grossLoss=sum(ledger.map(x=>Math.min(x.raw,0)));
  const profit=sum(ledger.map(x=>Math.max(x.net,0))),loss=-sum(ledger.map(x=>Math.min(x.net,0)));

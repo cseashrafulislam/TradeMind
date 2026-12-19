@@ -2,7 +2,7 @@ import {validCapital} from "../../packages/strategy/src/capital.mjs";
 import {DurableObject} from "cloudflare:workers";
 import {assess,defaults,isEntryWindow} from "../../packages/strategy/src/index.ts";
 import {paperEntry,paperExit,exitReason,advanceTrail,scanWindow} from "../../packages/strategy/src/paper.mjs";
-import {fetchTickers,fetchSymbols,fetchCandles,shortlist,quote,marketFailure} from "./market.mjs";
+import {getMarket,fetchTickers,fetchSymbols,fetchCandles,shortlist,quote,marketFailure} from "./market.mjs";
 import {account,ledger,openTrade,closeTrade,saveScan,saveMark,updatePeak} from "./storage.mjs";
 import {deliver,sendTelegram} from "./notify.mjs";
 import {authResponse} from "./auth.mjs";
@@ -16,6 +16,7 @@ import * as demo from "./demo.mjs";
 import {piReadiness} from "./pi-readiness.mjs";
 import {adaptiveScan,adaptiveWrites,adaptivePage} from "./adaptive.mjs";
 import {forwardTick,forwardPage} from "./forward.mjs";
+import {marketInput,contextTick,contextPage} from "./context.mjs";
 import {recordShadow,shadowPage} from "./shadow.mjs";
 import {discoverOpportunities,opportunityView} from "./opportunity.mjs";
 const json=(value,status=200)=>Response.json(value,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
@@ -32,10 +33,26 @@ export class Coordinator extends DurableObject{
  async fetch(req){
   const path=new URL(req.url).pathname;
   if(req.method!=="POST")return new Response("Not found",{status:404});
+  if(path==="/context-tick")return this.serial(async()=>{
+   // This endpoint is internal to the cron binding. There is no public write route.
+   const b=await req.json();
+   return json(await contextTick(this.ctx.storage,b));
+  });
+  if(path==="/context-page"){
+   const b=await assistant.bounded(req);
+   if(!b||b.before!==null&&(typeof b.before!=="string"||!/^\d{1,10}$/.test(b.before)))return json({error:"Invalid context cursor"},400);
+   return json(await contextPage(this.ctx.storage,b.before));
+  }
   if(path==="/opportunity-tick")return this.serial(async()=>{
    const b=await assistant.bounded(req);if(!b||!["SPOT","FUTURES"].includes(b.market))return json({error:"Invalid market"},400);
    if(!await this.cooldown("opportunityAt:"+b.market,600))return json({ok:true,skipped:true});
-   try{const snapshot=await discoverOpportunities(b.market,undefined,Date.now,async(...args)=>{
+   let tickers=[];
+   const capture=async(path,params)=>{
+    const rows=await getMarket(path,params);
+    if(path.endsWith("/tickers"))tickers=rows;
+    return rows;
+   };
+   try{const snapshot=await discoverOpportunities(b.market,capture,Date.now,async(...args)=>{
     try{await recordShadow(this.ctx.storage,...args);}catch{console.error("Shadow observation unavailable");}
    });
     const key="adaptive-cache:"+b.market;
@@ -48,7 +65,9 @@ export class Coordinator extends DurableObject{
      await this.ctx.storage.put({[key]:cache,["opportunity:"+b.market]:snapshot,...writes});
     }catch{console.error("Adaptive research unavailable");delete snapshot.adaptive;await this.ctx.storage.put("opportunity:"+b.market,snapshot);}
     try{await forwardTick(this.ctx.storage,b.market,snapshot,snapshot.adaptive);}catch{console.error("Forward evaluation unavailable",b.market);}
-    return json({ok:true,count:snapshot.items.length});}
+    let context=null;
+    try{context=marketInput(snapshot,tickers);}catch{console.error("Market context unavailable");}
+    return json({ok:true,count:snapshot.items.length,context});}
    catch(e){console.error("Opportunity scan unavailable",marketFailure(e));
     try{await forwardTick(this.ctx.storage,b.market,null,null);}catch{console.error("Forward evaluation unavailable",b.market);}
     return json({error:"Market discovery unavailable"},503);}
@@ -325,7 +344,20 @@ export default{
   if(event.cron==="*/15 * * * *"){
    const market=Math.floor((event.scheduledTime||Date.now())/900000)%2===0?"SPOT":"FUTURES";
    const discovery=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
-   ctx.waitUntil(discovery.fetch("https://internal/opportunity-tick",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({market})}).then(res=>{if(!res.ok)console.error("Opportunity refresh failed",market,res.status);}).catch(()=>console.error("Opportunity coordinator unavailable")));
+   ctx.waitUntil((async()=>{
+    const post=body=>({method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+    let input=null;
+    try{
+     const res=await discovery.fetch("https://internal/opportunity-tick",post({market}));
+     if(res.ok)input=(await res.json()).context;
+     else console.error("Opportunity refresh failed",market,res.status);
+    }catch{console.error("Opportunity coordinator unavailable");}
+    const observer=env.COORDINATOR.get(env.COORDINATOR.idFromName("context-v1"));
+    const response=await observer.fetch("https://internal/context-tick",post(input??{market,items:[]}));
+    if(!response.ok)throw Error("Context coordinator unavailable");
+    const result=await response.json();
+    if(result.failures)console.warn("Degraded context sources",market,result.failures);
+   })());
    if(assistant.manualDiscoveryEnabled(env)&&env.RESEARCH_AUTOMATION==="true")ctx.waitUntil(collectArchive(env.DB,event.scheduledTime||Date.now()).catch(()=>console.error("Research archive failed")));
    return;
   }
@@ -348,6 +380,10 @@ export default{
    }
    const auth=await authResponse(req,env);
    if(auth)return auth;
+   if(url.pathname==="/api/research/context"&&req.method==="GET"){
+    const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("context-v1"));
+    return d.fetch("https://internal/context-page",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({before:url.searchParams.get("before")})});
+   }
    if(url.pathname==="/api/research/forward"&&req.method==="GET"){
     const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("market-opportunity-v1"));
     return d.fetch("https://internal/forward-research",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({market:url.searchParams.get("market"),before:url.searchParams.get("before")})});

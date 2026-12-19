@@ -1,0 +1,910 @@
+{
+  "exitReference": {
+    "SPOT": {
+      "end": 1797580800000,
+      "groups": {
+        "RANGE_RECLAIM:1": {
+          "observations": 462,
+          "dates": 153,
+          "medianHours": 24,
+          "p10GrossBps": -322.79688547
+        },
+        "TREND_PULLBACK:1": {
+          "observations": 736,
+          "dates": 262,
+          "medianHours": 24,
+          "p10GrossBps": -415.7603708
+        },
+        "SLOW_BREAKOUT:1": {
+          "observations": 552,
+          "dates": 150,
+          "medianHours": 240,
+          "p10GrossBps": -1025.37182852
+        }
+      }
+    },
+    "FUTURES": {
+      "end": 1797580800000,
+      "groups": {
+        "RANGE_RECLAIM:-1": {
+          "observations": 51,
+          "dates": 18,
+          "medianHours": 22,
+          "p10GrossBps": -278.73280943
+        },
+        "TREND_PULLBACK:-1": {
+          "observations": 131,
+          "dates": 36,
+          "medianHours": 24,
+          "p10GrossBps": -485.89341693
+        },
+        "SLOW_BREAKOUT:-1": {
+          "observations": 132,
+          "dates": 24,
+          "medianHours": 240,
+          "p10GrossBps": -993.78881988
+        }
+      }
+    }
+  },
+  "version": "context-v1",
+  "decision": "NO APPROVED STRATEGY",
+  "untouched": false,
+  "unavailable": [
+    "NEWS",
+    "BOOK_FLOW",
+    "MACRO_FUNDAMENTALS",
+    "CHAIN",
+    "FULL_COMBINATION"
+  ],
+  "markets": {
+    "SPOT": {
+      "start": "2024-12-19T00:00:00.000Z",
+      "end": "2026-12-18T08:00:00.000Z",
+      "folds": [
+        "2024-12-19T00:00:00.000Z",
+        "2025-06-17T00:00:00.000Z",
+        "2025-12-14T00:00:00.000Z",
+        "2026-06-12T00:00:00.000Z",
+        "2026-12-09T00:00:00.000Z"
+      ],
+      "runs": {
+        "TECHNICAL": {
+          "eligible": 1750,
+          "BASE": {
+            "trades": 152,
+            "signals": 152,
+            "skips": 0,
+            "winRate": 35.52631579,
+            "grossWin": 24.9323332,
+            "grossLoss": -19.42903806,
+            "cost": 10.51337647,
+            "net": -5.01008133,
+            "pf": 0.80366375,
+            "drawdown": 8.1014719,
+            "sharpe": -0.72631781,
+            "bootstrap95": [
+              -13.64154943,
+              5.40070002
+            ],
+            "withoutBest": -7.63890187,
+            "foldReturns": [
+              -2.17579665,
+              2.16227631,
+              -4.95251385,
+              0,
+              0
+            ],
+            "halt": true
+          },
+          "STRESS": {
+            "trades": 96,
+            "signals": 96,
+            "skips": 0,
+            "winRate": 34.375,
+            "grossWin": 15.252298,
+            "grossLoss": -12.44100854,
+            "cost": 11.10499962,
+            "net": -8.29371016,
+            "pf": 0.56757292,
+            "drawdown": 8.3443832,
+            "sharpe": -1.36250406,
+            "bootstrap95": [
+              -16.27561864,
+              1.1540175
+            ],
+            "withoutBest": -10.56723852,
+            "foldReturns": [
+              -5.01730778,
+              -3.44947306,
+              0,
+              0,
+              0
+            ],
+            "halt": true
+          },
+          "DELAY": {
+            "trades": 155,
+            "signals": 255,
+            "skips": 100,
+            "winRate": 38.06451613,
+            "grossWin": 20.84412429,
+            "grossLoss": -14.84301202,
+            "cost": 11.52463235,
+            "net": -5.52352007,
+            "pf": 0.73892683,
+            "drawdown": 8.07329247,
+            "sharpe": -1.06164034,
+            "bootstrap95": [
+              -12.15543684,
+              2.22667645
+            ],
+            "withoutBest": -7.01705614,
+            "foldReturns": [
+              -0.43449207,
+              1.6800322,
+              -4.83983379,
+              -1.9327667,
+              0
+            ],
+            "halt": true
+          },
+          "expectancyUSDT": -0.03296106
+        },
+        "CROSS": {
+          "eligible": 1054,
+          "BASE": {
+            "trades": 90,
+            "signals": 90,
+            "skips": 0,
+            "winRate": 30,
+            "grossWin": 12.29091104,
+            "grossLoss": -13.03862959,
+            "cost": 5.63753257,
+            "net": -6.38525112,
+            "pf": 0.61213681,
+            "drawdown": 8.12698322,
+            "sharpe": -1.25385807,
+            "bootstrap95": [
+              -12.66362215,
+              0.68389266
+            ],
+            "withoutBest": -7.74040153,
+            "foldReturns": [
+              -2.08260459,
+              -0.23036569,
+              -4.36431408,
+              0.19961814,
+              0
+            ],
+            "halt": true
+          },
+          "STRESS": {
+            "trades": 64,
+            "signals": 64,
+            "skips": 0,
+            "winRate": 26.5625,
+            "grossWin": 8.1989155,
+            "grossLoss": -8.91380543,
+            "cost": 7.00349062,
+            "net": -7.71838055,
+            "pf": 0.42582507,
+            "drawdown": 8.28000336,
+            "sharpe": -1.58518452,
+            "bootstrap95": [
+              -13.91548112,
+              -1.28479564
+            ],
+            "withoutBest": -8.91272443,
+            "foldReturns": [
+              -3.44557251,
+              -3.63926013,
+              -0.81571011,
+              0,
+              0
+            ],
+            "halt": true
+          },
+          "DELAY": {
+            "trades": 97,
+            "signals": 162,
+            "skips": 65,
+            "winRate": 35.05154639,
+            "grossWin": 12.3035557,
+            "grossLoss": -11.08001803,
+            "cost": 6.68952951,
+            "net": -5.46599185,
+            "pf": 0.63534577,
+            "drawdown": 7.6496408,
+            "sharpe": -1.2079364,
+            "bootstrap95": [
+              -10.93698084,
+              0.45609406
+            ],
+            "withoutBest": -6.87589678,
+            "foldReturns": [
+              -0.35794683,
+              -0.19727273,
+              -2.90961237,
+              -2.09006552,
+              0
+            ],
+            "halt": false
+          },
+          "expectancyUSDT": -0.07094723,
+          "deltaPctPoints": -1.37516979,
+          "pairedFamily95": [
+            -11.08491616,
+            7.26813041
+          ]
+        },
+        "CROSS_12H": {
+          "eligible": 988,
+          "BASE": {
+            "trades": 86,
+            "signals": 86,
+            "skips": 0,
+            "winRate": 32.55813953,
+            "grossWin": 14.02735573,
+            "grossLoss": -11.73295561,
+            "cost": 5.51836441,
+            "net": -3.22396429,
+            "pf": 0.78589158,
+            "drawdown": 8.07173621,
+            "sharpe": -0.56239743,
+            "bootstrap95": [
+              -10.60731349,
+              6.07366976
+            ],
+            "withoutBest": -6.08567458,
+            "foldReturns": [
+              -0.69134311,
+              0.895286,
+              -3.41496446,
+              0,
+              0
+            ],
+            "halt": true
+          },
+          "STRESS": {
+            "trades": 65,
+            "signals": 65,
+            "skips": 0,
+            "winRate": 26.15384615,
+            "grossWin": 9.90752188,
+            "grossLoss": -8.91416306,
+            "cost": 7.16331655,
+            "net": -6.16995773,
+            "pf": 0.54643962,
+            "drawdown": 8.13295704,
+            "sharpe": -1.12982112,
+            "bootstrap95": [
+              -14.05476624,
+              2.76931044
+            ],
+            "withoutBest": -8.67829831,
+            "foldReturns": [
+              -2.08435477,
+              -2.80370113,
+              -1.40835927,
+              0,
+              0
+            ],
+            "halt": true
+          },
+          "DELAY": {
+            "trades": 96,
+            "signals": 160,
+            "skips": 64,
+            "winRate": 38.54166667,
+            "grossWin": 14.78982458,
+            "grossLoss": -10.01541422,
+            "cost": 6.70904975,
+            "net": -1.93463939,
+            "pf": 0.85933755,
+            "drawdown": 5.56363925,
+            "sharpe": -0.39575188,
+            "bootstrap95": [
+              -8.1452709,
+              5.30290131
+            ],
+            "withoutBest": -3.78569703,
+            "foldReturns": [
+              0.68903779,
+              1.80975643,
+              -3.39472827,
+              -0.97537325,
+              0
+            ],
+            "halt": false
+          },
+          "expectancyUSDT": -0.03748796,
+          "deltaPctPoints": 1.78611704,
+          "pairedFamily95": [
+            -7.22274614,
+            10.14941527
+          ]
+        },
+        "CROSS_48H": {
+          "eligible": 1100,
+          "BASE": {
+            "trades": 99,
+            "signals": 99,
+            "skips": 0,
+            "winRate": 37.37373737,
+            "grossWin": 17.26706105,
+            "grossLoss": -13.67696227,
+            "cost": 6.58201104,
+            "net": -2.99191225,
+            "pf": 0.82799637,
+            "drawdown": 8.05237988,
+            "sharpe": -0.51018608,
+            "bootstrap95": [
+              -10.67591136,
+              6.68173825
+            ],
+            "withoutBest": -5.85699079,
+            "foldReturns": [
+              0.15641826,
+              1.11181973,
+              -3.71225862,
+              -0.51531425,
+              0
+            ],
+            "halt": true
+          },
+          "STRESS": {
+            "trades": 73,
+            "signals": 73,
+            "skips": 0,
+            "winRate": 32.87671233,
+            "grossWin": 11.91436325,
+            "grossLoss": -10.18409968,
+            "cost": 8.1181709,
+            "net": -6.38790734,
+            "pf": 0.57207108,
+            "drawdown": 8.02929243,
+            "sharpe": -1.17239523,
+            "bootstrap95": [
+              -14.11295275,
+              2.35990935
+            ],
+            "withoutBest": -8.90119706,
+            "foldReturns": [
+              -1.29622988,
+              -2.74392391,
+              -2.48274476,
+              0,
+              0
+            ],
+            "halt": true
+          },
+          "DELAY": {
+            "trades": 86,
+            "signals": 156,
+            "skips": 70,
+            "winRate": 39.53488372,
+            "grossWin": 11.86133164,
+            "grossLoss": -9.83124837,
+            "cost": 6.17300046,
+            "net": -4.1429172,
+            "pf": 0.69038671,
+            "drawdown": 5.91943495,
+            "sharpe": -0.97516608,
+            "bootstrap95": [
+              -9.61577346,
+              2.13056391
+            ],
+            "withoutBest": -5.54739372,
+            "foldReturns": [
+              0.26807945,
+              0.60482268,
+              -3.34554825,
+              -1.6847586,
+              0
+            ],
+            "halt": false
+          },
+          "expectancyUSDT": -0.03022134,
+          "deltaPctPoints": 2.01816908,
+          "pairedFamily95": [
+            -6.79176629,
+            10.58152737
+          ]
+        }
+      }
+    },
+    "FUTURES": {
+      "start": "2026-10-19T15:00:00.000Z",
+      "end": "2026-12-18T08:00:00.000Z",
+      "folds": [
+        "2026-10-19T15:00:00.000Z",
+        "2026-11-08T15:00:00.000Z",
+        "2026-11-28T15:00:00.000Z"
+      ],
+      "runs": {
+        "TECHNICAL": {
+          "eligible": 362,
+          "BASE": {
+            "trades": 28,
+            "signals": 38,
+            "skips": 10,
+            "winRate": 46.42857143,
+            "grossWin": 4.17499,
+            "grossLoss": -2.45474,
+            "cost": 1.26077834,
+            "net": 0.45947166,
+            "pf": 1.14826993,
+            "drawdown": 1.03745107,
+            "sharpe": 0.6216161,
+            "bootstrap95": [
+              -1.48876896,
+              2.53314119
+            ],
+            "withoutBest": -0.26129342,
+            "foldReturns": [
+              -0.11415973,
+              0.32756511,
+              0.24591635
+            ],
+            "halt": false
+          },
+          "STRESS": {
+            "trades": 27,
+            "signals": 41,
+            "skips": 14,
+            "winRate": 44.44444444,
+            "grossWin": 3.55475,
+            "grossLoss": -2.14356,
+            "cost": 2.14259121,
+            "net": -0.73140121,
+            "pf": 0.77773729,
+            "drawdown": 1.54395857,
+            "sharpe": -1.06007125,
+            "bootstrap95": [
+              -2.85569926,
+              1.50250018
+            ],
+            "withoutBest": -1.41876111,
+            "foldReturns": [
+              -0.95015444,
+              0.1529597,
+              0.06778827
+            ],
+            "halt": false
+          },
+          "DELAY": {
+            "trades": 19,
+            "signals": 51,
+            "skips": 32,
+            "winRate": 36.84210526,
+            "grossWin": 1.4687,
+            "grossLoss": -1.73353,
+            "cost": 0.91979987,
+            "net": -1.18462987,
+            "pf": 0.4926525,
+            "drawdown": 1.24584448,
+            "sharpe": -2.30759814,
+            "bootstrap95": [
+              -3.55001378,
+              1.11816208
+            ],
+            "withoutBest": -1.58738666,
+            "foldReturns": [
+              -0.2134746,
+              -0.66910933,
+              -0.30617217
+            ],
+            "halt": false
+          },
+          "expectancyUSDT": 0.0164097
+        },
+        "CROSS": {
+          "eligible": 250,
+          "BASE": {
+            "trades": 19,
+            "signals": 28,
+            "skips": 9,
+            "winRate": 52.63157895,
+            "grossWin": 4.19586,
+            "grossLoss": -1.3082,
+            "cost": 0.68071068,
+            "net": 2.20694932,
+            "pf": 2.36803751,
+            "drawdown": 1.0863193,
+            "sharpe": 2.98824363,
+            "bootstrap95": [
+              -0.38678755,
+              4.89779655
+            ],
+            "withoutBest": 1.15654358,
+            "foldReturns": [
+              0.34760077,
+              0.5406725,
+              1.30517859
+            ],
+            "halt": false
+          },
+          "STRESS": {
+            "trades": 19,
+            "signals": 28,
+            "skips": 9,
+            "winRate": 52.63157895,
+            "grossWin": 3.96686,
+            "grossLoss": -1.1761,
+            "cost": 1.21314271,
+            "net": 1.57761729,
+            "pf": 1.89743183,
+            "drawdown": 1.22981383,
+            "sharpe": 2.34073942,
+            "bootstrap95": [
+              -1.02764672,
+              4.1983947
+            ],
+            "withoutBest": 0.66582793,
+            "foldReturns": [
+              0.16043189,
+              0.3946952,
+              1.0162093
+            ],
+            "halt": false
+          },
+          "DELAY": {
+            "trades": 12,
+            "signals": 41,
+            "skips": 29,
+            "winRate": 33.33333333,
+            "grossWin": 1.73324,
+            "grossLoss": -1.48689,
+            "cost": 0.52092897,
+            "net": -0.27457897,
+            "pf": 0.85293567,
+            "drawdown": 1.07555789,
+            "sharpe": -0.39729532,
+            "bootstrap95": [
+              -2.85433281,
+              2.82423096
+            ],
+            "withoutBest": -1.32498471,
+            "foldReturns": [
+              -0.32339836,
+              -0.59892275,
+              0.65180434
+            ],
+            "halt": false
+          },
+          "expectancyUSDT": 0.11615523,
+          "deltaPctPoints": 1.74747766,
+          "pairedFamily95": [
+            -1.40011333,
+            4.86290828
+          ]
+        },
+        "CROSS_12H": {
+          "eligible": 250,
+          "BASE": {
+            "trades": 19,
+            "signals": 28,
+            "skips": 9,
+            "winRate": 42.10526316,
+            "grossWin": 3.21054,
+            "grossLoss": -1.49567,
+            "cost": 0.73679152,
+            "net": 0.97807848,
+            "pf": 1.51461526,
+            "drawdown": 1.41367135,
+            "sharpe": 1.36431268,
+            "bootstrap95": [
+              -1.82609363,
+              4.24100737
+            ],
+            "withoutBest": -0.08433733,
+            "foldReturns": [
+              -0.78477531,
+              0.04137329,
+              1.73470666
+            ],
+            "halt": false
+          },
+          "STRESS": {
+            "trades": 18,
+            "signals": 29,
+            "skips": 11,
+            "winRate": 44.44444444,
+            "grossWin": 3.15258,
+            "grossLoss": -1.28714,
+            "cost": 1.24965597,
+            "net": 0.61578403,
+            "pf": 1.31045574,
+            "drawdown": 1.39759953,
+            "sharpe": 0.92177499,
+            "bootstrap95": [
+              -2.15933744,
+              3.59907483
+            ],
+            "withoutBest": -0.30687105,
+            "foldReturns": [
+              -0.88246069,
+              0.07753489,
+              1.43293793
+            ],
+            "halt": false
+          },
+          "DELAY": {
+            "trades": 11,
+            "signals": 31,
+            "skips": 20,
+            "winRate": 45.45454545,
+            "grossWin": 1.85724,
+            "grossLoss": -0.78111,
+            "cost": 0.474529,
+            "net": 0.601601,
+            "pf": 1.55658243,
+            "drawdown": 0.92708416,
+            "sharpe": 0.93820195,
+            "bootstrap95": [
+              -1.45620094,
+              3.46310833
+            ],
+            "withoutBest": -0.44880474,
+            "foldReturns": [
+              0.01108218,
+              -0.54253268,
+              1.13916642
+            ],
+            "halt": false
+          },
+          "expectancyUSDT": 0.05147781,
+          "deltaPctPoints": 0.51860682,
+          "pairedFamily95": [
+            -4.04083914,
+            4.46085414
+          ]
+        },
+        "CROSS_48H": {
+          "eligible": 277,
+          "BASE": {
+            "trades": 19,
+            "signals": 31,
+            "skips": 12,
+            "winRate": 47.36842105,
+            "grossWin": 4.09587,
+            "grossLoss": -1.32938,
+            "cost": 0.75419462,
+            "net": 2.01229538,
+            "pf": 2.20534246,
+            "drawdown": 1.09054343,
+            "sharpe": 2.70849499,
+            "bootstrap95": [
+              -0.35377059,
+              4.81421101
+            ],
+            "withoutBest": 0.92517222,
+            "foldReturns": [
+              -0.04723638,
+              0.54280828,
+              1.50950308
+            ],
+            "halt": false
+          },
+          "STRESS": {
+            "trades": 19,
+            "signals": 31,
+            "skips": 12,
+            "winRate": 47.36842105,
+            "grossWin": 3.71015,
+            "grossLoss": -1.16855,
+            "cost": 1.31014515,
+            "net": 1.23145485,
+            "pf": 1.6828321,
+            "drawdown": 1.11612983,
+            "sharpe": 1.85033515,
+            "bootstrap95": [
+              -1.0930904,
+              3.90196902
+            ],
+            "withoutBest": 0.28514196,
+            "foldReturns": [
+              -0.21058669,
+              0.39616268,
+              1.04478298
+            ],
+            "halt": false
+          },
+          "DELAY": {
+            "trades": 14,
+            "signals": 44,
+            "skips": 30,
+            "winRate": 35.71428571,
+            "grossWin": 2.18477,
+            "grossLoss": -1.53115,
+            "cost": 0.69866051,
+            "net": -0.04504051,
+            "pf": 0.97701216,
+            "drawdown": 1.03264079,
+            "sharpe": -0.04826114,
+            "bootstrap95": [
+              -1.96680707,
+              2.73595931
+            ],
+            "withoutBest": -1.09544625,
+            "foldReturns": [
+              -0.13269077,
+              -0.60027247,
+              0.69219424
+            ],
+            "halt": false
+          },
+          "expectancyUSDT": 0.10591028,
+          "deltaPctPoints": 1.55282372,
+          "pairedFamily95": [
+            -1.76029406,
+            4.64032031
+          ]
+        },
+        "CARRY": {
+          "eligible": 294,
+          "BASE": {
+            "trades": 29,
+            "signals": 43,
+            "skips": 14,
+            "winRate": 48.27586207,
+            "grossWin": 4.80435,
+            "grossLoss": -2.35376,
+            "cost": 1.20957519,
+            "net": 1.24101481,
+            "pf": 1.41311087,
+            "drawdown": 1.03780064,
+            "sharpe": 1.83024912,
+            "bootstrap95": [
+              -0.85988988,
+              3.33966149
+            ],
+            "withoutBest": 0.52024973,
+            "foldReturns": [
+              -0.14804389,
+              0.38799321,
+              0.99924794
+            ],
+            "halt": false
+          },
+          "STRESS": {
+            "trades": 30,
+            "signals": 56,
+            "skips": 26,
+            "winRate": 43.33333333,
+            "grossWin": 4.13551,
+            "grossLoss": -2.22715,
+            "cost": 2.19164703,
+            "net": -0.28328703,
+            "pf": 0.91666809,
+            "drawdown": 1.54234073,
+            "sharpe": -0.43530455,
+            "bootstrap95": [
+              -2.52414269,
+              1.94161293
+            ],
+            "withoutBest": -0.89683014,
+            "foldReturns": [
+              -0.84498819,
+              -0.06202607,
+              0.62890406
+            ],
+            "halt": false
+          },
+          "DELAY": {
+            "trades": 18,
+            "signals": 55,
+            "skips": 37,
+            "winRate": 61.11111111,
+            "grossWin": 2.13245,
+            "grossLoss": -1.03138,
+            "cost": 0.83970375,
+            "net": 0.26136625,
+            "pf": 1.19184491,
+            "drawdown": 0.77309708,
+            "sharpe": 0.65376183,
+            "bootstrap95": [
+              -1.04204533,
+              1.75241743
+            ],
+            "withoutBest": -0.16869812,
+            "foldReturns": [
+              0.4904634,
+              0.0341172,
+              -0.2620068
+            ],
+            "halt": false
+          },
+          "expectancyUSDT": 0.04279361,
+          "deltaPctPoints": 0.78154315,
+          "pairedFamily95": [
+            -0.79656503,
+            3.61562386
+          ]
+        },
+        "COMBINED_AVAILABLE": {
+          "eligible": 193,
+          "BASE": {
+            "trades": 16,
+            "signals": 29,
+            "skips": 13,
+            "winRate": 56.25,
+            "grossWin": 3.2676,
+            "grossLoss": -1.1048,
+            "cost": 0.50075498,
+            "net": 1.66204502,
+            "pf": 2.23195256,
+            "drawdown": 0.6897874,
+            "sharpe": 2.8772414,
+            "bootstrap95": [
+              -0.00038461,
+              3.35569294
+            ],
+            "withoutBest": 0.94127994,
+            "foldReturns": [
+              0.57953017,
+              0.64844129,
+              0.42507982
+            ],
+            "halt": false
+          },
+          "STRESS": {
+            "trades": 17,
+            "signals": 41,
+            "skips": 24,
+            "winRate": 52.94117647,
+            "grossWin": 3.3442,
+            "grossLoss": -0.97,
+            "cost": 0.99117516,
+            "net": 1.38302484,
+            "pf": 1.95736661,
+            "drawdown": 0.703652,
+            "sharpe": 2.64399261,
+            "bootstrap95": [
+              -0.22993966,
+              2.78678061
+            ],
+            "withoutBest": 0.76948173,
+            "foldReturns": [
+              0.47316641,
+              0.2525438,
+              0.65138474
+            ],
+            "halt": false
+          },
+          "DELAY": {
+            "trades": 9,
+            "signals": 39,
+            "skips": 30,
+            "winRate": 44.44444444,
+            "grossWin": 1.73324,
+            "grossLoss": -1.14739,
+            "cost": 0.36263615,
+            "net": 0.22321385,
+            "pf": 1.16301618,
+            "drawdown": 1.07027294,
+            "sharpe": 0.36115995,
+            "bootstrap95": [
+              -2.05949422,
+              3.10448052
+            ],
+            "withoutBest": -0.82719188,
+            "foldReturns": [
+              -0.02940588,
+              -0.39330115,
+              0.64854593
+            ],
+            "halt": false
+          },
+          "expectancyUSDT": 0.10387781,
+          "deltaPctPoints": 1.20257336,
+          "pairedFamily95": [
+            -1.52346052,
+            4.08447639
+          ]
+        }
+      }
+    }
+  }
+}
