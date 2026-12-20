@@ -67,3 +67,24 @@ test("triggered paper exit remains priced at original quote through funding outa
  assert.equal(state.trades[0].net,"10.574111");assert.equal(state.enabled,false);
  assert.equal(paperMark(state,q,q.ts).trades.length,1);
 });
+test("missing or stale quote invalidates previously displayed paper marks",()=>{
+ const p={position:o,equity:"205",unrealized:"5",markAt:time};
+ for(const quote of [null,q,{...q,bid1Size:"0"}]){
+  const a=paperMark(p,quote,q.ts+16000);
+  assert.equal(a.equity,null);assert.equal(a.unrealized,null);assert.equal(a.markAt,null);
+ }
+});
+test("invalid exposure cannot generate a funding credit",()=>{
+ for(const bad of [{qty:"0"},{qty:"-1"},{side:"unknown"}])
+  assert.equal(signedFunding({...pos,...bad},time+1),null);
+});
+test("delayed settlement keeps original price and does not charge tomorrow",async()=>{
+ let p={enabled:false,position:o,daily:{day:"2026-12-20",attempts:1,budget:"200",net:"0",trades:0,lossStreak:0},
+  settings:{budget:"200"},trades:[],cash:"99.9",equity:"199.9"};
+ const save=async x=>{p=x;};
+ await paperTick({},p,save,()=>q.ts,async()=>[q],undefined,async()=>{throw Error("pending");});
+ assert.equal(p.status,"FUNDING_PENDING");
+ await paperTick({},p,save,()=>q.ts+86400000,async()=>assert.fail(),undefined,async()=>pos);
+ assert.equal(p.daily.day,"2026-12-21");assert.equal(p.daily.net,"0");
+ assert.equal(p.trades[0].at,q.ts);assert.equal(p.trades[0].net,"10.574111");
+});

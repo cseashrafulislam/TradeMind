@@ -15,6 +15,7 @@ function due(o,until){
 }
 export function signedFunding(o,until){
  if(o.market==="SPOT")return new D(0);
+ if(o.market!=="FUTURES"||!["buy","sell"].includes(o.side)||!valid(o.qty)||!new D(o.qty).gt(0))return null;
  const times=due(o,until),events=o.settlements??[];
  if(!times||!Array.isArray(events)||events.length!==times.length)return null;
  let total=new D(0);
@@ -47,7 +48,9 @@ export async function withSettlements(pos,until,request=getMarket){
   const found=history.filter(r=>Number(r.fundingTime)===time);
   if(found.length!==1||!rates.has(time)||!valid(found[0].fundingRate))throw Error("Ambiguous settlement");
   const rate=found[0].fundingRate;
-  const prior=o.settlements?.find(x=>x.time===time);
+  const matches=(o.settlements??[]).filter(x=>x.time===time);
+  if(matches.length>1)throw Error("Duplicate stored settlement");
+  const prior=matches[0];
   if(prior){
    if(!new D(prior.rate).eq(rate))throw Error("Changed settlement");
    events.push(prior);continue;

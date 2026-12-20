@@ -21,16 +21,24 @@ export async function observeBTC(storage,scheduled,fetcher=fetch,clock=Date.now)
   catch{return [job.key.split(":")[0],{url:job.url,failedAt:clock()}];}
  })));
  const recordedAt=clock(),missing=Object.keys(sources).filter(k=>!sources[k].data);
- const row={slot,recordedAt,sources,missing};
+ const row={slot,recordedAt,sources,missing,scheduled};
  await storage.put({[key(slot)]:row,state:{start:prior?.start??slot,slot,count:(prior?.count??0)+1}});
- return {slot,missing};
+ return {slot,missing,row};
+}
+export function observerHealth(state,row,now){
+ if(!state)return {status:"AWAITING",missingSlots:null};
+ const current=Math.floor(now/step);
+ const late=current-state.slot>1||current-state.slot===1&&now%step>120000;
+ const status=current>=state.start+period?"ENDED":state.slot>current||row?.recordedAt>now?"CLOCK_SKEW":
+  late?"LATE":!row||row.slot!==state.slot||row.missing?.length?"PARTIAL":"ON_TIME";
+ return {status,missingSlots:Math.max(0,state.slot-state.start+1-state.count)};
 }
 export async function btcPage(storage,before,now=Date.now()){
  if(before!==null&&(!/^\d{1,10}$/.test(before)||+before<1))return null;
  const state=await storage.get("state")??null;
  const rows=[...(await storage.list({prefix,reverse:true,limit:before===null?1:48,...(before===null?{}:{end:key(+before)})})).values()];
- const row=rows[0],tick=row?.sources.ticker.data,expiresAt=tick?tick.at+15000:null;
- return {symbol,version:"btc-v1",state,rows,before:rows.at(-1)?.slot??null,expiresAt,
+ const row=rows[0],tick=row?.sources?.ticker?.data,expiresAt=tick?tick.at+15000:null;
+ return {symbol,version:"btc-v1",state,rows,observer:before===null?observerHealth(state,row,now):null,before:rows.at(-1)?.slot??null,expiresAt,
   status:!tick?"MISSING":now>expiresAt||now<tick.at?"STALE":row.missing.length?"PARTIAL":"FRESH",
   decision:"NO TRADE",reason:admission.reason,expectedNet:null,probability:null,downside:null,quantity:"0"};
 }

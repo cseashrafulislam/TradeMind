@@ -1,0 +1,22 @@
+# BTCUSDT loss audit · 20 December 2026
+
+**NO TRADE.** The owner reports no Demo trades. Historical results have no account or approval effect. No exchange fill, spread, fee tier or balance change can be inferred from this replay.
+
+## Evidence in descending order of importance
+
+1. Prediction and selection. The 12 variants in [BTC v1](btc-v1.json) failed to beat zero forecast squared error over 3,288 inspected decisions. 45 of 86 filled simulations already lost gross, 41 became negative after costs and 58 had no fills. These are 144 overlapping model, budget and execution scenarios. Do not add the 3,075 repeated trade rows across runs. Sign accuracy ranged from 47.87% to 51.43%. Inferred sign Brier scores of 0.25108 (logit) and 0.25435 (Patch) did not beat fold prevalence (0.25006). A gross four-hour return is a poor proxy for fillable net outcomes.
+2. Cost. F-ridge / BASE / 100 passed 16 signals over the 37 bp hurdle. Eight failed size or price checks. The remaining eight short positions earned 2.37 bp gross against 37.01 bp modeled costs on notional. Gross 0.014820 minus 0.075128922 fees, 0.03130372 spread, 0.12521488 slippage and 0.0001114 tick rounding equals −0.216938922 USDT. No modeled funding in this case. Costs are assumptions. Even with zero slippage and spread, fees alone exceed gross on unchanged fills.
+3. Path. Signed forecast 0.30531561 USDT fell to 0.10938 at the four-hour target and to 0.01482 after the actual simulated exit rule. This bridge explains the same gross result. Do not subtract it twice. [Each trade](btc-attribution.json) appears once. Three wins +0.357201786, three adverse time exits −0.420239434, one cost flip −0.023019292 and one stop −0.130881982. Mean favorable/adverse excursion +0.09350/−0.11142 over seven observable paths. Intrabar ordering is unknown. Removing the best trade leaves −0.491139972.
+4. Reporting and settlement. Expired quotes and delayed funding can distort a displayed mark or daily result. Regression tests cover missing quotes, UTC rollover and retained exit prices. No evidence these defects caused the historical BTC losses.
+
+## Counterfactuals and limitations
+
+F-ridge 37.5% wins versus 49.09% break-even at observed payoffs, PF 0.62215, Sharpe −0.3358, marked drawdown 0.42081%, expectancy −0.02712 USDT. 1/2/3/6-hour exits yielded −0.35329 / −0.14647 / −0.07217 / −0.87130. Volatility-adjusted 2/4 hours gave −0.24797. Optimistic early entry gave −0.20138 on 15 fills and −0.08350 on eight matched fills. A 1R target changed two outcomes and reached +0.00536. A 50 bp screen retained three for +0.01694. Neither is independent evidence. Down, range and volatile regimes had only 3, 1 and 4 fills. F-XGB long and short subsets both lost (−0.70776, −0.28088). Trend and reversion controls lost 8.09 and 8.01 before stopping, with unequal exposure. Cash was flat.
+
+[Recovery v2](btc-net-v2.json) rejected three already unfillable base candidates. Six replay ledgers and 20,000 paired draws reproduced the archived comparison. Base difference zero, net interval [−1.08004, +0.61402] USDT. Stress unchanged and delay worse. No new model qualifies. See [protocol](btc-net-protocol.md) and [operations](btc-net-operations.md).
+
+The alignment review used 2,498,400 Binance minutes and 41,640 matching Bitget hours before September 2026. The 21 reconstructed features matched. Three chronological folds had a 26-hour gap after the last training label. Historical depth, actual latency, exchange fills and complete timestamped news remain unavailable. Development dates were previously inspected. Keep September–November 2026 sealed. Reproduce with the original BTC checkpoint, scripts/btc-study.mjs and the frozen net protocol. Detailed source tables are btc_runs.csv, btc_attribution.csv, btc_slices.csv and paired_tests.csv from TradeMind_Forensic_Evidence.zip.
+
+## Release checks
+
+Compare the login response x-trademind-version to the Workers Builds receipt. As owner check /api/research/btc across successive 15-minute slots. Inspect observer, state, missing feeds and netStudy. Quote validity is 15 seconds. A stale quote alone does not establish a missed Cron. Inspect btc-observer logs for public request counts and elapsed time. Keep the existing eight-day warm-up and 90-day observational window independent of the 150 forward-paper requirement. Zero trades credited. Preserve guard, records and monitoring on rollback.

@@ -1,10 +1,14 @@
+# BTC recovery · NO TRADE
+
+[Loss attribution and release checks](docs/research/btc-loss-audit.md) · Historical simulations are separate from Demo and paper balances. All four workflows require manual dispatch.
+
 # BTC net v2 · 20 December 2026 · isolated review
 
 **NO TRADE, no approved strategy.** The fixed stop-aware net veto reproduced the 100 USDT control loss of 0.216938922 in 8 base trades. Double-cost loss was unchanged at 0.343058788. Delay worsened from −0.025778776 to −0.063860920. The period was already inspected. No live, Demo or forward-paper credit. The BTC holdout remains reserved.
 
 [Protocol](docs/research/btc-net-protocol.md) · [Result](docs/research/btc-net-v2.json) · [Offline checks, Demo export and collection](docs/research/btc-net-operations.md)
 
-Only manual dispatch remains in the workflow definitions in this copy. The dashboard and the separate Cloudflare observer require a future authorized deployment. The account balance bridge and the 90-day shadow result remain unverified. Previous instructions about automated research or approving bots are historical.
+Only manual dispatch remains in the workflow definitions in this copy. Compare the active Worker version with the build receipt before relying on the dashboard. The account balance bridge and the 90-day shadow result remain unverified. Previous instructions about automated research or approving bots are historical.
 
 # TradeMind — private paper-trading market intelligence
 

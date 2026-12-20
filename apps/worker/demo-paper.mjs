@@ -30,12 +30,13 @@ export function paperEntry(p,plan,t,fee,now,id,fundInterval=null){
 export function paperMark(p,t,now){
  const o=p.position;if(!o)return p;
  if(o.pendingExit){t=o.pendingExit.quote;now=o.pendingExit.at;}
- if(t?.symbol!==o.symbol)return p;
+ const unavailable={...p,equity:null,markAt:null,unrealized:null,status:"WAIT",updatedAt:now};
+ if(t?.symbol!==o.symbol)return {...unavailable,reason:"Missing matching paper quote"};
  const spot=o.market==="SPOT",long=o.side==="buy";
- if(!spot&&t.category!==cat)return {...p,status:"WAIT",reason:"Paper futures quote category mismatch",updatedAt:now};
+ if(!spot&&t.category!==cat)return {...unavailable,reason:"Paper futures quote category mismatch",updatedAt:now};
  const bid=Number(spot?t.bidPr:t.bid1Price),ask=Number(spot?t.askPr:t.ask1Price),ts=Number(t.ts),depth=Number(spot?(long?t.bidSz:t.askSz):(long?t.bid1Size:t.ask1Size));
- if(!Number.isSafeInteger(ts)||ts<o.confirmedAt||ts>now||now-ts>15000||!Number.isFinite(bid)||!Number.isFinite(ask)||bid<=0||ask<bid||!Number.isFinite(depth)||depth<Number(o.qty))return {...p,status:"WAIT",reason:"Paper position: fresh executable exit quote unavailable",updatedAt:now};
- if(D(spot?(long?t.bidSz:t.askSz):(long?t.bid1Size:t.ask1Size)).lt(o.qty))return {...p,status:"WAIT",reason:"Insufficient exit depth",updatedAt:now};
+ if(!Number.isSafeInteger(ts)||ts<o.confirmedAt||ts>now||now-ts>15000||!Number.isFinite(bid)||!Number.isFinite(ask)||bid<=0||ask<bid||!Number.isFinite(depth)||depth<Number(o.qty))return {...unavailable,reason:"Paper position: fresh executable exit quote unavailable",updatedAt:now};
+ if(D(spot?(long?t.bidSz:t.askSz):(long?t.bid1Size:t.ask1Size)).lt(o.qty))return {...unavailable,reason:"Insufficient exit depth",updatedAt:now};
  const px=D(spot?(long?t.bidPr:t.askPr):(long?t.bid1Price:t.ask1Price)).times(long?".999":"1.001"),q=D(o.qty);
  const gross=px.minus(o.entryPrice).times(q).times(long?1:-1),exitFee=px.times(q).times(o.feeRate);
  const due=closeDeadline(o.style,o.confirmedAt),trigger=long?px.lte(o.stopLoss)||px.gte(o.takeProfit):px.gte(o.stopLoss)||px.lte(o.takeProfit);
@@ -43,13 +44,13 @@ export function paperMark(p,t,now){
  if(funding===null){
   const snapshot={symbol:t.symbol,category:t.category,ts:t.ts,bid1Price:t.bid1Price,ask1Price:t.ask1Price,bid1Size:t.bid1Size,ask1Size:t.ask1Size};
   const position=trigger||now>=due?{...o,pendingExit:{at:now,quote:snapshot}}:o;
-  return {...p,position,unrealized:null,status:"FUNDING_PENDING",reason:"Settlement evidence required before recognizing paper P&L",updatedAt:now};
+  return {...unavailable,position,status:"FUNDING_PENDING",reason:"Settlement evidence required before recognizing paper P&L",updatedAt:now};
  }
  const net=gross.minus(o.entryFee).minus(exitFee).plus(funding),equity=D(p.cash).plus(o.margin).plus(gross).minus(exitFee).plus(funding);
- if(!trigger&&now<due&&equity.gt(0))return {...p,equity:equity.toFixed(),unrealized:net.toFixed(),status:"MONITORING",reason:"Paper position; software exit checks, not exchange TP/SL",updatedAt:now};
+ if(!trigger&&now<due&&equity.gt(0))return {...p,equity:equity.toFixed(),markAt:ts,unrealized:net.toFixed(),status:"MONITORING",reason:"Paper position; software exit checks, not exchange TP/SL",updatedAt:now};
  const trade={positionId:o.clientOid,policy:o.policy||"RESEARCH",market:o.market,symbol:o.symbol,style:o.style,side:o.side,qty:o.qty,entryPrice:o.entryPrice,avgPrice:px.toFixed(),gross:gross.toFixed(),fee:D(o.entryFee).plus(exitFee).toFixed(),funding:funding.toFixed(),net:net.toFixed(),at:now,simulation:true,fundingSource:spot?"NONE":"SIGNED_RATE_PREVIOUS_MINUTE_MARK",fundingEvents:o.settlements??[],scheduleSource:o.scheduleSource??"ENTRY"};
  const daily={...p.daily,...dailyProfit(p.daily,now,trade)},summary=addProfit(p.summary,trade),enabled=p.enabled&&!profitLocked(daily,daily.budget)&&daily.attempts<3&&equity.gt(0);
- return {...p,enabled,position:null,cash:equity.toFixed(),equity:equity.toFixed(),unrealized:null,daily,summary,trades:[...p.trades,trade].slice(-100),cooldownUntil:now+(net.lt(0)?600000:180000),status:enabled?"WAIT":"STOPPED",reason:"Simulated exit; fees and adverse funding modeled, no exchange fill",updatedAt:now};
+ return {...p,enabled,position:null,markAt:null,cash:equity.toFixed(),equity:equity.toFixed(),unrealized:null,daily,summary,trades:[...p.trades,trade].slice(-100),cooldownUntil:now+(net.lt(0)?600000:180000),status:enabled?"WAIT":"STOPPED",reason:"Simulated exit; fees and adverse funding modeled, no exchange fill",updatedAt:now};
 }
 const publicMarket=(market,kind,symbol,style)=>market==="SPOT"?spotMarket(kind,symbol,style):getMarket("/api/v3/market/"+kind,{category:cat,...(symbol?{symbol}:{}),...(kind==="candles"?{interval:style==="DAY"?"5m":"1m",type:"market",limit:360}:{})});
 const review=(plan,now,budget)=>plan.market==="SPOT"?spotReview(plan.features,now,budget):ensembleReview(plan.features,undefined,now,budget);
@@ -58,7 +59,7 @@ export async function paperTick(env,p,persist,clock=Date.now,market=publicMarket
  const update=async patch=>{p={...p,...patch,updatedAt:clock()};await persist(p);};
  try{
   const now=clock(),day=new Date(now).toISOString().slice(0,10);
-  if(p.daily.day!==day)await update({daily:{...dailyProfit(null,now),attempts:0,budget:p.settings.budget}});
+  if(!p.position?.pendingExit&&p.daily.day!==day)await update({daily:{...dailyProfit(null,now),attempts:0,budget:p.settings.budget}});
   if(p.position){
    const pending=p.position.pendingExit;
    const quote=pending?.quote??(await market(p.position.market,"tickers",p.position.symbol)).find(x=>x.symbol===p.position.symbol);
@@ -69,7 +70,10 @@ export async function paperTick(env,p,persist,clock=Date.now,market=publicMarket
    await persist(marked);
    let position;
    try{position=await settle(marked.position,at);}catch{return;}
-   await persist(paperMark({...marked,position},quote,at));return;
+   const closed=paperMark({...marked,position},quote,at);
+   if(!closed.position&&closed.daily.day!==day)
+    closed.daily={...dailyProfit(null,now),attempts:0,budget:p.settings.budget};
+   await persist(closed);return;
   }
   if(portfolioBlock(p.trades,p.summary,p.settings.budget,now)||p.daily.attempts>=3||profitLocked(p.daily,p.daily.budget)||D(p.cash).lte(0)){await update({enabled:false,status:"STOPPED",reason:"Paper portfolio or daily risk limit"});return;}
   if(p.cooldownUntil>now){await update({status:"WAIT",reason:"Paper post-trade cooldown"});return;}
@@ -115,6 +119,6 @@ export async function paperTick(env,p,persist,clock=Date.now,market=publicMarket
   const opened=paperEntry(p,next,t,instrument.takerFeeRate,checked,"p"+crypto.randomUUID(),Number(instrument.fundInterval));
   if(!opened){await update({status:"WAIT",reason:"Paper fill constraints not met"});return;}
   await persist(opened);
- }catch{await update({status:"WAIT",reason:"Public market data or paper validation unavailable; no new entry"});}
+ }catch{await update({...(p.position?{unrealized:null,markAt:null,equity:null}:{}),status:"WAIT",reason:"Public market data or paper validation unavailable; no new entry"});}
 }
 

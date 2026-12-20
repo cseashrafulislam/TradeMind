@@ -37,13 +37,20 @@ export class Coordinator extends DurableObject{
   if(req.method!=="POST")return new Response("Not found",{status:404});
   if(path==="/btc-tick")return this.serial(async()=>{
    const {scheduled}=await req.json();
-   const summary=await observeBTC(this.ctx.storage,scheduled);
+   let calls=0;
+   const start=Date.now();
+   const readFeed=(url,opts)=>{calls++;return fetch(url,opts);};
+   const summary=await observeBTC(this.ctx.storage,scheduled,readFeed);
    if(Number.isSafeInteger(scheduled)&&scheduled%3600000>=900000){
     const slot=Math.floor(scheduled/900000);
-    const row=await this.ctx.storage.get("btc-v1:"+String(slot).padStart(12,"0"));
-    await captureHour(this.ctx.storage,scheduled,row??{slot});
+    const row=summary?.row??await this.ctx.storage.get("btc-v1:"+String(slot).padStart(12,"0"));
+    const fetchOnce=(url,opts)=>row?.sources?.book?.failedAt&&url===row.sources.book.url
+     ?Promise.reject(Error("BOOK_UNAVAILABLE")):readFeed(url,opts);
+    await captureHour(this.ctx.storage,scheduled,row??{slot},fetchOnce);
    }
-   return json(summary??null);
+   if(calls)console.log(JSON.stringify({event:"btc-observer",slot:Math.floor(scheduled/900000),calls,
+    elapsedMs:Date.now()-start,missing:summary?.missing??null,version:this.env.CF_VERSION_METADATA?.id??null}));
+   return json(summary?{slot:summary.slot,missing:summary.missing}:null);
   });
   if(path==="/btc-net-page")return this.serial(async()=>{
    const page=await netPage(this.ctx.storage,(await req.json()).before);
@@ -51,7 +58,10 @@ export class Coordinator extends DurableObject{
   });
   if(path==="/btc-page")return this.serial(async()=>{
    const page=await btcPage(this.ctx.storage,(await req.json()).before);
-   if(page)page.netStudy=await netStatus(this.ctx.storage,Date.now());
+   if(page){
+    page.netStudy=await netStatus(this.ctx.storage,Date.now());
+    page.workerVersion=this.env.CF_VERSION_METADATA?.id??null;
+   }
    return page?json(page):json({error:"Invalid cursor"},400);
   });
   if(path==="/context-tick")return this.serial(async()=>{
@@ -403,7 +413,12 @@ export default{
     return new Response(asset.body,{status:asset.status,headers});
    }
    const auth=await authResponse(req,env);
-   if(auth)return auth;
+   if(auth){
+    const version=env.CF_VERSION_METADATA?.id;
+    if(url.pathname==="/login"&&req.method==="GET"&&auth.status===200&&/^[a-f0-9-]{36}$/i.test(version))
+     auth.headers.set("x-trademind-version",version);
+    return auth;
+   }
    if(url.pathname==="/api/research/btc-net"&&req.method==="GET"){
     const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("btc-v1"));
     return d.fetch("https://internal/btc-net-page",{method:"POST",body:JSON.stringify({before:url.searchParams.get("before")})});

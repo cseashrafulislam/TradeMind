@@ -1,3 +1,4 @@
+import audit from "../../docs/research/btc-attribution.json";
 import React,{useState} from "react";
 import report from "../../docs/research/btc-net-v2.json";
 import Decimal from "decimal.js";
@@ -5,7 +6,7 @@ const money=x=>new Decimal(x).toFixed(5);
 const stamp=t=>new Date(t).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"});
 const number=x=>Number(x).toLocaleString("en-US");
 const {control,veto}=report.comparison;
-export function BtcRecovery({state,request,budget}){
+export function BtcRecovery({state,request,budget,failed}){
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  async function download(){
   setError("");setBusy(true);
@@ -33,7 +34,16 @@ export function BtcRecovery({state,request,budget}){
  }
  const validBudget=typeof budget==="string"&&/^\d+(\.\d+)?$/.test(budget);
  return <div className="btc-review">
-  <div className="btc-heading"><h3>Net return check</h3><strong>Rejected</strong></div>
+  <div className="btc-heading"><h3>Historical simulation · BTCUSDT</h3><strong>Rejected</strong></div>
+  <p>F-Ridge · Sep 2023 – Aug 2026 · Excluded from account balances</p>
+  <p>Gross +0.01482 − modeled costs 0.23176 = <strong>{money(control.BASE.netUSDT)} USDT</strong></p>
+  <details><summary>Why the simulation lost money</summary>
+   <p>Of 144 overlapping runs, 58 had no fills. 45 lost before costs and 41 turned negative after costs.</p>
+   <p>All eight reference fills were short. Gross movement averaged 2.37 bp on traded notional against 37.01 bp in costs.</p>
+   <div className="tablewrap"><table><thead><tr><th>Entry UTC</th><th>Gross</th><th>Costs</th><th>Net</th><th>Outcome</th></tr></thead>
+    <tbody>{audit.detail.map(t=><tr key={t.entryUTC}><td>{t.entryUTC}</td><td>{money(t.raw)}</td><td>{money(t.cost)}</td><td>{money(t.net)}</td><td>{t.loss}</td></tr>)}</tbody></table></div>
+   <p className="muted">{Object.entries(audit.costs).map(([k,v])=>k+" "+v).join(" · ")} USDT. Rows rounded.</p>
+  </details>
   <p>At 100 USDT, the filter removed {veto.BASE.reasons.NET_VETO??0} signals that also failed the original fill checks. The same {veto.BASE.trades} trades lost {money(-veto.BASE.netUSDT)} USDT.</p>
   {validBudget&&new Decimal(budget).mul(".2").lt(5)&&<p className="btc-notice">At this budget, the 20% exposure cap is below the 5 USDT minimum in the archived BTC contract. No simulated entry fits.</p>}
   <details><summary>Compare historical costs and delays</summary>
@@ -42,7 +52,7 @@ export function BtcRecovery({state,request,budget}){
      <tr key={k}><td>{label}</td><td>{money(control[k].netUSDT)}</td><td>{money(veto[k].netUSDT)}</td></tr>)}</tbody></table></div>
    <p className="muted">{number(report.decisions)} previously examined decisions. No independent paper trades credited.</p>
   </details>
-  <div className="btc-heading"><h3>90-day observation</h3><span>{state?.status?.replaceAll("_"," ")??"Awaiting first capture"}</span></div>
+  <div className="btc-heading"><h3>90-day observation</h3><span>{failed?"Unavailable":state?.status?.replaceAll("_"," ")??"Awaiting first capture"}</span></div>
   {state&&<><p>{number(state.count)} / 2,352 hourly records including warm-up · {number(state.missed)} missed · {number(state.failures)} failed attempts</p>
    <p className="muted">Evaluation starts {stamp(state.start)} and ends {stamp(state.end)} Dhaka time.</p>
    {state.missing?.length>0&&<p role="status">Unavailable · {state.missing.join(", ")}</p>}

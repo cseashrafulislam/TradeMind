@@ -1,3 +1,4 @@
+import {sessionView} from "./pnl-view.mjs";
 import {BtcRecovery} from "./btc-recovery.jsx";
 import btcStudy from "../../docs/research/btc-v1.json";
 import Decimal from "decimal.js";
@@ -42,28 +43,32 @@ function ForwardSummary({state}){
  <tbody>{Object.entries(state.lanes).map(([k,a])=><tr key={k}><td>{k.replaceAll("_"," ")}</td><td>{a.trades}</td><td>{money(a.net)}</td><td>{fmt(a.profitFactor)}</td><td>{fmt(a.maxDrawdown*100)}%</td><td>{a.halted?"Risk halt":a.lastReason?.replaceAll("_"," ")||"Waiting"}</td></tr>)}</tbody></table></div></>;
 }
 function BtcEvidence({budget}){
- const [view,setView]=useState(null),[now,setNow]=useState(Date.now());
+ const [view,setView]=useState(null),[failed,setFailed]=useState(false),[now,setNow]=useState(Date.now());
  useEffect(()=>{
   let active=true;
   async function update(){
-   try{const page=await req("/api/research/btc");if(active){setView(page);setNow(Date.now());}}
-   catch{if(active)setView(null);}
+   try{const page=await req("/api/research/btc");if(active){setView(page);setFailed(false);setNow(Date.now());}}
+   catch{if(active){setView(null);setFailed(true);}}
   }
   update();
   const refresh=setInterval(update,60000),clock=setInterval(()=>setNow(Date.now()),1000);
   return ()=>{active=false;clearInterval(refresh);clearInterval(clock);};
  },[]);
- const row=view?.rows?.[0],t=row?.sources.ticker.data;
+ const row=view?.rows?.[0],t=row?.sources?.ticker?.data;
  const status=!t?"MISSING":now>view.expiresAt||now<t.at?"STALE":view.status;
  const r=btcStudy.runs["F-ridge"]["100"],m=r.BASE;
  return <section>
   <h2>BTCUSDT perpetual · NO TRADE</h2>
-  <p>1× isolated simulation · One position maximum · No approved model or forecast</p>
-  <p>15-minute observer · {status} · {view?.state?.count??0} snapshots
-   {t&&<> · Last {money(t.last)} at {time(t.at)} · Basis {fmt(t.basisBps)} bps</>}</p>
-  <p>Unavailable feeds · {row?(row.missing.join(", ")||"None at capture"):"Awaiting data"}</p>
-  <BtcRecovery state={view?.netStudy} request={req} budget={budget}/>
-  <details><summary>Historical BTC v1 · Rejected · {money(m.net)} on 100 USDT</summary>
+  <p>Read-only research · No approved model</p>
+  {failed?<p className="bad" role="alert">Observer unavailable. No current quote.</p>:<>
+   <p>15-minute collection · {view?.observer?.status?.replaceAll("_"," ")??"Checking"}
+    {row&&<> · {view?.state?.count} captures · {view?.observer?.missingSlots} gaps · Last {time(row.recordedAt)}</>}</p>
+   {row&&<p>Quote · {status}{t&&<> · {money(t.last)} at {time(t.at)}</>} · Expires after 15 seconds</p>}
+   {!!row?.missing?.length&&<p>Missing at capture · {row.missing.join(", ")}</p>}
+   {view?.workerVersion&&<small>Worker version · {view.workerVersion}</small>}
+  </>}
+  <BtcRecovery state={view?.netStudy} request={req} budget={budget} failed={failed}/>
+  <details><summary>Historical BTC v1 · Model and execution assumptions</summary>
    <p>Dec 2021 – Nov 2026 · {fmt(btcStudy.coverage.hours)} Bitget hours · 33 expanding fits complete · Test Sep 2023 – Aug 2026</p>
    <p>Combined Ridge · {m.trades} trades · Win {fmt(m.winPct)}% · PF {fmt(m.pf)} · Sharpe {fmt(m.sharpe)} · Marked drawdown {fmt(m.markedDD)}%</p>
    <p>Gross {money(m.gross)} · Fees {money(m.fees)} · Spread and slippage {money(m.friction)} · Funding {money(m.funding)} · Expectancy {money(m.expectancy)}</p>
@@ -113,17 +118,19 @@ function Performance({data}){
  </>;
 }
 function DemoPanel(){
+ const [readFailed,setReadFailed]=useState(false),[clock,setClock]=useState(Date.now());
+ useEffect(()=>{const id=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(id);},[]);
  const [intraday,setIntraday]=useState(false),[dailyLimit,setDailyLimit]=useState(3);
 
  const [data,setData]=useState(null),[budget,setBudget]=useState("1"),[marketType,setMarketType]=useState("FUTURES"),[technicalTest,setTechnicalTest]=useState(false),[coinMode,setCoinMode]=useState("AUTO"),[fixedSymbol,setFixedSymbol]=useState("PIUSDT"),[busy,setBusy]=useState(false),[err,setErr]=useState(""),[diagnostics,setDiagnostics]=useState(null),[piCheck,setPiCheck]=useState(null),[tools,setTools]=useState(false);
  const serial=useRef(false),seq=useRef(0),initialized=useRef(false);
- async function load(){const token=++seq.current;try{const next=await req("/api/demo-status");if(token!==seq.current)return;setData(next);if(!initialized.current){initialized.current=true;setBudget(next.settings?.budget||next.budget||"1");setMarketType(next.settings?.marketType||"FUTURES");setTechnicalTest(next.settings?.technicalTest===true);setIntraday(next.settings?.strategy==="INTRADAY");setDailyLimit(next.settings?.dailyLimit??3);setCoinMode(next.settings?.coinMode||"AUTO");setFixedSymbol(next.settings?.fixedSymbol||"PIUSDT");}}catch(e){if(token===seq.current)setErr(e.message);}}
+ async function load(){const token=++seq.current;try{const next=await req("/api/demo-status");if(token!==seq.current)return;setData(next);setReadFailed(false);if(!initialized.current){initialized.current=true;setBudget(next.settings?.budget||next.budget||"1");setMarketType(next.settings?.marketType||"FUTURES");setTechnicalTest(next.settings?.technicalTest===true);setIntraday(next.settings?.strategy==="INTRADAY");setDailyLimit(next.settings?.dailyLimit??3);setCoinMode(next.settings?.coinMode||"AUTO");setFixedSymbol(next.settings?.fixedSymbol||"PIUSDT");}}catch(e){if(token===seq.current){setReadFailed(true);setErr(e.message);}}}
  useEffect(()=>{load();const id=setInterval(load,15000);return()=>{clearInterval(id);seq.current++;};},[]);
  async function control(action){if(serial.current)return;serial.current=true;setBusy(true);setErr("");try{await req("/api/demo-control",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,budget,marketType,...(rules&&action!=="stop"?{strategy:"INTRADAY",dailyLimit}:{}),technicalTest:marketType==="SPOT"&&technicalTest,coinMode,fixedSymbol:coinMode==="FIXED"?fixedSymbol:null,confirm:"DEMO_ONLY"})});}catch(e){setErr(e.message);}finally{await load();serial.current=false;setBusy(false);}}
  async function checkPi(){if(serial.current)return;serial.current=true;setBusy(true);setErr("");setPiCheck(null);try{setPiCheck(await req("/api/demo-control",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"pi-readiness",budget})}));}catch(e){setErr(e.message);}finally{serial.current=false;setBusy(false);}}
  async function testConnection(){if(serial.current)return;serial.current=true;setBusy(true);setErr("");setDiagnostics(null);try{setDiagnostics(await req("/api/demo-test",{method:"POST"}));}catch(e){setErr(e.message);}finally{serial.current=false;setBusy(false);}}
  const active=!!(data?.enabled||data?.pending||data?.position),validBudget=validCapital(budget);
- const validCoin=coinMode==="AUTO"||/^[A-Z0-9]{2,24}USDT$/.test(fixedSymbol),canSave=!!data&&!busy&&!active&&validBudget&&validCoin;
+ const validCoin=coinMode==="AUTO"||/^[A-Z0-9]{2,24}USDT$/.test(fixedSymbol),canSave=!!data&&!readFailed&&!busy&&!active&&validBudget&&validCoin;
  const canStart=canSave&&data?.admission?.entries===true&&!data.profitUnresolved&&(marketType!=="FUTURES"||!!(data?.demoConfigured??data?.configured));
  const technical=marketType==="SPOT"&&technicalTest,rules=marketType==="FUTURES"&&intraday;
  const ready=canStart&&(rules||technical||!!data?.aiConfigured);
@@ -131,12 +138,15 @@ function DemoPanel(){
  const limit=active?(data?.settings?.dailyLimit??3):rules?dailyLimit:3;
  const open=data?.position,events=data?.events?.length?data.events:(data?.testEvents||[]);
  const paper=data?.execution==="PAPER";
- const metrics=[[paper?"Virtual equity":"Account equity",data?.equity],[paper?"Virtual USDT":"Available USDT",data?.available],[paper?"Simulated session net P&L":"Verified session net P&L",data?.profitSummary?.net],["Open P&L",open?data?.unrealized:null]];
+ const session=sessionView(data,clock,readFailed);
+ const metrics=[[paper?"Virtual equity":"Demo equity",session.equity],[paper?"Virtual USDT":"Available USDT",readFailed?null:data?.available],
+  [paper?"Simulated session net P&L":"Verified session net P&L",session.net],["Open P&L",session.open]];
  return <>
  <section className="bot-overview">
  <div className="sectionhead"><div><h2>Trading bot</h2><p>{data?.symbol||(data?.settings?.coinMode==="FIXED"?data.settings.fixedSymbol:"Auto coin selection")} · {paper?"Paper simulation":"Exchange demo · 1× isolated"} · {data?.selectedMarket||data?.marketType||"FUTURES"} · {runningRules?"Hourly breakout":data?.mode==="EXECUTION_TEST"?"Execution test":data?.selectedStyle||"Scalping / Day trading"}</p></div><span className={"pill "+(["BLOCKED","ATTENTION","RECONCILING","STOPPED"].includes(data?.status)?"bad":data?.enabled?"good":"")}>{data?.status||"LOADING"}</span></div>
  <div className="bot-metrics">{metrics.map(([k,v],i)=><article key={k}><small>{k}</small><strong className={i>=2&&v!=null?(Number(v)<0?"bad":"good"):""}>{money(v)}</strong></article>)}</div>
- <Admission data={data}/><Performance data={data}/>
+ {(data||readFailed)&&<p className="muted">{session.kind} · {session.note??"Session closes only"} · Historical backtests excluded.</p>}
+ <Admission data={data}/>{!readFailed&&<Performance data={data}/>}
  <form className="bot-controls historyfilters" onSubmit={e=>{e.preventDefault();if(ready)control("start");}}><label>Market<select value={marketType} disabled={busy||active} onChange={e=>setMarketType(e.target.value)}><option value="SPOT">Spot (paper)</option><option value="FUTURES">Futures (exchange demo)</option><option value="AUTO">Auto (both, paper)</option></select></label>
  {marketType==="FUTURES"&&<label>Strategy<select value={intraday?"INTRADAY":"RESEARCH"} disabled={busy||active} onChange={e=>setIntraday(e.target.value==="INTRADAY")}><option value="RESEARCH">Validated model</option><option value="INTRADAY">Intraday rules (demo)</option></select></label>}
  {rules&&<label>Entry attempts per UTC day<select disabled={busy||active} value={dailyLimit} onChange={e=>setDailyLimit(Number(e.target.value))}>{[1,2,3].map(n=><option key={n} value={n}>Up to {n}</option>)}</select></label>}
@@ -155,7 +165,7 @@ function DemoPanel(){
  <article><small>Max closed drawdown</small><strong>{data.sessionStats.drawdownPct}%</strong></article></div>}
  {piCheck&&<div className="notice"><strong>PIUSDT public preflight · {piCheck.budget} USDT · {time(piCheck.checkedAt)}</strong>{piCheck.budget!==budget&&<p className="bad">Budget changed; rerun check.</p>}{piCheck.checks.map(c=><p key={c.market}><strong>{c.market} — {c.status}</strong> · {c.reason}{c.minimumBudget!=null&&<> · Exchange minimum {c.exchangeMinimum} USDT · Modeled minimum budget {c.minimumBudget} USDT · Validated styles {c.validatedStyles.join(", ")||"none"}{c.value25Pi!=null&&<> · 25 PI gross bid value {c.value25Pi} USDT (reference only)</>}</>}</p>)}<small>{piCheck.notice}</small></div>}
  <div className="bot-status" role="status"><strong>{data?.regime?.name?.replaceAll("_"," ")||"Market —"}</strong><span>AI: {runningRules?"Off for hourly rules":data?.settings?.technicalTest?"Not used (rule test)":data?.mode==="EXECUTION_TEST"?"Test bypass":data?.lastAI?.decision||"Awaiting setup"}</span><span>ML: {data?.ml?.state||"—"}{data?.mlReview?" · "+data.mlReview.decision:""}</span><span>UTC entry attempts: {data?.dailyRisk?.attempts??0}/{limit}</span>{data?.scan&&<span>{paper?Object.entries(data.scan).map(([k,v])=>k+" "+v).join(" · "):"Market "+data.scan.market+" · Affordable "+data.scan.affordable+" · Ready "+data.scan.ready}</span>}</div>
- {data?.profitSummary&&<div className="bot-status"><span>Trading fees: {money(data.profitSummary.fee)}</span><span>Funding: {money(data.profitSummary.funding)}</span><span>Closed trades: {data.profitSummary.trades}</span><span>Daily {paper?"simulated":"verified"} net: {money(data?.dailyProfit?.net)}</span></div>}{data?.economics&&<div className="bot-status"><span>Modeled cost: {money(data.economics.estimatedCost)}</span><span>Net target: {money(data.economics.netTarget)}</span><span>Stress R/R: {fmt(data.economics.stressRR)}</span></div>}{paper&&<p className="muted">Virtual USDT only; simulated fills and costs. No actual Spot assets, transfers or exchange orders. Auto compares both markets in the same simulator.</p>}<p className="bot-reason">{data?.reason||"Loading bot"} · {time(data?.updatedAt)}</p>
+ {!readFailed&&data?.profitSummary&&<div className="bot-status"><span>Trading fees: {money(data.profitSummary.fee)}</span><span>Funding: {money(data.profitSummary.funding)}</span><span>Closed trades: {data.profitSummary.trades}</span><span>Daily {paper?"simulated":"verified"} net: {money(data?.dailyProfit?.net)}</span></div>}{data?.economics&&<div className="bot-status"><span>Modeled cost: {money(data.economics.estimatedCost)}</span><span>Net target: {money(data.economics.netTarget)}</span><span>Stress R/R: {fmt(data.economics.stressRR)}</span></div>}{paper&&<p className="muted">Virtual USDT only; simulated fills and costs. No actual Spot assets, transfers or exchange orders. Auto compares both markets in the same simulator.</p>}<p className="bot-reason">{data?.reason||"Loading bot"} · {time(data?.updatedAt)}</p>
 
  {technical&&<p className="muted">Rule-based research uses virtual funds and public quotes. Experimental simulated BUY and SELL only. No exchange orders.</p>}{err&&<div className="notice bad" role="alert">{err}</div>}
  {marketType==="FUTURES"&&data&&!(data.demoConfigured??data.configured)&&<p className="bad">Demo API credentials not configured.</p>}
