@@ -37,3 +37,11 @@ th{letter-spacing:.045em;background:#19283b}tbody tr:hover{background:#15263a}bu
 .session-curves figure{margin:0;padding:12px;border:1px solid #314560;border-radius:8px}
 .session-curves figcaption{font-size:13px;color:#cad7ea;font-variant-numeric:tabular-nums}
 .session-curves svg{display:block;width:100%;overflow:visible}
+
+.btc-review{margin:16px 0;padding:16px;border:1px solid var(--tm-line);border-radius:10px;background:#0b1725}
+.btc-heading{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.btc-heading h3{margin:0}.btc-heading strong,.btc-notice{color:#ffc78b}
+.btc-heading span{color:var(--tm-accent);font-size:.9rem}
+.btc-review details{border-block:1px solid var(--tm-line);padding:12px 0;margin-block:14px}
+.btc-review summary{cursor:pointer}.btc-review table{min-width:300px;font-variant-numeric:tabular-nums}
+.btc-review :is(td,th):not(:first-child){text-align:right}

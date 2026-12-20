@@ -7,3 +7,5 @@ dist/
 coverage/
 .btc-cache/
 __pycache__/
+.research/
+.private/

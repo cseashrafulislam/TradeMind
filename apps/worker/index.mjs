@@ -1,3 +1,4 @@
+import {captureHour,netPage,netStatus} from "./btc-net.mjs";
 import {observeBTC,btcPage} from "./btc.mjs";
 import {validCapital} from "../../packages/strategy/src/capital.mjs";
 import {DurableObject} from "cloudflare:workers";
@@ -34,9 +35,23 @@ export class Coordinator extends DurableObject{
  async fetch(req){
   const path=new URL(req.url).pathname;
   if(req.method!=="POST")return new Response("Not found",{status:404});
-  if(path==="/btc-tick")return this.serial(async()=>json(await observeBTC(this.ctx.storage,(await req.json()).scheduled)??null));
+  if(path==="/btc-tick")return this.serial(async()=>{
+   const {scheduled}=await req.json();
+   const summary=await observeBTC(this.ctx.storage,scheduled);
+   if(Number.isSafeInteger(scheduled)&&scheduled%3600000>=900000){
+    const slot=Math.floor(scheduled/900000);
+    const row=await this.ctx.storage.get("btc-v1:"+String(slot).padStart(12,"0"));
+    await captureHour(this.ctx.storage,scheduled,row??{slot});
+   }
+   return json(summary??null);
+  });
+  if(path==="/btc-net-page")return this.serial(async()=>{
+   const page=await netPage(this.ctx.storage,(await req.json()).before);
+   return page?json(page):json({error:"Invalid cursor"},400);
+  });
   if(path==="/btc-page")return this.serial(async()=>{
    const page=await btcPage(this.ctx.storage,(await req.json()).before);
+   if(page)page.netStudy=await netStatus(this.ctx.storage,Date.now());
    return page?json(page):json({error:"Invalid cursor"},400);
   });
   if(path==="/context-tick")return this.serial(async()=>{
@@ -389,6 +404,10 @@ export default{
    }
    const auth=await authResponse(req,env);
    if(auth)return auth;
+   if(url.pathname==="/api/research/btc-net"&&req.method==="GET"){
+    const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("btc-v1"));
+    return d.fetch("https://internal/btc-net-page",{method:"POST",body:JSON.stringify({before:url.searchParams.get("before")})});
+   }
    if(url.pathname==="/api/research/btc"&&req.method==="GET"){
     const d=env.COORDINATOR.get(env.COORDINATOR.idFromName("btc-v1"));
     return d.fetch("https://internal/btc-page",{method:"POST",body:JSON.stringify({before:url.searchParams.get("before")})});

@@ -1,0 +1,16 @@
+{
+  "mode":"DEMO","complete":true,"feeConvention":"POSITIVE_COST",
+  "start":1780272000000,"end":1780358400000,
+  "flatAtBothEnds":true,"opening":"100","closing":"105.6888",
+  "transfers":[{"id":"transfer1","at":1780300000000,"signedUSDT":"4"}],
+  "positions":[{"positionId":"p1","symbol":"BTCUSDT","category":"USDT-FUTURES","marginCoin":"USDT",
+    "holdMode":"one_way_mode","marginMode":"isolated","posSide":"long","createdTime":"1780280010000","updatedTime":"1780290015000",
+    "openTotalPos":"0.002","closeTotalPos":"0.002","openPriceAvg":"50000","closePriceAvg":"51000",
+    "cumRealisedPnl":"2","openFeeTotal":"-0.06","closeFeeTotal":"-0.0612","totalFunding":"-0.19","cashDividend":"0","netProfit":"1.6888"}],
+  "orders":[{"positionId":"p1","orderId":"o1","symbol":"BTCUSDT","side":"buy","quoteAt":1780280009000,"sentAt":1780280009100,"bid":"49990","ask":"50000"}],
+  "fills":[
+    {"execId":"e1","orderId":"o1","symbol":"BTCUSDT","category":"USDT-FUTURES","side":"buy","tradeSide":"open","createdTime":"1780280010000","execPrice":"49999","execQty":"0.001","feeDetail":[{"feeCoin":"USDT","fee":"0.0299994"}]},
+    {"execId":"e2","orderId":"o1","symbol":"BTCUSDT","category":"USDT-FUTURES","side":"buy","tradeSide":"open","createdTime":"1780280010200","execPrice":"50001","execQty":"0.001","feeDetail":[{"feeCoin":"USDT","fee":"0.0300006"}]},
+    {"execId":"e3","orderId":"o2","symbol":"BTCUSDT","category":"USDT-FUTURES","side":"sell","tradeSide":"close","createdTime":"1780290014500","execPrice":"51000","execQty":"0.002","feeDetail":[{"feeCoin":"USDT","fee":"0.0612"}]}
+  ]
+}

@@ -7,22 +7,6 @@ on:
         required: false
         default: false
         type: boolean
-  schedule:
-    - cron: '37 3 * * *'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/pi-research.yml'
-      - 'scripts/pi-history-archive.mjs'
-      - 'apps/worker/demo-scan.mjs'
-      - 'scripts/demo-research-v2.mjs'
-      - 'scripts/train-ensemble.py'
-      - 'scripts/research-pi.py'
-      - 'scripts/market-cost-diagnostic.mjs'
-      - 'scripts/spot-swing-research.mjs'
-      - 'scripts/swing-history.mjs'
-      - 'scripts/pi-strategy-lab.mjs'
-      - 'scripts/pi-strategy-select.py'
 permissions:
   contents: write
 concurrency:

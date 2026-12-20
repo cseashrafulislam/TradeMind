@@ -1,12 +1,6 @@
 name: Frozen Spot robustness audit (no orders)
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/swing-robustness.yml'
-      - 'scripts/swing-robustness.mjs'
-      - 'tests/swing-robustness.test.mjs'
 permissions:
   contents: read
 concurrency:
