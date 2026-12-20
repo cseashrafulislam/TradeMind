@@ -1,4 +1,5 @@
 import {sessionView} from "./pnl-view.mjs";
+import {BtcPayoff} from "./btc-payoff.jsx";
 import {BtcRecovery} from "./btc-recovery.jsx";
 import btcStudy from "../../docs/research/btc-v1.json";
 import Decimal from "decimal.js";
@@ -67,6 +68,7 @@ function BtcEvidence({budget}){
    {!!row?.missing?.length&&<p>Missing at capture · {row.missing.join(", ")}</p>}
    {view?.workerVersion&&<small>Worker version · {view.workerVersion}</small>}
   </>}
+  <BtcPayoff state={view?.payoffStudy} failed={failed}/>
   <BtcRecovery state={view?.netStudy} request={req} budget={budget} failed={failed}/>
   <details><summary>Historical BTC v1 · Model and execution assumptions</summary>
    <p>Dec 2021 – Nov 2026 · {fmt(btcStudy.coverage.hours)} Bitget hours · 33 expanding fits complete · Test Sep 2023 – Aug 2026</p>

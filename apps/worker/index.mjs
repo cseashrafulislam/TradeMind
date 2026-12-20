@@ -1,4 +1,5 @@
 import {captureHour,netPage,netStatus} from "./btc-net.mjs";
+import {payoffStatus,recordPayoff,withReceipts} from "./btc-payoff.mjs";
 import {observeBTC,btcPage} from "./btc.mjs";
 import {validCapital} from "../../packages/strategy/src/capital.mjs";
 import {DurableObject} from "cloudflare:workers";
@@ -47,6 +48,8 @@ export class Coordinator extends DurableObject{
     const fetchOnce=(url,opts)=>row?.sources?.book?.failedAt&&url===row.sources.book.url
      ?Promise.reject(Error("BOOK_UNAVAILABLE")):readFeed(url,opts);
     await captureHour(this.ctx.storage,scheduled,row??{slot},fetchOnce);
+    try{await recordPayoff(this.ctx.storage,scheduled);}
+    catch{console.warn(JSON.stringify({event:"btc-payoff-unavailable",slot}));}
    }
    if(calls)console.log(JSON.stringify({event:"btc-observer",slot:Math.floor(scheduled/900000),calls,
     elapsedMs:Date.now()-start,missing:summary?.missing??null,version:this.env.CF_VERSION_METADATA?.id??null}));
@@ -54,12 +57,14 @@ export class Coordinator extends DurableObject{
   });
   if(path==="/btc-net-page")return this.serial(async()=>{
    const page=await netPage(this.ctx.storage,(await req.json()).before);
-   return page?json(page):json({error:"Invalid cursor"},400);
+   return page?json(await withReceipts(this.ctx.storage,page)):json({error:"Invalid cursor"},400);
   });
   if(path==="/btc-page")return this.serial(async()=>{
    const page=await btcPage(this.ctx.storage,(await req.json()).before);
    if(page){
-    page.netStudy=await netStatus(this.ctx.storage,Date.now());
+    const now=Date.now();
+    page.netStudy=await netStatus(this.ctx.storage,now);
+    page.payoffStudy=await payoffStatus(this.ctx.storage,page.netStudy,now);
     page.workerVersion=this.env.CF_VERSION_METADATA?.id??null;
    }
    return page?json(page):json({error:"Invalid cursor"},400);

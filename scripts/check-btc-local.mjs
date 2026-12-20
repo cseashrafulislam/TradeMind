@@ -22,6 +22,12 @@ try{
  for(const path of ["/api/research/btc-net","/api/research/btc"]){
   const r=await get(path,headers);assert.equal(r.status,200);assert.equal(r.headers.get("cache-control"),"no-store");
   const data=await r.json();assert.equal(data.decision,"NO TRADE");assert.deepEqual(data.rows,[]);
+  if(path==="/api/research/btc"){
+   assert.equal(data.payoffStudy.status,"AWAITING");
+   assert.equal(data.payoffStudy.decision,"NO TRADE");
+   assert.equal(data.payoffStudy.paperTradesCredited,0);
+   assert.equal(data.quantity,"0");
+  }
   assert.equal((await get(path+"?before=bad",headers)).status,400);
  }
  const status=await (await get("/api/demo-status",headers)).json();

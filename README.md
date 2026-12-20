@@ -1,3 +1,7 @@
+# BTC net return study · 20 December 2026
+
+**NO TRADE.** [Protocol and operations](docs/research/btc-payoff.md) · [Frozen results](docs/research/btc-payoff.json). A direct two-sided net return comparison on 3,288 already inspected decisions produced 6 simulated trades and −0.152126616 USDT before calibration. The prior control had 8 and −0.216938922 USDT. The new raw proposal performed worse under delay. No trade met the separate calibration requirement. No profitability claim, approval or new paper credit. The existing BTC observer now records timestamped research forecasts, outcomes and optional book pairs. No new exchange requests or trading permissions.
+
 # BTC recovery · NO TRADE
 
 [Loss attribution and release checks](docs/research/btc-loss-audit.md) · Historical simulations are separate from Demo and paper balances. All four workflows require manual dispatch.

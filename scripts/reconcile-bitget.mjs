@@ -76,8 +76,40 @@ function match(p,group,quotes,format){
  const gross=sums.close.value.minus(sums.open.value).mul(sign);
  const fees=sums.open.fee.plus(sums.close.fee),funding=number(p.totalFunding),net=gross.minus(fees).plus(funding);
  check(near(gross,number(p.cumRealisedPnl))&&near(net,number(p.netProfit)),"POSITION_PNL_MISMATCH");
- return {positionId:p.positionId,symbol:p.symbol,side:p.posSide,fillCount:group.length,gross:gross.toFixed(),
+ return {positionId:p.positionId,symbol:p.symbol,side:p.posSide,fillCount:group.length,entryNotional:sums.open.value.toFixed(),gross:gross.toFixed(),
   fees:fees.toFixed(),funding:funding.toFixed(),net:net.toFixed(),costs,missingQuotes:group.length-costs.length};
+}
+// Positions, not partial executions, are the sampling unit. Fill prices already
+// contain spread and slippage. Never subtract these again from account P&L.
+function executionEvidence(rows){
+ const bySymbol=new Map();
+ for(const r of rows){
+  if(!bySymbol.has(r.symbol))bySymbol.set(r.symbol,[]);
+  bySymbol.get(r.symbol).push(r);
+ }
+ return [...bySymbol].map(([symbol,list])=>{
+  const total=(a,field)=>a.reduce((s,x)=>s.add(x[field]),zero());
+  const full=list.filter(r=>!r.missingQuotes);
+  const partial={symbol,positions:list.length,quotedPositions:full.length,
+   status:full.length===list.length?"QUOTE_MATCHED":"MISSING_QUOTES",
+   netUSDT:total(list,"net").toFixed(),feeUSDT:total(list,"fees").toFixed(),
+   fundingUSDT:total(list,"funding").toFixed(),execution:null};
+  if(full.length!==list.length)return partial;
+  const observations=full.map(r=>{
+   const spread=total(r.costs,"spreadUSDT"),slip=total(r.costs,"slippageUSDT");
+   const drag=spread.add(slip).add(r.fees).minus(r.funding);
+   const midGross=new D(r.gross).add(spread).add(slip);
+   check(near(midGross.minus(drag),new D(r.net)),"COST_BRIDGE_MISMATCH");
+   return {spread,slip,drag,midGross,bp:drag.mul(10000).div(r.entryNotional)};
+  });
+  const ordered=observations.map(x=>x.bp).sort((x,y)=>x.cmp(y));
+  const quantile=q=>ordered[Math.ceil(q*ordered.length)-1].toFixed(6);
+  return {...partial,execution:{spreadUSDT:total(observations,"spread").toFixed(),
+   slippageUSDT:total(observations,"slip").toFixed(),midGrossUSDT:total(observations,"midGross").toFixed(),
+   netCostUSDT:total(observations,"drag").toFixed(),
+   weightedBp:total(observations,"drag").mul(10000).div(total(full,"entryNotional")).toFixed(6),
+   medianBp:quantile(.5),p90Bp:quantile(.9)}};
+ });
 }
 export function reconcile(input){
  const {mode,feeConvention,positions,fills,orders=[],opening,closing,transfers}=input;
@@ -129,7 +161,7 @@ export function reconcile(input){
   }
   check(near(balance,number(closing)),"ACCOUNT_EQUITY_MISMATCH");account="MATCHED_WITHIN_EXPORT";
  }
- return {mode,account,positionCount:rows.length,fillCount:exec.size,netUSDT:net.toFixed(),
+ return {mode,account,executionEvidence:executionEvidence(rows),positionCount:rows.length,fillCount:exec.size,netUSDT:net.toFixed(),
   missingQuotes:rows.reduce((n,t)=>n+t.missingQuotes,0),rows,decision:"NO TRADE",paperTradesCredited:0};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

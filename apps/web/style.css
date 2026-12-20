@@ -45,3 +45,15 @@ th{letter-spacing:.045em;background:#19283b}tbody tr:hover{background:#15263a}bu
 .btc-review details{border-block:1px solid var(--tm-line);padding:12px 0;margin-block:14px}
 .btc-review summary{cursor:pointer}.btc-review table{min-width:300px;font-variant-numeric:tabular-nums}
 .btc-review :is(td,th):not(:first-child){text-align:right}
+
+.payoff-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+.payoff-strip>div{background:#13253a;border-radius:8px;padding:10px 13px;min-width:0}
+.payoff-strip small{color:#adc0d4;display:block}
+.payoff-strip b{color:#ddf6f3;font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.payoff-switch{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.payoff-switch button{font-size:13px;min-height:40px;padding:7px 11px;background:#15263a;color:#cee2f5}
+.payoff-switch button[aria-pressed="true"]{background:#17443f;border-color:#60d9c9;color:#b6fff4}
+.payoff-switch button:focus-visible,.payoff summary:focus-visible{outline:2px solid #8aefe3;outline-offset:3px}
+.payoff details:last-child{margin-bottom:0;border-bottom:0;padding-bottom:0}
+.payoff .tablewrap table{min-width:400px}
+@media(max-width:760px){.payoff-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.payoff-strip b{font-size:14px}.btc-review{padding:12px}.payoff-switch button{flex:auto}}
